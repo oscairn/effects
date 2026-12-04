@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Oscairn's effects as CLAP plugins (oscairn/oscairn#445), on the Oscairn plugin SDK. The signal paths are the
+//! kernels of `oscairn-effects-dsp`; this crate is the host glue: parameter tables, modes, block framing, state.
+mod denormals;
+mod modes;
+mod oscairn_delay;
+mod tables;
+mod text;
+
+pub use modes::{DelayFx, ReverbFx};
+pub use oscairn_delay::OscairnDelay;
+
+oscairn_plugin::entry!(ReverbFx, DelayFx, OscairnDelay);

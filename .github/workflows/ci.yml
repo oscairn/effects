@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: macos-arm64, os: macos-15, lib: liboscairn_effects.dylib, compare: true }
+          - { platform: macos-x86_64, os: macos-15, lib: liboscairn_effects.dylib, target: x86_64-apple-darwin }
+          - { platform: linux-x86_64, os: ubuntu-24.04, lib: liboscairn_effects.so, compare: true }
+          - { platform: linux-arm64, os: ubuntu-24.04-arm, lib: liboscairn_effects.so, compare: true }
+          - { platform: windows-x86_64, os: windows-2025, lib: oscairn_effects.dll }
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        shell: bash
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          if [ -n "${{ matrix.target }}" ]; then rustup target add ${{ matrix.target }}; fi
+      - name: Format and lints
+        if: matrix.platform == 'linux-x86_64'
+        run: |
+          cargo fmt --check
+          cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        if: matrix.target == ''
+        shell: bash
+        run: |
+          # effects-compare loads plugins with dlopen: Unix only.
+          if [ "$RUNNER_OS" = Windows ]; then cargo test --release -p oscairn-effects-dsp -p oscairn-effects
+          else cargo test --release --workspace; fi
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=${{ matrix.target }}
+          cargo build --release -p oscairn-effects ${target:+--target $target}
+          mkdir -p dist
+          cp "target/${target:+$target/}release/${{ matrix.lib }}" "dist/oscairn-effects-${{ matrix.platform }}.clap"
+      - name: Compare with the C++ builds
+        if: matrix.compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          compare/references.sh ${{ matrix.platform }} ref
+          cargo build --release -p effects-compare
+          port=dist/oscairn-effects-${{ matrix.platform }}.clap
+          target/release/effects-compare check ref/oscairn-effects-${{ matrix.platform }}.clap $port compare/cases-effects.txt
+          target/release/effects-compare check ref/oscairn-delay-${{ matrix.platform }}.clap $port compare/cases-delay.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clap-${{ matrix.platform }}
+          path: dist/*.clap
+
+  no-std:
+    # The kernels build without the standard library, for an instrument with no operating system.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add thumbv7em-none-eabihf
+      - run: cargo build --release -p oscairn-effects-dsp --no-default-features --features libm --target thumbv7em-none-eabihf

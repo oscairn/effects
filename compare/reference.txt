@@ -1,0 +1,6 @@
+# The C++ build each port is compared against: the published org.oscairn.effects 0.3.8 (oscairn/sst-effects release
+# oscairn-v0.3.8), one file per platform with its sha256 from that release's oscairn-release.json.
+tag oscairn-v0.3.8
+macos-arm64 871f36d9caed1500966725a4f311dc40e8720a80053921a02db089ab60e645f1
+linux-x86_64 7246d693812225734e6bcbaeb70cfeda4efddb71561e82fe5a95612062e312d2
+linux-arm64 05a8d1655bb20c382b60fc5f3ef2a003bd4eade6c2adcbbfd31ecb8b7296ec3b

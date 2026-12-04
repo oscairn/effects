@@ -1,0 +1,33 @@
+# The Rust port against the published C++ Effects build (org.oscairn.effects 0.3.8): <state> <rate> <tolerance>.
+# Ported modes only: Delay mode 1 (Tempo Cross Delay) and Reverb mode 3 (Hall A).
+# Tolerance 1e-6 of the reference's peak: the kernels are ported operation for operation in the same precision, but
+# the C++ build's compiler may fuse a multiply and an add into one rounding (Apple clang and GCC on arm64 do by
+# default; Rust never does), which moves a double's last bit; through a feedback loop that stays near the float
+# output's own resolution (about 1e-7 of full scale). Measured in CI: Linux x86_64 bit for bit, macOS and Linux arm64 at most 6.8e-8.
+# unported: modules whose value texts are not reproduced yet
+unported Reverb 1
+unported Reverb 2
+../tests/states/0.3.8/delay/default.state 44100 1e-6
+../tests/states/0.3.8/delay/tweak-mode-1.state 44100 1e-6
+states/delay-shelves.state 44100 1e-6
+states/delay-mode2-lag.state 44100 1e-6
+states/delay-long.state 44100 1e-6
+../tests/states/0.3.8/reverb/mode-3.state 44100 1e-6
+states/hall-small.state 44100 1e-6
+states/hall-long.state 44100 1e-6
+../tests/states/0.3.8/delay/default.state 48000 1e-6
+../tests/states/0.3.8/delay/tweak-mode-1.state 48000 1e-6
+states/delay-shelves.state 48000 1e-6
+states/delay-mode2-lag.state 48000 1e-6
+states/delay-long.state 48000 1e-6
+../tests/states/0.3.8/reverb/mode-3.state 48000 1e-6
+states/hall-small.state 48000 1e-6
+states/hall-long.state 48000 1e-6
+../tests/states/0.3.8/delay/default.state 96000 1e-6
+../tests/states/0.3.8/delay/tweak-mode-1.state 96000 1e-6
+states/delay-shelves.state 96000 1e-6
+states/delay-mode2-lag.state 96000 1e-6
+states/delay-long.state 96000 1e-6
+../tests/states/0.3.8/reverb/mode-3.state 96000 1e-6
+states/hall-small.state 96000 1e-6
+states/hall-long.state 96000 1e-6

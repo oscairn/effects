@@ -1,0 +1,15 @@
+[package]
+name = "oscairn-effects"
+description = "Oscairn's effects as CLAP plugins"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+oscairn-effects-dsp = { path = "../dsp" }
+oscairn-plugin.workspace = true

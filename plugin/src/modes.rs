@@ -1,0 +1,331 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! The C++ plugins' shape (OscairnEffects.cpp): one plugin per effect category, a Mode parameter (id 1) choosing the
+//! algorithm, and every mode's parameters listed, id = mode << 8 | index, under a module named after the mode. The
+//! selected mode's kernel runs in blocks of 16 frames ([`Framed`]); a mode change builds the new kernel on the main
+//! thread. A mode not ported yet passes its input through.
+use crate::denormals::Ftz;
+use crate::tables;
+use crate::text::Fmt;
+use oscairn_effects_dsp::block::Framed;
+use oscairn_effects_dsp::{cross, hall, Kernel, MAX_PARAMS};
+use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
+use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
+use std::cell::Cell;
+use std::marker::PhantomData;
+
+/// A kernel with its memory, behind one interface for every mode.
+trait Effect: Send {
+    fn params(&mut self) -> &mut [f32; MAX_PARAMS];
+    fn initialize(&mut self);
+    fn run(&mut self, tempo: f64, left: &mut [f32], right: &mut [f32]);
+    fn tail(&self) -> bool;
+    fn holds_input(&self) -> bool;
+}
+
+struct Fx<K: Kernel> {
+    framed: Framed<K>,
+    memory: Vec<f32>,
+}
+
+impl<K: Kernel + Send> Effect for Fx<K> {
+    fn params(&mut self) -> &mut [f32; MAX_PARAMS] {
+        &mut self.framed.params
+    }
+    fn initialize(&mut self) {
+        self.framed.initialize(&mut self.memory);
+    }
+    fn run(&mut self, tempo: f64, left: &mut [f32], right: &mut [f32]) {
+        self.framed.run(tempo, &mut self.memory, left, right);
+    }
+    fn tail(&self) -> bool {
+        self.framed.tail()
+    }
+    fn holds_input(&self) -> bool {
+        self.framed.holds_input()
+    }
+}
+
+fn make<K: Kernel + Send + 'static>(rate: f64) -> Box<dyn Effect> {
+    Box::new(Fx::<K> { framed: Framed::new(rate, [0.0; MAX_PARAMS]), memory: vec![0.0; K::memory(rate)] })
+}
+fn bytes<K: Kernel + Send + 'static>(rate: f64) -> u64 {
+    (std::mem::size_of::<Fx<K>>() + 4 * K::memory(rate)) as u64
+}
+
+/// How a ported mode's kernel is built, and what it allocates at a rate.
+type Make = (fn(f64) -> Box<dyn Effect>, fn(f64) -> u64);
+
+/// A mode: its id (the Mode parameter's value and the high bits of its parameters' ids), its kernel when ported,
+/// and whether it may skip silent blocks once its tail is over (it runs no free modulation).
+pub struct Mode {
+    id: u32,
+    kernel: Option<Make>,
+    skips_asleep: bool,
+}
+const fn ported<K: Kernel + Send + 'static>(id: u32, skips_asleep: bool) -> Mode {
+    Mode { id, kernel: Some((make::<K>, bytes::<K>)), skips_asleep }
+}
+const fn unported(id: u32, skips_asleep: bool) -> Mode {
+    Mode { id, kernel: None, skips_asleep }
+}
+
+pub trait Category: Send + 'static {
+    const DESCRIPTOR: Descriptor;
+    const PARAMS: &'static [Param];
+    const TEXT: &'static [Fmt];
+    const MODES: &'static [Mode];
+}
+
+pub struct Reverb;
+impl Category for Reverb {
+    const DESCRIPTOR: Descriptor = Descriptor {
+        id: c"org.oscairn.effects.reverb",
+        name: c"Oscairn FX Reverb",
+        vendor: c"Oscairn",
+        url: c"https://github.com/oscairn/effects",
+        version: c"0.8.0",
+        description: c"Reverbs, one mode per algorithm",
+        features: &[c"audio-effect", c"reverb", c"stereo"],
+    };
+    const PARAMS: &'static [Param] = tables::REVERB;
+    const TEXT: &'static [Fmt] = tables::REVERB_TEXT;
+    const MODES: &'static [Mode] = &[
+        unported(1, true),  // Reverb 1 (stock SST, to be replaced by our own)
+        unported(2, false), // Reverb 2 (stock SST, to be replaced by our own)
+        ported::<hall::HallReverb>(3, true),
+        unported(4, true), // Hall B
+        unported(5, true), // Stage A
+        unported(6, true), // Hall C
+        unported(7, true), // Hall D
+        unported(8, true), // Room A
+        unported(9, true), // Plate A
+    ];
+}
+
+pub struct Delay;
+impl Category for Delay {
+    const DESCRIPTOR: Descriptor = Descriptor {
+        id: c"org.oscairn.effects.delay",
+        name: c"Oscairn FX Delay",
+        vendor: c"Oscairn",
+        url: c"https://github.com/oscairn/effects",
+        version: c"0.3.0",
+        description: c"Delays, one mode per design",
+        features: &[c"audio-effect", c"delay", c"stereo"],
+    };
+    const PARAMS: &'static [Param] = tables::DELAY;
+    const TEXT: &'static [Fmt] = tables::DELAY_TEXT;
+    const MODES: &'static [Mode] = &[
+        ported::<cross::TempoCrossDelay>(1, true),
+        unported(2, true), // Cross Delay
+        unported(3, true), // Tempo Stereo Delay
+        unported(4, true), // L/R Delay
+        unported(5, true), // L/C/R Delay
+        unported(6, true), // Tempo Mono Delay
+    ];
+}
+
+pub type ReverbFx = ModeFx<Reverb>;
+pub type DelayFx = ModeFx<Delay>;
+
+pub struct ModeFx<C: Category> {
+    host: Host,
+    values: Vec<f32>, // by table index, as the kernels read them
+    wanted: u32,      // the Mode parameter
+    rate: f64,
+    active: bool,
+    fx: Option<Box<dyn Effect>>,
+    fx_mode: u32,       // the mode fx was built for (0: none)
+    unheard: bool,      // no block since activation or reset: a state loaded now rebuilds, as on a fresh instance
+    asked: bool,        // a main-thread callback is pending
+    events: Cell<bool>, // an event came in this block
+    _category: PhantomData<C>,
+}
+
+impl<C: Category> ModeFx<C> {
+    fn mode(id: u32) -> Option<&'static Mode> {
+        C::MODES.iter().find(|m| m.id == id)
+    }
+    fn set(&mut self, id: u32, value: f64) {
+        let Some(i) = C::PARAMS.iter().position(|p| p.id == id) else { return };
+        if !value.is_finite() {
+            return;
+        }
+        if id == 1 {
+            let m = value.round() as u32;
+            if Self::mode(m).is_some() {
+                self.wanted = m;
+            }
+            return;
+        }
+        self.values[i] = C::PARAMS[i].clamp(value) as f32;
+    }
+    /// The selected mode's values into its kernel's table.
+    fn load_values(&mut self) {
+        let Some(fx) = self.fx.as_mut() else { return };
+        let table = fx.params();
+        for (p, v) in C::PARAMS.iter().zip(&self.values) {
+            if p.id >> 8 == self.fx_mode {
+                table[(p.id & 0xff) as usize] = *v;
+            }
+        }
+    }
+    fn build(&mut self) {
+        self.fx_mode = self.wanted;
+        self.fx = Self::mode(self.wanted).and_then(|m| m.kernel).map(|(make, _)| make(self.rate));
+        self.load_values();
+        if let Some(fx) = self.fx.as_mut() {
+            fx.initialize();
+        }
+    }
+    fn take_values(&mut self, params: &Params) {
+        for (i, p) in C::PARAMS.iter().enumerate() {
+            self.values[i] = params.at(i) as f32;
+            if p.id == 1 {
+                self.wanted = params.at(i).round() as u32;
+            }
+        }
+    }
+    fn after_load(&mut self) {
+        if self.active && (self.wanted != self.fx_mode || self.unheard) {
+            self.build();
+        }
+    }
+    fn asleep(&self) -> bool {
+        let skips = Self::mode(self.fx_mode).is_some_and(|m| m.skips_asleep);
+        self.fx.as_ref().is_some_and(|fx| skips && !fx.tail() && !fx.holds_input())
+    }
+}
+
+impl<C: Category> Plugin for ModeFx<C> {
+    const DESCRIPTOR: Descriptor = C::DESCRIPTOR;
+    const PARAMS: &'static [Param] = C::PARAMS;
+    const AUDIO_INPUTS: &'static [AudioPort] = &[AudioPort { name: "Input", channels: 2 }];
+    const AUDIO_OUTPUTS: &'static [AudioPort] = &[AudioPort { name: "Output", channels: 2 }];
+    const DECLARES_MEMORY: bool = true;
+
+    fn new(host: Host) -> Self {
+        let mut s = ModeFx {
+            host,
+            values: vec![0.0; C::PARAMS.len()],
+            wanted: 0,
+            rate: 48000.0,
+            active: false,
+            fx: None,
+            fx_mode: 0,
+            unheard: false,
+            asked: false,
+            events: Cell::new(false),
+            _category: PhantomData,
+        };
+        for p in C::PARAMS {
+            s.set(p.id, p.default);
+        }
+        s
+    }
+    fn activate(&mut self, rate: f64, _max_frames: u32) {
+        self.rate = rate;
+        self.active = true;
+        self.build();
+        self.unheard = true;
+    }
+    fn deactivate(&mut self) {
+        self.active = false;
+        self.fx = None;
+        self.fx_mode = 0;
+    }
+    fn reset(&mut self) {
+        self.load_values();
+        if let Some(fx) = self.fx.as_mut() {
+            fx.initialize();
+        }
+        self.unheard = true;
+    }
+    fn event(&mut self, event: &Event, _block: &mut Block) {
+        self.events.set(true);
+        if let Event::Param { id, value, .. } = *event {
+            self.set(id, value);
+        }
+    }
+    fn render(&mut self, block: &mut Block) {
+        let _ftz = Ftz::new();
+        if self.fx_mode != self.wanted && !self.asked {
+            self.asked = true;
+            self.host.request_callback();
+        }
+        if self.fx.is_none() {
+            return; // a mode not ported yet: the input, already in the outputs, passes
+        }
+        self.unheard = false;
+        let tempo = block.transport().filter(|t| t.flags & CLAP_TRANSPORT_HAS_TEMPO != 0 && t.tempo > 0.0).map_or(120.0, |t| t.tempo);
+        self.load_values();
+        let asleep = self.asleep() && !self.events.get();
+        let Some([left, right]) = block.outputs::<2>(0) else { return };
+        // Asleep and nothing coming in: a host honoring CLAP_PROCESS_SLEEP would not make this call, so it plays
+        // silence and changes nothing. (shortcut: per run, where the C++ build looks at the whole host block; they
+        // differ only in a block with an event after silent frames.)
+        if asleep && left.iter().chain(right.iter()).all(|&x| x == 0.0) {
+            left.fill(0.0);
+            right.fill(0.0);
+            return;
+        }
+        if let Some(fx) = self.fx.as_mut() {
+            fx.run(tempo, left, right);
+        }
+    }
+    fn status(&self, input_silent: bool) -> Status {
+        self.events.set(false);
+        let held = self.fx.as_ref().is_some_and(|fx| fx.tail() || fx.holds_input());
+        if input_silent && !held {
+            Status::Sleep
+        } else {
+            Status::Continue
+        }
+    }
+    fn on_main_thread(&mut self) {
+        self.asked = false;
+        if self.active && self.wanted != self.fx_mode {
+            self.build();
+        }
+    }
+    fn load(&mut self, _version: u32, _body: &[u8], params: &Params) -> Result<(), String> {
+        self.take_values(params);
+        self.after_load();
+        Ok(())
+    }
+    /// The C++ build's state: `oscairn-effects-1 <plugin id>`, then one `id=value` line per parameter. Unknown ids
+    /// are skipped, missing ones keep their defaults, an unknown mode keeps the default mode.
+    fn load_foreign(&mut self, bytes: &[u8], params: &Params) -> Result<(), String> {
+        let text = std::str::from_utf8(bytes).map_err(|_| "not text")?;
+        let header = format!("oscairn-effects-1 {}\n", C::DESCRIPTOR.id.to_str().unwrap_or_default());
+        let body = text.strip_prefix(header.as_str()).ok_or("not a state of this plugin")?;
+        let mut parsed = Vec::new();
+        for line in body.split_terminator('\n') {
+            let (id, v) = line.split_once('=').ok_or("a line without =")?;
+            let id: u32 = id.parse().map_err(|_| "a bad id")?;
+            let v: f64 = v.trim_end().parse().map_err(|_| "a bad value")?;
+            if !v.is_finite() {
+                return Err("a value that is not finite".into());
+            }
+            parsed.push((id, v));
+        }
+        for (id, v) in parsed {
+            if id == 1 && Self::mode(v.round() as u32).is_none() {
+                continue;
+            }
+            // As the C++ build: the value as a float, clamped.
+            params.set(id, v as f32 as f64);
+        }
+        self.take_values(params);
+        self.after_load();
+        Ok(())
+    }
+    fn value_to_text(id: u32, value: f64) -> Option<String> {
+        let i = C::PARAMS.iter().position(|p| p.id == id)?;
+        C::TEXT[i].text(C::PARAMS[i].min, value)
+    }
+    fn memory(&self, rate: f64, _max_frames: u32) -> Option<Memory> {
+        let kernel = Self::mode(self.wanted).and_then(|m| m.kernel).map_or(0, |(_, bytes)| bytes(rate));
+        Some(Memory { shared_bytes: 0, context_bytes: (std::mem::size_of::<Self>() + 4 * C::PARAMS.len()) as u64 + kernel, asset_bytes: 0 })
+    }
+}

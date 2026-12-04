@@ -1,0 +1,3 @@
+# Saved states and render digests are compared byte for byte: never converted to CRLF.
+*.state -text
+*.render -text
