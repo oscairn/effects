@@ -1,0 +1,12 @@
+# The Rust port against the C++ Oscairn Delay (oscairn/oscairn plugins/delay/delay.cpp). Tolerance 1e-6
+# of the peak, for the reason cases-effects.txt gives (a compiler may fuse a multiply-add in the C++); measured on
+# macOS arm64 against clang++ -O2: 0, bit for bit.
+states/oscairn-delay-default.state 44100 1e-6
+states/oscairn-delay-tweak.state 44100 1e-6
+states/oscairn-delay-short.state 44100 1e-6
+states/oscairn-delay-default.state 48000 1e-6
+states/oscairn-delay-tweak.state 48000 1e-6
+states/oscairn-delay-short.state 48000 1e-6
+states/oscairn-delay-default.state 96000 1e-6
+states/oscairn-delay-tweak.state 96000 1e-6
+states/oscairn-delay-short.state 96000 1e-6

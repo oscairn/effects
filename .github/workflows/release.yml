@@ -1,0 +1,87 @@
+name: Release
+
+# A tag v<version> builds, checks and publishes a release; a manual run (dry run by default) or a pull request that
+# changes the release setup does everything but publish, and uploads the files as an artifact. Nothing here signs:
+# signing and the package import happen in oscairn/packages.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['release/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and check without creating a release; upload the files as a workflow artifact'
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: macos-arm64, os: macos-15, lib: liboscairn_effects.dylib }
+          - { platform: macos-x86_64, os: macos-15, lib: liboscairn_effects.dylib, target: x86_64-apple-darwin }
+          - { platform: linux-x86_64, os: ubuntu-24.04, lib: liboscairn_effects.so }
+          - { platform: linux-arm64, os: ubuntu-24.04-arm, lib: liboscairn_effects.so }
+          - { platform: windows-x86_64, os: windows-2025, lib: oscairn_effects.dll }
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=${{ matrix.target }}
+          if [ -n "$target" ]; then rustup target add "$target"; else cargo test --release -p oscairn-effects-dsp -p oscairn-effects; fi
+          cargo build --release -p oscairn-effects ${target:+--target $target}
+          mkdir -p dist
+          cp "target/${target:+$target/}release/${{ matrix.lib }}" "dist/oscairn-effects-${{ matrix.platform }}.clap"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clap-${{ matrix.platform }}
+          path: dist/*.clap
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # gh release create
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: clap-*
+          merge-multiple: true
+          path: dist
+      - name: Manifest and licenses
+        run: |
+          set -euo pipefail
+          . release/release.conf
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag=$GITHUB_REF_NAME; else tag=$TAG_PREFIX$PACKAGE_VERSION; fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          # The SDK's checkout, where cargo fetched it: three levels above the oscairn-plugin crate's manifest.
+          sdk=$(cargo metadata --format-version 1 | python3 -c 'import json,os,sys; m=json.load(sys.stdin); print(os.path.dirname([p for p in m["packages"] if p["name"]=="oscairn-plugin"][0]["manifest_path"]) + "/../../..")')
+          python3 release/manifest.py "$tag" dist "$sdk"
+      - name: Create release
+        if: github.ref_type == 'tag' && github.event_name == 'push'
+        run: gh release create "$TAG" --verify-tag --title "$TAG" dist/*.clap dist/licenses.tar.gz dist/oscairn-release.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push'
+        with:
+          name: release-files
+          path: |
+            dist/*.clap
+            dist/licenses.tar.gz
+            dist/oscairn-release.json
