@@ -1,0 +1,18 @@
+# Oscairn's effects in Rust (oscairn/oscairn#445): the audio kernels (dsp, no_std), the CLAP plugins on the Oscairn
+# plugin SDK (plugin), and the tool that proves a port equal to the C++ build it replaces (compare).
+[workspace]
+resolver = "2"
+members = ["dsp", "plugin", "compare"]
+
+[workspace.package]
+edition = "2021"
+license = "AGPL-3.0-or-later"
+rust-version = "1.95"
+
+[workspace.dependencies]
+# The SDK, pinned to a commit of oscairn/oscairn's main (sdk/rust/oscairn-plugin).
+oscairn-plugin = { git = "https://github.com/oscairn/oscairn", rev = "9718a9b521b8b7b9eba51fb3bfd4456e236ae85b" }
+
+[profile.release]
+lto = true
+codegen-units = 1

@@ -1,0 +1,75 @@
+# Oscairn Effects
+
+Oscairn's effects in Rust, on the [Oscairn plugin SDK](https://github.com/oscairn/oscairn/tree/main/sdk/rust). This
+repository replaces the C++ effects of the [oscairn/sst-effects](https://github.com/oscairn/sst-effects) fork
+(oscairn/oscairn#445): each effect is ported, proven equal to the C++ build (same plugin ids and parameters, saved
+states loading unchanged, renders compared), and only then does the Effects package switch to this build. The port is
+in progress; the C++ build is still the one Oscairn ships.
+
+```text
+dsp/       oscairn-effects-dsp: the effect kernels, no_std, no allocation
+plugin/    oscairn-effects: the CLAP plugins (one binary), the host glue on the SDK
+compare/   effects-compare: proves a port equal to the C++ build; the comparison cases and states
+tests/     states/: the saved states of every published Effects version (from oscairn/sst-effects)
+release/   the release manifest and its RFC 0043 claims
+```
+
+## Ported so far
+
+| Plugin | Id | Ported | Not yet |
+| --- | --- | --- | --- |
+| Oscairn FX Delay | `org.oscairn.effects.delay` | mode 1, Tempo Cross Delay | modes 2-6 |
+| Oscairn FX Reverb | `org.oscairn.effects.reverb` | mode 3, Hall A | Hall B, Stage A, Hall C (tank), Hall D, Room A, Plate A (mono tank); modes 1 and 2, the stock SST reverbs, get our own replacements instead of a port |
+| Oscairn Delay | `org.oscairn.delay` | all (moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441) | |
+| EQ, Dynamics, Tremolo & Rotary, Chorus, Amp Chain | `org.oscairn.effects.*` | the rate matcher every fitted EQ uses (`dsp/src/ratematch.rs`) | the plugins |
+
+Every plugin lists all of its C++ counterpart's parameters, with the same ids, names, modules, ranges, defaults,
+flags and value texts (`plugin/src/tables.rs`, written by `compare/tables/gen.py` from the C++ build's own
+parameter list). A mode not ported yet passes its input through.
+
+## Design
+
+- **Kernels** (`dsp`) are the signal path alone: no allocation, no lock, no thread and no standard library unless the
+  `std` feature is on (it is by default, for the platform's libm, which the C++ build called; without it the `libm`
+  crate's). A kernel names the memory it needs at a rate and the glue hands it in on every call, so the same kernel
+  runs on a heap buffer here and could run on a static arena in firmware. The `Kernel` trait is the seam a later
+  portable-DSP backend would implement. CI builds the crate for `thumbv7em-none-eabihf` to keep it that way.
+- **Glue** (`plugin`) is everything CLAP: the parameter tables, the Mode parameter and building a mode's kernel on
+  the main thread, the 16-frame block framing the C++ plugins had (and its 16-frame latency), the C++ state formats
+  (`load_foreign`), denormals flushed to zero.
+
+## Equal to the C++ build
+
+- `cargo test` runs the C++ build's saved-state test against the port: every state every published version saved
+  (`tests/states`) loads and reads back, renders finite, and saved again by the port renders the same; where 0.3.8's
+  render digest exists for a ported mode, the render matches it within a relative 1e-4.
+- `effects-compare check` renders states through the published C++ build and the port in the same in-process host
+  (4 s of the state test's signal, 37-frame blocks, at 44.1, 48 and 96 kHz) and compares parameters and value texts.
+  The cases are `compare/cases-effects.txt` (against org.oscairn.effects 0.3.8, pinned by sha256 in
+  `compare/reference.txt`) and `compare/cases-delay.txt` (against Oscairn Delay built from oscairn/oscairn); CI runs
+  them on macOS arm64 and Linux x86_64 and arm64. The tolerance is 1e-6 of the reference's peak: the kernels are ported
+  operation for operation in the same precision, but a C++ compiler may fuse a multiply and an add into one rounding
+  (Rust never does), which moves a double's last bit. Measured on macOS arm64: Oscairn Delay bit for bit, the others
+  at most 6.8e-8.
+
+```sh
+compare/references.sh macos-arm64 ref      # the C++ builds: the published one and Oscairn Delay
+cargo build --release
+target/release/effects-compare check ref/oscairn-effects-macos-arm64.clap target/release/liboscairn_effects.dylib compare/cases-effects.txt
+target/release/effects-compare check ref/oscairn-delay-macos-arm64.clap target/release/liboscairn_effects.dylib compare/cases-delay.txt
+```
+
+## Before the switch
+
+What the C++ plugins do that the SDK cannot yet (oscairn/oscairn#403's next slices):
+
+- native effect contexts (`oscairn.effect-contexts`), latency (the 16 frames), tail and render-mode extensions;
+- parameters hidden by mode at run time (`CLAP_PARAM_IS_HIDDEN` and `oscairn.ui` hints for the selected mode only);
+- text to value for named steps (the SDK parses numbers only).
+
+And in this repository: the rate matcher's work on a worker thread (it matches on the audio thread now, as the C++
+build did offline), the remaining modes and plugins, and the reverb modes replacing the stock SST ones.
+
+## License
+
+AGPL-3.0-or-later (LICENSE). The SDK and its CLAP bindings are MIT; their license files ship in each release.

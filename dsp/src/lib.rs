@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Oscairn's effect kernels (oscairn/oscairn#445). Each kernel is the signal path alone: no allocation, no lock, no
+//! thread, no standard library unless the `std` feature is on. A kernel names how much memory it needs at a rate
+//! ([`Kernel::memory`]) and the host glue hands that in on every call, so the same kernel can run where memory is a
+//! static arena (an embedded target) or a heap buffer (a CLAP plugin). The parameters arrive as the kernel's own
+//! float table, indexed as the C++ effects' were.
+#![cfg_attr(not(feature = "std"), no_std)]
+// The kernels keep the C++ effects' indexed loops, so a port reads line for line against them.
+#![allow(clippy::needless_range_loop)]
+#[cfg(not(any(feature = "std", feature = "libm")))]
+compile_error!("oscairn-effects-dsp needs the `std` feature or the `libm` feature for its float functions");
+
+pub mod block;
+pub mod cross;
+pub mod delay;
+pub mod eq;
+pub mod hall;
+pub mod math;
+pub mod ratematch;
+
+/// The parameter slots a kernel's table has (the C++ effects' `maxParamCount`).
+pub const MAX_PARAMS: usize = 32;
+/// The block a kernel processes at once, in frames; the glue buffers the host's blocks into these.
+pub const BLOCK: usize = 16;
+
+/// An effect kernel, in the C++ effects' contract: built for a sample rate, initialized (cleared, parameters read),
+/// then run a [`BLOCK`] at a time in place.
+pub trait Kernel {
+    /// The parameters it reads, at indices 0..PARAMS of the table.
+    const PARAMS: usize;
+    /// How many f32 of memory it needs at `rate` (delay lines and the like); handed to every call after.
+    fn memory(rate: f64) -> usize;
+    /// A kernel for `rate`, its memory not yet touched.
+    fn new(rate: f64) -> Self;
+    /// As constructed: memory cleared, filters and ramps at rest, the parameters taken at once.
+    fn initialize(&mut self, params: &[f32; MAX_PARAMS], memory: &mut [f32]);
+    /// One block in place; `tempo` in BPM.
+    fn process(&mut self, params: &[f32; MAX_PARAMS], tempo: f64, memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]);
+    /// How long the output may stay silent while it still holds sound (the longest gap between echoes).
+    fn quiet_seconds(&self) -> f64 {
+        0.1
+    }
+    /// Nothing moves on in silence but free-running LFOs, so sleeping leaves no stale state.
+    fn at_rest(&self) -> bool {
+        true
+    }
+}
