@@ -49,8 +49,8 @@ parameter list). A mode not ported yet passes its input through.
   `compare/reference.txt`) and `compare/cases-delay.txt` (against Oscairn Delay built from oscairn/oscairn); CI runs
   them on macOS arm64 and Linux x86_64 and arm64. The tolerance is 1e-6 of the reference's peak: the kernels are ported
   operation for operation in the same precision, but a C++ compiler may fuse a multiply and an add into one rounding
-  (Rust never does), which moves a double's last bit. Measured on macOS arm64: Oscairn Delay bit for bit, the others
-  at most 6.8e-8.
+  (Rust never does), which moves a double's last bit. Measured in CI: Linux x86_64 bit for bit; macOS and Linux arm64
+  at most 6.8e-8 (Oscairn Delay bit for bit on all three).
 
 ```sh
 compare/references.sh macos-arm64 ref      # the C++ builds: the published one and Oscairn Delay

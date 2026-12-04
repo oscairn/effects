@@ -3,7 +3,7 @@
 # Tolerance 1e-6 of the reference's peak: the kernels are ported operation for operation in the same precision, but
 # the C++ build's compiler may fuse a multiply and an add into one rounding (Apple clang and GCC on arm64 do by
 # default; Rust never does), which moves a double's last bit; through a feedback loop that stays near the float
-# output's own resolution (about 1e-7 of full scale). Measured on macOS arm64: at most 6.8e-8.
+# output's own resolution (about 1e-7 of full scale). Measured in CI: Linux x86_64 bit for bit, macOS and Linux arm64 at most 6.8e-8.
 # unported: modules whose value texts are not reproduced yet
 unported Reverb 1
 unported Reverb 2
