@@ -46,6 +46,9 @@ const SOUND: f64 = 343.0;
 /// A rotor this close to its target speed, in revolutions per second, is at it: a quarter turn at this speed takes
 /// over 40 minutes, so the snap is inaudible.
 const AT_TARGET: f64 = 1e-4;
+/// After the lines have emptied, the cabinet's 40 Hz high-pass (its slowest filter, a time constant of about 5.6 ms)
+/// is 120 dB down within this long, in seconds; the output is then silence and the rotary may sleep.
+const QUIET_TAIL: f64 = 0.1;
 /// The continuous controls glide to a new value over this long, in seconds.
 const GLIDE: f64 = 0.02;
 /// The longest delay the lines hold, in seconds: the farthest microphone plus a rotor's radius.
@@ -288,6 +291,10 @@ pub struct Rotary {
     started: bool,
     /// Samples of delay per metre of path: the rate over the speed of sound.
     per_metre: f64,
+    /// Input samples in a row that were silent, counted up to `tail`.
+    silent: usize,
+    /// Silent input samples after which the output has died away: the lines' length plus `QUIET_TAIL`.
+    tail: usize,
     /// The cabinet amplifier's drive, per rotor after the crossover.
     horn_drive: Drive,
     drum_delay: Delay15,
@@ -318,6 +325,8 @@ impl Rotary {
             r_d: 0.0,
             started: false,
             per_metre: rate / SOUND,
+            silent: 0,
+            tail: line(rate) + (QUIET_TAIL * rate) as usize,
             horn_drive: Drive::new(),
             drum_delay: Delay15 { buf: [0.0; 15], pos: 0 },
         }
@@ -335,6 +344,7 @@ impl Rotary {
         self.coeff_crossover = -1.0;
         self.coeff_cabinet = -1.0;
         self.started = false;
+        self.silent = 0;
         self.horn_drive = Drive::new();
         self.drum_delay = Delay15 { buf: [0.0; 15], pos: 0 };
     }
@@ -355,11 +365,21 @@ impl Rotary {
         self.drum.speed
     }
 
+    /// True once the input has been silent long enough for the output to have died away.
+    pub fn quiet(&self) -> bool {
+        self.silent >= self.tail
+    }
+
     /// A run of frames in place, the parameter table constant through it.
     pub fn run(&mut self, p: &[f32; MAX_PARAMS], memory: &mut [f32], left: &mut [f32], right: &mut [f32]) {
         let n = left.len().min(right.len());
         if n == 0 {
             return;
+        }
+        if left[..n].iter().chain(right[..n].iter()).all(|&x| x == 0.0) {
+            self.silent = (self.silent + n).min(self.tail);
+        } else {
+            self.silent = 0;
         }
         let size = self.size;
         let (horn_line, rest) = memory.split_at_mut(size);

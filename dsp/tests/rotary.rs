@@ -402,6 +402,25 @@ fn the_drive_does_not_alias_audibly_at_48k() {
 }
 
 #[test]
+fn the_rotary_goes_quiet_after_its_tail() {
+    // A tone, then silence: not quiet while the tone plays or just after, quiet once the lines and the cabinet
+    // have died away, and the output then is silence; a new tone wakes it.
+    let p = horn_only();
+    let (mut rotary, mut memory) = setup();
+    let _ = render(&mut rotary, &mut memory, &p, 1000.0, 0.5);
+    assert!(!rotary.quiet(), "quiet while a tone plays");
+    let after = render(&mut rotary, &mut memory, &p, 0.0, 0.05);
+    assert!(!rotary.quiet(), "quiet 50 ms after the tone");
+    assert!(after.iter().any(|&x| x != 0.0), "the tail is there");
+    let tail = render(&mut rotary, &mut memory, &p, 0.0, 0.2);
+    assert!(rotary.quiet(), "not quiet 250 ms after the tone");
+    let last = &tail[tail.len() - 128..];
+    assert!(last.iter().all(|&x| x.abs() < 1e-6), "the output has not died away: {:?}", &last[..4]);
+    let _ = render(&mut rotary, &mut memory, &p, 1000.0, 0.01);
+    assert!(!rotary.quiet(), "a tone does not wake it");
+}
+
+#[test]
 fn the_drive_delays_both_rotors_alike() {
     // With the drive engaged but next to nothing of the curve, the output is the undriven output 15 samples later,
     // the horn's 2x path and the drum's delay alike, so the crossover still sums flat (checked at the crossover
