@@ -9,9 +9,8 @@
 //! rotor's pattern and the cabinet's resonance); the panel controls are live in every model.
 //!
 //! The speed control is stepped (0 Stop, 1 Slow, 2 Fast), as the organ's half-moon switch has it, and a part control
-//! can drive it too. A rotor's speed moves toward the target at `fast / accel` revolutions per second squared when it
-//! speeds up and `fast / brake` when it slows down, so a spin-up from rest to fast takes `accel` seconds and a
-//! spin-down from fast to rest takes `brake` seconds.
+//! can drive it too. A rotor's speed approaches the target as a first-order lag whose time constant is `accel` when
+//! it speeds up and `brake` when it slows down: after one time constant it has gone 63% of the way.
 use crate::eq::Biquad;
 use crate::math;
 use crate::MAX_PARAMS;
@@ -44,6 +43,9 @@ pub const PARAMS: usize = 23;
 
 /// The speed of sound in air, in metres per second.
 const SOUND: f64 = 343.0;
+/// A rotor this close to its target speed, in revolutions per second, is at it: a quarter turn at this speed takes
+/// over 40 minutes, so the snap is inaudible.
+const AT_TARGET: f64 = 1e-4;
 /// The continuous controls glide to a new value over this long, in seconds.
 const GLIDE: f64 = 0.02;
 /// The longest delay the lines hold, in seconds: the farthest microphone plus a rotor's radius.
@@ -303,10 +305,14 @@ impl Rotary {
             self.coeff_cabinet = self.cur[TONE];
         }
         let glide = 1.0 / (GLIDE * self.rate);
-        let horn_step =
-            p[HORN_FAST] as f64 / if horn_target > self.horn.speed { (p[HORN_ACCEL] as f64).max(1e-6) } else { (p[HORN_BRAKE] as f64).max(1e-6) } / self.rate;
-        let drum_step =
-            p[DRUM_FAST] as f64 / if drum_target > self.drum.speed { (p[DRUM_ACCEL] as f64).max(1e-6) } else { (p[DRUM_BRAKE] as f64).max(1e-6) } / self.rate;
+        // A rotor approaches its target speed as a first-order lag, its time constant the accel time when it
+        // speeds up and the brake time when it slows down (setBfree's b_whirl/whirl.c models the motor and
+        // belt the same way).
+        let lag = |up: bool, accel: f32, brake: f32| {
+            1.0 - math::exp(-1.0 / ((if up { accel } else { brake }) as f64).max(1e-3) / self.rate)
+        };
+        let horn_k = lag(horn_target > self.horn.speed, p[HORN_ACCEL], p[HORN_BRAKE]);
+        let drum_k = lag(drum_target > self.drum.speed, p[DRUM_ACCEL], p[DRUM_BRAKE]);
         self.r_h = model.horn_radius * self.cur[DOPPLER];
         self.r_d = model.drum_radius * self.cur[DOPPLER];
         // The amounts are read here, before the glide below moves them, so a block is one value. At 0 the rotor
@@ -324,10 +330,8 @@ impl Rotary {
                     d
                 };
             }
-            let dh = (horn_target - self.horn.speed).clamp(-horn_step, horn_step);
-            let dd = (drum_target - self.drum.speed).clamp(-drum_step, drum_step);
-            self.horn.speed += dh;
-            self.drum.speed += dd;
+            self.horn.speed = approach(self.horn.speed, horn_target, horn_k);
+            self.drum.speed = approach(self.drum.speed, drum_target, drum_k);
             self.horn.turn(2.0 * math::PI * self.horn.speed / self.rate);
             self.drum.turn(2.0 * math::PI * self.drum.speed / self.rate);
             let l = left[i] as f64;
@@ -394,6 +398,18 @@ impl Rotary {
         let (cw, sw) = (math::cos(w0), math::sin(w0));
         let a0 = 1.0 + sw / (2.0 * CROSSOVER_Q);
         self.cab_hp.set(0.5 * (1.0 + cw), -(1.0 + cw), 0.5 * (1.0 + cw), a0, -2.0 * cw, 1.0 - sw / (2.0 * CROSSOVER_Q));
+    }
+}
+
+/// One sample of a rotor's speed moving `k` of the way to `target`. Within `AT_TARGET` of it the rotor is there,
+/// so a stopped rotor holds still instead of creeping forever.
+#[inline]
+fn approach(speed: f64, target: f64, k: f64) -> f64 {
+    let d = target - speed;
+    if d.abs() < AT_TARGET {
+        target
+    } else {
+        speed + k * d
     }
 }
 
