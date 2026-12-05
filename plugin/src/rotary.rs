@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Oscairn Rotary: a rotary speaker for the organ chain (organ -> drive -> rotary). The kernel is
+//! `oscairn-effects-dsp`'s `rotary`; this is the CLAP glue: the parameter table, the block's values into the
+//! kernel's table, and the memory declaration.
+//!
+//! The model parameter is the stock preset: models 0-2 are the fixed voicings (the rotor radii, the shape of each
+//! rotor's pattern and the cabinet's resonance), model 3 Custom the neutral one. The panel controls are live in
+//! every model. The speed control is stepped (0 Stop, 1 Slow, 2 Fast), as the organ's half-moon switch has it, and
+//! a part control can drive it too.
+use crate::denormals::Ftz;
+use oscairn_effects_dsp::rotary::Rotary;
+use oscairn_effects_dsp::MAX_PARAMS;
+use oscairn_plugin::sys::oscairn_role::OSCAIRN_ROLE_MIX;
+use oscairn_plugin::{AudioPort, Block, Descriptor, Host, Memory, Param, Plugin, Status};
+
+pub struct OscairnRotary {
+    rotary: Option<Rotary>,
+    memory: Vec<f32>,
+}
+
+impl Plugin for OscairnRotary {
+    const DESCRIPTOR: Descriptor = Descriptor {
+        id: c"org.oscairn.rotary",
+        name: c"Oscairn Rotary",
+        vendor: c"Oscairn",
+        url: c"https://github.com/oscairn/effects",
+        version: c"0.1.0",
+        description: c"A rotary speaker: horn and drum rotors, Doppler and amplitude modulation, a cabinet tone",
+        features: &[c"audio-effect", c"rotary", c"stereo"],
+    };
+    const PARAMS: &'static [Param] = &[
+        Param::new(1, "Model", 0.0, 3.0, 0.0).labels(&["Studio", "Gig", "Vintage", "Custom"]).module("Model").priority(1),
+        Param::new(2, "Speed", 0.0, 2.0, 1.0).labels(&["Stop", "Slow", "Fast"]).module("Speed").priority(2),
+        Param::new(3, "Horn Level", 0.0, 1.0, 0.8).module("Horn").priority(3),
+        Param::new(4, "Drum Level", 0.0, 1.0, 0.8).module("Drum").priority(4),
+        Param::new(5, "Horn Slow", 0.2, 4.0, 0.8).unit("Hz").module("Horn").priority(5),
+        Param::new(6, "Horn Fast", 2.0, 12.0, 6.0).unit("Hz").module("Horn").priority(6),
+        Param::new(7, "Horn Accel", 0.1, 10.0, 1.5).unit("s").module("Horn").priority(7),
+        Param::new(8, "Horn Brake", 0.1, 10.0, 1.0).unit("s").module("Horn").priority(8),
+        Param::new(9, "Drum Slow", 0.1, 2.0, 0.4).unit("Hz").module("Drum").priority(9),
+        Param::new(10, "Drum Fast", 0.5, 4.0, 0.9).unit("Hz").module("Drum").priority(10),
+        Param::new(11, "Drum Accel", 0.1, 10.0, 2.0).unit("s").module("Drum").priority(11),
+        Param::new(12, "Drum Brake", 0.1, 10.0, 1.5).unit("s").module("Drum").priority(12),
+        Param::new(13, "Crossover", 200.0, 2000.0, 800.0).unit("Hz").module("Crossover").priority(13),
+        Param::new(14, "Doppler", 0.0, 1.0, 0.7).module("Modulation").priority(14),
+        Param::new(15, "AM", 0.0, 1.0, 0.7).module("Modulation").priority(15),
+        Param::new(16, "Mic Distance", 0.1, 3.0, 1.0).unit("m").module("Mic").priority(16),
+        Param::new(17, "Mic Angle", 0.0, 180.0, 90.0).unit("deg").module("Mic").priority(17),
+        Param::new(18, "Tone", 0.0, 1.0, 0.5).module("Tone").priority(18),
+        Param::new(19, "Mix", 0.0, 1.0, 1.0).role(OSCAIRN_ROLE_MIX).module("Output").priority(19),
+        Param::new(20, "Output", -60.0, 12.0, 0.0).unit("dB").module("Output").priority(20),
+    ];
+    const AUDIO_INPUTS: &'static [AudioPort] = &[AudioPort { name: "Input", channels: 2 }];
+    const AUDIO_OUTPUTS: &'static [AudioPort] = &[AudioPort { name: "Output", channels: 2 }];
+    const DECLARES_MEMORY: bool = true;
+
+    fn new(_host: Host) -> Self {
+        OscairnRotary { rotary: None, memory: Vec::new() }
+    }
+    fn activate(&mut self, rate: f64, _max_frames: u32) {
+        let mut rotary = Rotary::new(rate);
+        self.memory = vec![0.0; Rotary::memory(rate)];
+        rotary.clear(&mut self.memory);
+        self.rotary = Some(rotary);
+    }
+    fn deactivate(&mut self) {
+        self.rotary = None;
+        self.memory = Vec::new();
+    }
+    fn reset(&mut self) {
+        if let Some(rotary) = self.rotary.as_mut() {
+            rotary.clear(&mut self.memory);
+        }
+    }
+    fn render(&mut self, block: &mut Block) {
+        let _ftz = Ftz::new();
+        let Some(rotary) = self.rotary.as_mut() else { return };
+        let mut params = [0.0f32; MAX_PARAMS];
+        for (i, param) in Self::PARAMS.iter().enumerate() {
+            params[i] = block.param(param.id) as f32;
+        }
+        let Some([left, right]) = block.outputs::<2>(0) else { return };
+        rotary.run(&params, &mut self.memory, left, right);
+    }
+    fn status(&self, _input_silent: bool) -> Status {
+        Status::Continue // the rotors free-run, as a real motor does
+    }
+    fn memory(&self, rate: f64, _max_frames: u32) -> Option<Memory> {
+        Some(Memory { shared_bytes: 0, context_bytes: (std::mem::size_of::<Self>() + 4 * Rotary::memory(rate)) as u64, asset_bytes: 0 })
+    }
+}
