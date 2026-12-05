@@ -129,6 +129,93 @@ fn drive_curve(x: f32) -> f32 {
     u * (27.0 + v) / (27.0 + 9.0 * v) - 0.465_811_97
 }
 
+/// The half-band as the up path's taps over the last 16 inputs, newest first, for the 2x sample between inputs
+/// 8 and 7 back (times 2, the zero-stuffing's gain).
+const UP: [f32; 16] = {
+    let mut t = [0.0f32; 16];
+    let mut j = 0;
+    while j < 8 {
+        t[8 + j] = 2.0 * HALFBAND[j];
+        t[7 - j] = 2.0 * HALFBAND[j];
+        j += 1;
+    }
+    t
+};
+
+/// The half-band as the down path's taps over the last 32 2x samples, newest first, centred on the 16th.
+const DOWN: [f32; 32] = {
+    let mut t = [0.0f32; 32];
+    t[15] = 0.5;
+    let mut j = 0;
+    while j < 8 {
+        t[14 - 2 * j] = HALFBAND[j];
+        t[16 + 2 * j] = HALFBAND[j];
+        j += 1;
+    }
+    t
+};
+
+/// `amount` of the curve on `z`: `gain` into it and `norm` (`1 / (gain DRIVE_SLOPE)`) back out, the curve faded in
+/// up to amount 1; the input itself at amount 0.
+#[inline(always)]
+fn shape(z: f32, amount: f32, gain: f32, norm: f32) -> f32 {
+    if amount > 0.0 {
+        z + amount.min(1.0) * (drive_curve(gain * z) * norm - z)
+    } else {
+        z
+    }
+}
+
+/// The drum's drive delay: the low band 15 samples back, so it lines up with the horn's 2x path at the crossover.
+/// The drum's band is below the crossover (at most 2 kHz), so its curve runs at the base rate: what it makes
+/// above 24 kHz is far down (`the_drive_does_not_alias_audibly_at_48k` checks a driven 700 Hz).
+struct Delay15 {
+    buf: [f32; 15],
+    pos: usize,
+}
+
+impl Delay15 {
+    #[inline]
+    fn run(&mut self, x: f32) -> f32 {
+        let y = self.buf[self.pos];
+        self.buf[self.pos] = x;
+        self.pos = if self.pos == 14 { 0 } else { self.pos + 1 };
+        y
+    }
+}
+
+/// A dot product in four lanes. LLVM keeps a float sum in order and so does not vectorize it, so on aarch64 it is
+/// written with NEON; elsewhere four scalar lanes.
+#[inline(always)]
+fn dot<const N: usize>(a: &[f32; N], b: &[f32; N]) -> f32 {
+    #[cfg(target_arch = "aarch64")]
+    {
+        use core::arch::aarch64::*;
+        // SAFETY: NEON is part of the aarch64 base; N is a multiple of 4 (16 or 32), so every load is in bounds.
+        // Four accumulators, so the in-order Cortex-A53 is not waiting on one multiply-add chain.
+        unsafe {
+            let (pa, pb) = (a.as_ptr(), b.as_ptr());
+            let mut acc = [vdupq_n_f32(0.0); 4];
+            let mut k = 0;
+            while k < N {
+                acc[k / 4 % 4] = vfmaq_f32(acc[k / 4 % 4], vld1q_f32(pa.add(k)), vld1q_f32(pb.add(k)));
+                k += 4;
+            }
+            vaddvq_f32(vaddq_f32(vaddq_f32(acc[0], acc[1]), vaddq_f32(acc[2], acc[3])))
+        }
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    {
+        let mut acc = [0.0f32; 4];
+        for (x, y) in a.chunks_exact(4).zip(b.chunks_exact(4)) {
+            for l in 0..4 {
+                acc[l] += x[l] * y[l];
+            }
+        }
+        (acc[0] + acc[1]) + (acc[2] + acc[3])
+    }
+}
+
 /// The curve's slope at rest: the derivative of `u (27 + u^2) / (27 + 9 u^2)` at `u = 0.5`, 689.0625 / 855.5625.
 const DRIVE_SLOPE: f32 = 0.805_391_5;
 
@@ -136,44 +223,40 @@ const DRIVE_SLOPE: f32 = 0.805_391_5;
 /// allocation. The path runs on every sample so its history is current when the drive comes on; at amount 0
 /// the caller keeps the input, so the output is the input exactly.
 struct Drive {
-    /// The last 16 base-rate inputs, newest first.
-    x: [f32; 16],
-    /// The last 31 curved 2x samples, newest first.
-    w: [f32; 31],
+    /// The base-rate inputs, written twice (at `xp` and `xp + 16`) so the last 16, newest first, are the slice at
+    /// `xp`: a ring without a copy or a wrap per read.
+    x: [f32; 32],
+    xp: usize,
+    /// The curved 2x samples the same way: the last 32, newest first, at `wp`.
+    w: [f32; 64],
+    wp: usize,
 }
 
 impl Drive {
     fn new() -> Drive {
-        Drive { x: [0.0; 16], w: [0.0; 31] }
+        Drive { x: [0.0; 32], xp: 0, w: [0.0; 64], wp: 0 }
     }
     /// One base-rate sample in; the driven sample 15 samples back out (the two half-bands' delay), `amount` of
     /// the curve on the 2x signal.
     #[inline]
-    fn run(&mut self, input: f32, amount: f32) -> f32 {
-        self.x.copy_within(0..15, 1);
-        self.x[0] = input;
-        // The 2x sample on the input sample 8 back, and the one halfway to the next.
-        let even = self.x[8];
-        let mut odd = 0.0;
-        for j in 0..8 {
-            odd += HALFBAND[j] * (self.x[8 + j] + self.x[7 - j]);
-        }
-        let odd = 2.0 * odd;
-        // The amount is the gain into the curve, 1 + 4 x amount (+14 dB at Drive 1 with its trim at 1: a choice
-        // for the ear, not a measured value), with the curve's gain at rest (DRIVE_SLOPE) divided back out so a
-        // quiet signal keeps its level; up to amount 1 the curve fades in, so the drive starts from the input.
-        let gain = 1.0 + 4.0 * amount;
-        let norm = 1.0 / (gain * DRIVE_SLOPE);
-        let fade = amount.min(1.0);
-        let shape = |z: f32| if amount > 0.0 { z + fade * (drive_curve(gain * z) * norm - z) } else { z };
-        self.w.copy_within(0..29, 2);
-        self.w[1] = shape(even);
-        self.w[0] = shape(odd);
-        let mut y = 0.5 * self.w[15];
-        for j in 0..8 {
-            y += HALFBAND[j] * (self.w[14 - 2 * j] + self.w[16 + 2 * j]);
-        }
-        y
+    fn run(&mut self, input: f32, amount: f32, gain: f32, norm: f32) -> f32 {
+        self.xp = if self.xp == 0 { 15 } else { self.xp - 1 };
+        self.x[self.xp] = input;
+        self.x[self.xp + 16] = input;
+        let x: &[f32; 16] = self.x[self.xp..self.xp + 16].try_into().unwrap();
+        // The 2x sample on the input sample 8 back, and the one halfway to the next: a straight dot product
+        // over the whole history, so it runs in vector lanes.
+        let even = x[8];
+        let odd = dot(&UP, x);
+        let shape = |z: f32| shape(z, amount, gain, norm);
+        self.wp = if self.wp < 2 { 30 } else { self.wp - 2 };
+        let (e, o) = (shape(even), shape(odd));
+        self.w[self.wp + 1] = e;
+        self.w[self.wp + 33] = e;
+        self.w[self.wp] = o;
+        self.w[self.wp + 32] = o;
+        let w: &[f32; 32] = self.w[self.wp..self.wp + 32].try_into().unwrap();
+        dot(&DOWN, w)
     }
 }
 
@@ -203,9 +286,11 @@ pub struct Rotary {
     r_d: f64,
     /// False until the first block, which takes the controls at once instead of gliding up from zero.
     started: bool,
+    /// Samples of delay per metre of path: the rate over the speed of sound.
+    per_metre: f64,
     /// The cabinet amplifier's drive, per rotor after the crossover.
     horn_drive: Drive,
-    drum_drive: Drive,
+    drum_delay: Delay15,
 }
 
 impl Rotary {
@@ -232,8 +317,9 @@ impl Rotary {
             r_h: 0.0,
             r_d: 0.0,
             started: false,
+            per_metre: rate / SOUND,
             horn_drive: Drive::new(),
-            drum_drive: Drive::new(),
+            drum_delay: Delay15 { buf: [0.0; 15], pos: 0 },
         }
     }
     /// As constructed: the lines cleared, the rotors at rest, the filters empty, the controls to be taken at once.
@@ -250,7 +336,7 @@ impl Rotary {
         self.coeff_cabinet = -1.0;
         self.started = false;
         self.horn_drive = Drive::new();
-        self.drum_drive = Drive::new();
+        self.drum_delay = Delay15 { buf: [0.0; 15], pos: 0 };
     }
     /// The horn rotor's angle, in radians (tests).
     pub fn horn_angle(&self) -> f64 {
@@ -319,31 +405,47 @@ impl Rotary {
         // keeps its input, so the output is the same as without the drive.
         let horn_drive = (self.cur[DRIVE] * self.cur[DRIVE_HORN]) as f32;
         let drum_drive = (self.cur[DRIVE] * self.cur[DRIVE_ROTOR]) as f32;
+        let drive_on = self.cur[DRIVE] > 0.0;
+        // The amount is the gain into the curve, 1 + 4 x amount (+14 dB at Drive 1 with its trim at 1: a choice for
+        // the ear, not a measured value), with the curve's gain at rest (DRIVE_SLOPE) divided back out so a quiet
+        // signal keeps its level; up to amount 1 the curve fades in, so the drive starts from the input.
+        let (horn_gain, drum_gain) = (1.0 + 4.0 * horn_drive, 1.0 + 4.0 * drum_drive);
+        let (horn_norm, drum_norm) = (1.0 / (horn_gain * DRIVE_SLOPE), 1.0 / (drum_gain * DRIVE_SLOPE));
+        // Radians per sample for a speed in revolutions per second.
+        let turn = 2.0 * math::PI / self.rate;
+        // Once every control has reached its target the glide costs nothing.
+        let mut gliding = GLIDING.iter().any(|&k| self.cur[k] != target[k]);
         for i in 0..n {
-            for &k in GLIDING.iter() {
-                let d = target[k] - self.cur[k];
-                self.cur[k] += if d > glide {
-                    glide
-                } else if d < -glide {
-                    -glide
-                } else {
-                    d
-                };
+            if gliding {
+                gliding = false;
+                for &k in GLIDING.iter() {
+                    let d = target[k] - self.cur[k];
+                    self.cur[k] += if d > glide {
+                        glide
+                    } else if d < -glide {
+                        -glide
+                    } else {
+                        d
+                    };
+                    gliding |= self.cur[k] != target[k];
+                }
             }
             self.horn.speed = approach(self.horn.speed, horn_target, horn_k);
             self.drum.speed = approach(self.drum.speed, drum_target, drum_k);
-            self.horn.turn(2.0 * math::PI * self.horn.speed / self.rate);
-            self.drum.turn(2.0 * math::PI * self.drum.speed / self.rate);
+            self.horn.turn(self.horn.speed * turn);
+            self.drum.turn(self.drum.speed * turn);
             let l = left[i] as f64;
             let r = right[i] as f64;
             let mono = 0.5 * (l + r);
             let low = self.lp.run(0, mono as f32) as f64;
             let high = self.hp.run(0, mono as f32) as f64;
             // The cabinet amplifier overdrives each rotor after the crossover.
-            let driven_high = self.horn_drive.run(high as f32, horn_drive) as f64;
-            let driven_low = self.drum_drive.run(low as f32, drum_drive) as f64;
-            let high = if horn_drive > 0.0 { driven_high } else { high };
-            let low = if drum_drive > 0.0 { driven_low } else { low };
+            // The horn's 2x path and the drum's delay run on every sample, so their history is current when the
+            // drive comes on; with Drive at 0 both rotors keep their input.
+            let driven_high = self.horn_drive.run(high as f32, horn_drive, horn_gain, horn_norm) as f64;
+            let delayed_low = self.drum_delay.run(low as f32);
+            let high = if drive_on { driven_high } else { high };
+            let low = if drive_on { shape(delayed_low, drum_drive, drum_gain, drum_norm) as f64 } else { low };
             horn_line[self.write] = high as f32;
             drum_line[self.write] = low as f32;
             let dry_l = l;
@@ -352,7 +454,7 @@ impl Rotary {
             let out_r = self.mic(1, dry_r, horn_line, drum_line, size, model);
             left[i] = out_l as f32;
             right[i] = out_r as f32;
-            self.write = (self.write + 1) % size;
+            self.write = if self.write + 1 == size { 0 } else { self.write + 1 };
         }
         self.horn.renorm();
         self.drum.renorm();
@@ -364,8 +466,8 @@ impl Rotary {
         let (cc, ss) = if ch == 0 { (self.cos_mic, -self.sin_mic) } else { (self.cos_mic, self.sin_mic) };
         let cos_h = self.horn.c * cc + self.horn.s * ss;
         let cos_d = self.drum.c * cc + self.drum.s * ss;
-        let dh = ((self.cur[MIC_DISTANCE] + self.r_h * cos_h) * self.rate / SOUND).clamp(1.0, (size - 2) as f64);
-        let dd = ((self.cur[MIC_DISTANCE] + self.r_d * cos_d) * self.rate / SOUND).clamp(1.0, (size - 2) as f64);
+        let dh = ((self.cur[MIC_DISTANCE] + self.r_h * cos_h) * self.per_metre).clamp(1.0, (size - 2) as f64);
+        let dd = ((self.cur[MIC_DISTANCE] + self.r_d * cos_d) * self.per_metre).clamp(1.0, (size - 2) as f64);
         let h = read(horn_line, size, self.write, dh);
         let d = read(drum_line, size, self.write, dd);
         let am = self.cur[AM];
@@ -442,8 +544,10 @@ fn pattern(x: f64, squarings: u32) -> f64 {
 fn read(line: &[f32], size: usize, write: usize, delay: f64) -> f64 {
     let whole = math::floor(delay);
     let frac = delay - whole;
-    let r0 = (write + size - whole as usize) % size;
-    let r1 = (r0 + size - 1) % size;
+    // `delay` is at least 1 and below `size`, so one wrap each, without a divide.
+    let w = whole as usize;
+    let r0 = if write >= w { write - w } else { write + size - w };
+    let r1 = if r0 == 0 { size - 1 } else { r0 - 1 };
     let a = line[r0] as f64;
     a + frac * (line[r1] as f64 - a)
 }

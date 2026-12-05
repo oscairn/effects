@@ -386,4 +386,38 @@ fn the_drive_does_not_alias_audibly_at_48k() {
     let db = 20.0 * (worst / f).log10();
     println!("7 kHz driven: the worst alias is {db:.1} dB under the tone");
     assert!(db < -60.0, "the drive aliases: {db:.1} dB");
+    // The drum's curve runs at the base rate: 700 Hz driven hard, its 60th and 69th harmonics (42 and 48.3 kHz)
+    // would fold to 6 kHz and 300 Hz.
+    let mut q = drum_only();
+    q[DRIVE] = 1.0;
+    q[DRIVE_ROTOR] = 2.0;
+    let (mut rotary, mut memory) = setup();
+    let out = render(&mut rotary, &mut memory, &q, 700.0, 2.0);
+    let tail = &out[out.len() - 48000..];
+    let f = level(tail, 700.0);
+    let worst = [6000.0, 300.0].iter().map(|&hz| level(tail, hz)).fold(0.0f64, f64::max);
+    let db = 20.0 * (worst / f).log10();
+    println!("700 Hz driven through the drum: the worst alias is {db:.1} dB under the tone");
+    assert!(db < -60.0, "the drum's drive aliases: {db:.1} dB");
+}
+
+#[test]
+fn the_drive_delays_both_rotors_alike() {
+    // With the drive engaged but next to nothing of the curve, the output is the undriven output 15 samples later,
+    // the horn's 2x path and the drum's delay alike, so the crossover still sums flat (checked at the crossover
+    // frequency, where both rotors carry the tone, and either side of it).
+    for hz in [300.0, 800.0, 3000.0] {
+        let mut p = horn_only();
+        p[DRUM_LEVEL] = 1.0;
+        p[DRIVE_HORN] = 1.0;
+        p[DRIVE_ROTOR] = 1.0;
+        let (mut rotary, mut memory) = setup();
+        let off = render(&mut rotary, &mut memory, &p, hz, 0.5);
+        p[DRIVE] = 1e-6;
+        let (mut rotary, mut memory) = setup();
+        let on = render(&mut rotary, &mut memory, &p, hz, 0.5);
+        let worst = (12000..on.len()).map(|i| (on[i] - off[i - 15]).abs()).fold(0.0f32, f32::max);
+        // The two half-bands' passband ripple is a few hundredths of a dB: 3e-3 of a 0.5 tone is 0.05 dB.
+        assert!(worst < 3e-3, "{hz} Hz: the driven output is not the dry one 15 samples later (worst {worst})");
+    }
 }
