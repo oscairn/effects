@@ -213,22 +213,33 @@ fn level(out: &[f32], hz: f64) -> f64 {
     (re * re + im * im).sqrt() / out.len() as f64
 }
 
+/// The FNV-1a digest of the first 4800 samples the kernel wrote before the drive existed (commit 60224b3,
+/// `dsp/src/rotary.rs` at that commit, the same table and the same 1 kHz input as below).
+const BEFORE_THE_DRIVE: u64 = 0x7b06_0d22_d86e_5f0c;
+
+fn digest(out: &[f32]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &x in out {
+        h ^= x.to_bits() as u64;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
 #[test]
 fn drive_zero_is_bit_identical() {
-    // The drive at 0 is the output the kernel had before it: the same table with the drive controls at
-    // their defaults (0, and the trims at 1) and with the trims at both extremes renders the same bits.
+    // The drive at 0 is the output the kernel had before it: the same table, the same input, the same bits
+    // (the digest of the pre-drive build), whatever the trims are.
     let mut p = horn_only();
     p[DRIVE] = 0.0;
-    let (mut rotary, mut memory) = setup();
-    let plain = render(&mut rotary, &mut memory, &p, 1000.0, 3.0);
     for trim in [0.0, 1.0, 2.0] {
         p[DRIVE_HORN] = trim;
         p[DRIVE_ROTOR] = trim;
         let (mut rotary, mut memory) = setup();
-        let driven = render(&mut rotary, &mut memory, &p, 1000.0, 3.0);
-        assert_eq!(plain, driven, "drive 0 with the trims at {trim}");
+        let out = render(&mut rotary, &mut memory, &p, 1000.0, 3.0);
+        assert_eq!(digest(&out[..4736]), BEFORE_THE_DRIVE, "drive 0 with the trims at {trim}");
     }
-    // And a table that never mentions the drive at all (all zero) is the same as the default.
+    // A table that never mentions the drive at all (all zero) renders the same as one that names it at 0.
     let (mut rotary, mut memory) = setup();
     let bare = render(&mut rotary, &mut memory, &params(), 1000.0, 3.0);
     let (mut rotary, mut memory) = setup();
@@ -238,6 +249,7 @@ fn drive_zero_is_bit_identical() {
     zero[DRIVE_ROTOR] = 0.0;
     let explicit = render(&mut rotary, &mut memory, &zero, 1000.0, 3.0);
     assert_eq!(bare, explicit);
+    assert_eq!(digest(&explicit[..4736]), digest(&bare[..4736]));
 }
 
 #[test]
