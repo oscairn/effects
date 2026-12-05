@@ -385,9 +385,8 @@ impl Rotary {
         let size = self.size;
         let (horn_line, rest) = memory.split_at_mut(size);
         let drum_line = &mut rest[..size];
-        // A stored model index past the end (a state saved when there were more models) loads as model 0.
-        let index = math::round(p[MODEL] as f64).max(0.0) as usize;
-        let model = &MODELS[if index >= MODELS.len() { 0 } else { index }];
+        // An index past the end takes the last model, as the plugin's parameter clamp does to a stored value.
+        let model = &MODELS[(math::round(p[MODEL] as f64).max(0.0) as usize).min(MODELS.len() - 1)];
         let (horn_target, drum_target) = match math::round(p[SPEED] as f64) as i32 {
             0 => (0.0, 0.0),
             1 => (p[HORN_SLOW] as f64, p[DRUM_SLOW] as f64),

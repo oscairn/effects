@@ -477,20 +477,22 @@ fn the_models_are_the_cited_numbers() {
 }
 
 #[test]
-fn a_model_index_past_the_end_maps_to_model_zero() {
-    // A state saved when the Model list had four entries holds model 3; the list is now two, so 3 is past the end
-    // and must load as model 0, not as the last model. The radii differ between the two, so with Doppler and AM up
-    // the renders differ unless the index is mapped.
+fn a_model_index_past_the_end_takes_the_last_model() {
+    // The plugin clamps a stored Model to its range (0..1), so an old state's 2 or 3 arrives as 1, Custom; the kernel
+    // clamps the same way. The radii differ between the two models, so with Doppler and AM up the renders differ.
     let mut p = horn_only();
     p[DOPPLER] = 1.0;
     p[AM] = 1.0;
+    p[MODEL] = (MODELS.len() - 1) as f32;
+    let (mut rotary, mut memory) = setup();
+    let last = render(&mut rotary, &mut memory, &p, 700.0, 0.5);
     p[MODEL] = 0.0;
     let (mut rotary, mut memory) = setup();
-    let zero = render(&mut rotary, &mut memory, &p, 700.0, 0.5);
+    assert_ne!(render(&mut rotary, &mut memory, &p, 700.0, 0.5), last, "the two models render alike");
     for past in [2.0, 3.0, 4.0] {
         p[MODEL] = past;
         let (mut rotary, mut memory) = setup();
         let out = render(&mut rotary, &mut memory, &p, 700.0, 0.5);
-        assert_eq!(out, zero, "model {past} does not load as model 0");
+        assert_eq!(out, last, "model {past} does not take the last model");
     }
 }

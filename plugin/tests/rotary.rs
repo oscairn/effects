@@ -96,8 +96,8 @@ fn a_state_from_before_the_drive_loads_with_the_drive_off() {
 
 #[test]
 fn a_state_with_a_model_past_the_end_loads() {
-    // A state saved when the Model list had four entries holds model 3; the list is now two, so 3 is past the end
-    // and the kernel loads it as model 0. The state still loads.
+    // A state saved when the Model list had four entries holds model 3 (Custom); the list is now two, and the
+    // parameter clamp brings 3 to 1, Custom again.
     let mut old = Vec::new();
     old.extend_from_slice(b"OSCS");
     old.push(1);
@@ -135,10 +135,8 @@ fn a_state_with_a_model_past_the_end_loads() {
     old.extend_from_slice(&0u32.to_le_bytes());
     let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
     assert!(h.load(&old), "the state with model 3 loads");
-    // The Model parameter is now 0..1 with two labels, so 3 is past the end and maps to model 0.
-    let model = <oscairn_effects::OscairnRotary as oscairn_plugin::Plugin>::PARAMS.iter().find(|p| p.id == 1).unwrap();
-    assert_eq!(model.max, 1.0, "the model list is two");
-    assert_eq!(model.labels.len(), 2, "the model list has two labels");
+    let values = oscairn_plugin::read_state(&h.save().unwrap()).unwrap().unwrap().values;
+    assert_eq!(values.iter().find(|(i, _)| *i == 1), Some(&(1, 1.0)), "model 3 loads as 1, Custom");
     // And it renders.
     let mut input = vec![vec![0.0f32; 512]; 2];
     let mut output = vec![vec![0.0f32; 512]; 2];
