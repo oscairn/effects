@@ -464,3 +464,33 @@ fn the_drive_delays_both_rotors_alike() {
         assert!(worst < 3e-3, "{hz} Hz: the driven output is not the dry one 15 samples later (worst {worst})");
     }
 }
+
+#[test]
+fn the_models_are_the_cited_numbers() {
+    // Model 0 is setBfree's default geometry (b_whirl/whirl.c, initValues: hornRadiusCm 19.2 and drumRadiusCm 22.0,
+    // lines 94-95). Model 1, Custom, is the neutral voicing the panel starts from, not a sourced one.
+    assert_eq!(MODELS.len(), 2, "the model list is setBfree plus Custom");
+    assert_eq!(MODELS[0].horn_radius, 0.192, "model 0 horn radius is setBfree's 19.2 cm");
+    assert_eq!(MODELS[0].drum_radius, 0.22, "model 0 drum radius is setBfree's 22 cm");
+    assert_eq!(MODELS[1].horn_radius, 0.20, "Custom's horn radius is unchanged");
+    assert_eq!(MODELS[1].drum_radius, 0.15, "Custom's drum radius is unchanged");
+}
+
+#[test]
+fn a_model_index_past_the_end_maps_to_model_zero() {
+    // A state saved when the Model list had four entries holds model 3; the list is now two, so 3 is past the end
+    // and must load as model 0, not as the last model. The radii differ between the two, so with Doppler and AM up
+    // the renders differ unless the index is mapped.
+    let mut p = horn_only();
+    p[DOPPLER] = 1.0;
+    p[AM] = 1.0;
+    p[MODEL] = 0.0;
+    let (mut rotary, mut memory) = setup();
+    let zero = render(&mut rotary, &mut memory, &p, 700.0, 0.5);
+    for past in [2.0, 3.0, 4.0] {
+        p[MODEL] = past;
+        let (mut rotary, mut memory) = setup();
+        let out = render(&mut rotary, &mut memory, &p, 700.0, 0.5);
+        assert_eq!(out, zero, "model {past} does not load as model 0");
+    }
+}

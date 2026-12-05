@@ -65,19 +65,23 @@ const GLIDING: [usize; 13] = [HORN_LEVEL, DRUM_LEVEL, CROSSOVER, DOPPLER, AM, MI
 /// A model's fixed voicing: the rotors' radii (which set how deep each rotor's Doppler is), the shape of each
 /// rotor's amplitude pattern (the number of squarings of the cosine, so 0 is a cardioid and 4 a narrow opening),
 /// and the Q of the cabinet's low-pass.
-struct Model {
-    horn_radius: f64,
-    drum_radius: f64,
-    horn_squarings: u32,
-    drum_squarings: u32,
-    cabinet_q: f64,
+pub struct Model {
+    pub horn_radius: f64,
+    pub drum_radius: f64,
+    pub horn_squarings: u32,
+    pub drum_squarings: u32,
+    pub cabinet_q: f64,
 }
 
-/// The stock models. Model 3, Custom, is the neutral voicing; the panel controls are live in every model.
-const MODELS: [Model; 4] = [
-    Model { horn_radius: 0.20, drum_radius: 0.15, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7 },
-    Model { horn_radius: 0.25, drum_radius: 0.18, horn_squarings: 1, drum_squarings: 3, cabinet_q: 0.9 },
-    Model { horn_radius: 0.18, drum_radius: 0.12, horn_squarings: 2, drum_squarings: 4, cabinet_q: 0.6 },
+/// The stock models, each named in the panel after its source. Model 0 is setBfree's default geometry
+/// (`plugins/legacy/setBfree/b_whirl/whirl.c`, `initValues`: `hornRadiusCm = 19.2` and `drumRadiusCm = 22.0`
+/// at lines 94-95; `micDistCm = 42.0` at line 91 is the Mic Distance default). Model 1, Custom, is the neutral
+/// voicing the panel starts from, not a sourced one; the panel controls are live in every model.
+/// setBfree's `cfg/whirl-mellow.cfg` and `cfg/whirl-sharp.cfg` (and `whirl-x100.cfg`, which reads mellow and adds
+/// comb delays) set only the horn's directivity filter -- `type`, `hz`, `q`, `gain` -- none of which this model
+/// has, so they source no model here and models 1 and 2 are gone.
+pub const MODELS: [Model; 2] = [
+    Model { horn_radius: 0.192, drum_radius: 0.22, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7 },
     Model { horn_radius: 0.20, drum_radius: 0.15, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7 },
 ];
 
@@ -381,7 +385,9 @@ impl Rotary {
         let size = self.size;
         let (horn_line, rest) = memory.split_at_mut(size);
         let drum_line = &mut rest[..size];
-        let model = &MODELS[(math::round(p[MODEL] as f64).max(0.0) as usize).min(MODELS.len() - 1)];
+        // A stored model index past the end (a state saved when there were more models) loads as model 0.
+        let index = math::round(p[MODEL] as f64).max(0.0) as usize;
+        let model = &MODELS[if index >= MODELS.len() { 0 } else { index }];
         let (horn_target, drum_target) = match math::round(p[SPEED] as f64) as i32 {
             0 => (0.0, 0.0),
             1 => (p[HORN_SLOW] as f64, p[DRUM_SLOW] as f64),

@@ -29,7 +29,7 @@ impl Plugin for OscairnRotary {
         features: &[c"audio-effect", c"rotary", c"stereo"],
     };
     const PARAMS: &'static [Param] = &[
-        Param::new(1, "Model", 0.0, 3.0, 0.0).labels(&["Studio", "Gig", "Vintage", "Custom"]).module("Model").priority(1),
+        Param::new(1, "Model", 0.0, 1.0, 0.0).labels(&["setBfree", "Custom"]).module("Model").priority(1),
         Param::new(2, "Speed", 0.0, 2.0, 1.0).labels(&["Stop", "Slow", "Fast"]).module("Speed").priority(2),
         Param::new(3, "Horn Level", 0.0, 1.0, 0.8).module("Horn").priority(3),
         Param::new(4, "Drum Level", 0.0, 1.0, 0.8).module("Drum").priority(4),
@@ -48,7 +48,8 @@ impl Plugin for OscairnRotary {
         Param::new(13, "Crossover", 200.0, 2000.0, 800.0).unit("Hz").module("Crossover").priority(13),
         Param::new(14, "Doppler", 0.0, 1.0, 0.7).module("Modulation").priority(14),
         Param::new(15, "AM", 0.0, 1.0, 0.7).module("Modulation").priority(15),
-        Param::new(16, "Mic Distance", 0.1, 3.0, 1.0).unit("m").module("Mic").priority(16),
+        // The default mic distance is setBfree's (b_whirl/whirl.c, initValues: `micDistCm = 42.0`, line 91).
+        Param::new(16, "Mic Distance", 0.1, 3.0, 0.42).unit("m").module("Mic").priority(16),
         Param::new(17, "Mic Angle", 0.0, 180.0, 90.0).unit("deg").module("Mic").priority(17),
         Param::new(18, "Tone", 0.0, 1.0, 0.5).module("Tone").priority(18),
         Param::new(19, "Mix", 0.0, 1.0, 1.0).role(OSCAIRN_ROLE_MIX).module("Output").priority(19),
