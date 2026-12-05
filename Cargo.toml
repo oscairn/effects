@@ -10,8 +10,9 @@ license = "AGPL-3.0-or-later"
 rust-version = "1.95"
 
 [workspace.dependencies]
-# The SDK, pinned to a commit of oscairn/oscairn's main (sdk/rust/oscairn-plugin).
-oscairn-plugin = { git = "https://github.com/oscairn/oscairn", rev = "9718a9b521b8b7b9eba51fb3bfd4456e236ae85b" }
+# The SDK, pinned to a commit of oscairn/oscairn (sdk/rust/oscairn-plugin): the sdk-param-default branch (model
+# defaults, oscairn/oscairn#511) until it merges; then main's.
+oscairn-plugin = { git = "https://github.com/oscairn/oscairn", rev = "0c17a83fc371abf83bcc70a9948ad811e7f5e00c" }
 
 [profile.release]
 lto = true
