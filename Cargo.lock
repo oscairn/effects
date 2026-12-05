@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "clap-sys"
 version = "0.5.0"
-source = "git+https://github.com/oscairn/oscairn?rev=0c17a83fc371abf83bcc70a9948ad811e7f5e00c#0c17a83fc371abf83bcc70a9948ad811e7f5e00c"
+source = "git+https://github.com/oscairn/oscairn?rev=c189fcd183ee11c51d5b0e548c7769d3158cba52#c189fcd183ee11c51d5b0e548c7769d3158cba52"
 
 [[package]]
 name = "effects-compare"
@@ -23,7 +23,7 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 [[package]]
 name = "oscairn-clap-sys"
 version = "0.1.0"
-source = "git+https://github.com/oscairn/oscairn?rev=0c17a83fc371abf83bcc70a9948ad811e7f5e00c#0c17a83fc371abf83bcc70a9948ad811e7f5e00c"
+source = "git+https://github.com/oscairn/oscairn?rev=c189fcd183ee11c51d5b0e548c7769d3158cba52#c189fcd183ee11c51d5b0e548c7769d3158cba52"
 dependencies = [
  "clap-sys",
 ]
@@ -46,7 +46,7 @@ dependencies = [
 [[package]]
 name = "oscairn-plugin"
 version = "0.1.0"
-source = "git+https://github.com/oscairn/oscairn?rev=0c17a83fc371abf83bcc70a9948ad811e7f5e00c#0c17a83fc371abf83bcc70a9948ad811e7f5e00c"
+source = "git+https://github.com/oscairn/oscairn?rev=c189fcd183ee11c51d5b0e548c7769d3158cba52#c189fcd183ee11c51d5b0e548c7769d3158cba52"
 dependencies = [
  "clap-sys",
  "oscairn-clap-sys",
