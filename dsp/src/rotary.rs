@@ -8,8 +8,8 @@
 //! memory, handed in by the host on every call. The model is the fixed voicing (the rotor radii, the shape of each
 //! rotor's pattern and the cabinet's resonance); the panel controls are live in every model.
 //!
-//! The speed control is stepped (0 Stop, 1 Slow, 2 Fast), as the organ's half-moon switch has it, and a part control
-//! can drive it too. A rotor's speed approaches the target as a first-order lag whose time constant is `accel` when
+//! The kernel's speed control is stepped (0 Stop, 1 Slow, 2 Fast); the plugin makes it from its two-state Speed and
+//! its Stop switch. A rotor's speed approaches the target as a first-order lag whose time constant is `accel` when
 //! it speeds up and `brake` when it slows down: after one time constant it has gone 63% of the way.
 use crate::eq::Biquad;
 use crate::math;
