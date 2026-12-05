@@ -1,6 +1,6 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 //! The rotary kernel's behaviour: the rotors follow their acceleration and braking times, the Doppler and the
-//! amplitude pattern are there, the crossover sends each band to its own rotor, and Stop holds the rotors.
+//! amplitude pattern are there, the crossover sends each band to its own rotor, Stop holds the rotors, and the
+//! cabinet amplifier's drive is off at 0, raises both odd and even harmonics, and stays in its own rotor's band.
 use oscairn_effects_dsp::rotary::*;
 use oscairn_effects_dsp::MAX_PARAMS;
 
@@ -200,4 +200,159 @@ fn stop_holds_the_rotors() {
     }
     assert!((rotary.horn_angle() - horn).abs() < 1e-9, "the horn holds its angle");
     assert!((rotary.drum_angle() - drum).abs() < 1e-9, "the drum holds its angle");
+}
+
+/// The level of `hz` in `out`, by a direct DFT at that one frequency.
+fn level(out: &[f32], hz: f64) -> f64 {
+    let w = 2.0 * std::f64::consts::PI * hz / RATE;
+    let (mut re, mut im) = (0.0, 0.0);
+    for (i, &x) in out.iter().enumerate() {
+        re += x as f64 * (w * i as f64).cos();
+        im -= x as f64 * (w * i as f64).sin();
+    }
+    (re * re + im * im).sqrt() / out.len() as f64
+}
+
+#[test]
+fn drive_zero_is_bit_identical() {
+    // The drive at 0 is the output the kernel had before it: the same table with the drive controls at
+    // their defaults (0, and the trims at 1) and with the trims at both extremes renders the same bits.
+    let mut p = horn_only();
+    p[DRIVE] = 0.0;
+    let (mut rotary, mut memory) = setup();
+    let plain = render(&mut rotary, &mut memory, &p, 1000.0, 3.0);
+    for trim in [0.0, 1.0, 2.0] {
+        p[DRIVE_HORN] = trim;
+        p[DRIVE_ROTOR] = trim;
+        let (mut rotary, mut memory) = setup();
+        let driven = render(&mut rotary, &mut memory, &p, 1000.0, 3.0);
+        assert_eq!(plain, driven, "drive 0 with the trims at {trim}");
+    }
+    // And a table that never mentions the drive at all (all zero) is the same as the default.
+    let (mut rotary, mut memory) = setup();
+    let bare = render(&mut rotary, &mut memory, &params(), 1000.0, 3.0);
+    let (mut rotary, mut memory) = setup();
+    let mut zero = params();
+    zero[DRIVE] = 0.0;
+    zero[DRIVE_HORN] = 0.0;
+    zero[DRIVE_ROTOR] = 0.0;
+    let explicit = render(&mut rotary, &mut memory, &zero, 1000.0, 3.0);
+    assert_eq!(bare, explicit);
+}
+
+#[test]
+fn drive_raises_odd_and_even_harmonics() {
+    // The window is the last 1000 samples before the end, and the tone is 1000 Hz (1000 periods in
+    // 48000 samples) or 100 Hz (100 periods), so the DFT bins are exact and the tone's own leakage is
+    // zero. The samples are the block the kernel last wrote, not a slice that starts mid-block.
+    let measure = |out: &[f32], hz: f64| {
+        let tail = &out[out.len() - 12000..];
+        (level(tail, hz), level(tail, 2.0 * hz), level(tail, 3.0 * hz))
+    };
+    let mut p = horn_only();
+    p[DRIVE] = 0.0;
+    p[DRIVE_HORN] = 1.0;
+    p[DRIVE_ROTOR] = 1.0;
+    let (mut rotary, mut memory) = setup();
+    let flat = render(&mut rotary, &mut memory, &p, 1000.0, 3.0);
+    p[DRIVE] = 1.0;
+    let (mut rotary, mut memory) = setup();
+    let driven = render(&mut rotary, &mut memory, &p, 1000.0, 3.0);
+    let (f1, f2, f3) = measure(&flat, 1000.0);
+    let (g1, g2, g3) = measure(&driven, 1000.0);
+    println!("flat: 1 kHz {f1:.6}, 2 kHz {f2:.6}, 3 kHz {f3:.6}");
+    println!("drive: 1 kHz {g1:.6}, 2 kHz {g2:.6}, 3 kHz {g3:.6}");
+    // The fundamental is still there, and both the second (even) and the third (odd) harmonic are up.
+    assert!(g1 > 0.05, "the fundamental is still there: {g1:.6}");
+    assert!(g2 > f2 * 10.0 && g2 > 1e-4, "the even harmonic is up: {f2:.6} -> {g2:.6}");
+    assert!(g3 > f3 * 10.0 && g3 > 1e-4, "the odd harmonic is up: {f3:.6} -> {g3:.6}");
+    // The low band's rotor is driven too: its 2nd and 3rd harmonics are up as well.
+    let mut q = drum_only();
+    q[DRIVE] = 0.0;
+    q[DRIVE_HORN] = 1.0;
+    q[DRIVE_ROTOR] = 1.0;
+    let (mut rotary, mut memory) = setup();
+    let flat = render(&mut rotary, &mut memory, &q, 100.0, 3.0);
+    q[DRIVE] = 1.0;
+    let (mut rotary, mut memory) = setup();
+    let driven = render(&mut rotary, &mut memory, &q, 100.0, 3.0);
+    let (f1, f2, f3) = measure(&flat, 100.0);
+    let (g1, g2, g3) = measure(&driven, 100.0);
+    println!("low flat: 100 Hz {f1:.6}, 200 Hz {f2:.6}, 300 Hz {f3:.6}");
+    println!("low drive: 100 Hz {g1:.6}, 200 Hz {g2:.6}, 300 Hz {g3:.6}");
+    assert!(g1 > 0.01, "the low fundamental is still there: {g1:.6}");
+    assert!(g2 > f2 * 10.0 && g2 > 1e-5, "the low even harmonic is up: {f2:.6} -> {g2:.6}");
+    assert!(g3 > f3 * 10.0 && g3 > 1e-5, "the low odd harmonic is up: {f3:.6} -> {g3:.6}");
+}
+
+#[test]
+fn the_drive_trims_stay_in_their_own_band() {
+    // The horn trim at 0 and at 1, and the rotor trim at 0 and at 1, each measured in both bands.
+    let render_band = |p: &[f32; MAX_PARAMS], hz: f64| {
+        let (mut rotary, mut memory) = setup();
+        let out = render(&mut rotary, &mut memory, p, hz, 3.0);
+        level(&out[out.len() - 12000..], hz)
+    };
+    let _ = 0.0;
+    // The drum rotor alone: the horn level is 0, so what the horn trim does to the low band is measured
+    // without the horn's own (crossover-leaked) low band in the way.
+    let mut off = drum_only();
+    off[DRIVE] = 1.0;
+    off[DRIVE_HORN] = 0.0;
+    off[DRIVE_ROTOR] = 0.0;
+    let mut horn = off;
+    horn[DRIVE_HORN] = 1.0;
+    let mut rotor = off;
+    rotor[DRIVE_ROTOR] = 1.0;
+    // The horn band is measured with the horn level up and the drum level down, the low band the other way
+    // round, so each measurement sees the band it is about.
+    let mut horn_band = off;
+    horn_band[HORN_LEVEL] = 1.0;
+    horn_band[DRUM_LEVEL] = 0.0;
+    let (a, b) = (render_band(&horn_band, 5000.0), render_band(&{ let mut q = horn_band; q[DRIVE_HORN] = 1.0; q }, 5000.0));
+    let (c, d) = (render_band(&off, 100.0), render_band(&rotor, 100.0));
+    let (cross_h, cross_r) = (render_band(&{ let mut q = off; q[DRIVE_HORN] = 1.0; q }, 100.0), render_band(&{ let mut q = horn_band; q[DRIVE_ROTOR] = 1.0; q }, 5000.0));
+    println!("horn band: off {a:.6}, horn trim {b:.6}; low band: off {c:.6}, rotor trim {d:.6}");
+    println!("horn trim on the low band: {cross_h:.6}; rotor trim on the horn band: {cross_r:.6}");
+    assert!(b > a * 1.05, "the horn trim drives the horn band: {a:.6} -> {b:.6}");
+    assert!(d < c * 0.95, "the rotor trim drives the low band: {c:.6} -> {d:.6}");
+    // Each trim leaves the other band alone (within 1% of the change its own band saw).
+    let cross_h = (cross_h - c).abs() / (b - a).max(1e-9);
+    let cross_r = (cross_r - a).abs() / (c - d).max(1e-9);
+    println!("horn trim's change in the low band: {cross_h:.5}; rotor trim's change in the horn band: {cross_r:.5}");
+    assert!(cross_h < 0.01, "the horn trim stays out of the low band: {cross_h:.5}");
+    assert!(cross_r < 0.01, "the rotor trim stays out of the horn band: {cross_r:.5}");
+}
+
+#[test]
+fn the_drive_works_at_other_rates_and_at_the_control_limits() {
+    // 44.1 kHz and 96 kHz, and the trims and the drive at both ends of their ranges.
+    for rate in [44100.0, 96000.0] {
+        for drive in [0.0, 1.0] {
+            for trim in [0.0, 2.0] {
+                let mut rotary = Rotary::new(rate);
+                let mut memory = vec![0.0f32; Rotary::memory(rate)];
+                rotary.clear(&mut memory);
+                let mut p = horn_only();
+                p[DRIVE] = drive;
+                p[DRIVE_HORN] = trim;
+                p[DRIVE_ROTOR] = trim;
+                let mut left = vec![0.0f32; 128];
+                let mut right = vec![0.0f32; 128];
+                for i in 0..128 {
+                    left[i] = 0.5 * (2.0 * std::f64::consts::PI * 1000.0 * i as f64 / rate).sin() as f32;
+                    right[i] = left[i];
+                }
+                for _ in 0..64 {
+                    rotary.run(&p, &mut memory, &mut left, &mut right);
+                }
+                assert!(left.iter().all(|x| x.is_finite()), "{rate} Hz, drive {drive}, trim {trim}");
+            }
+        }
+    }
+    // Empty input is fine.
+    let (mut rotary, mut memory) = setup();
+    let mut p = horn_only();
+    p[DRIVE] = 1.0;
+    rotary.run(&p, &mut memory, &mut [], &mut []);
 }

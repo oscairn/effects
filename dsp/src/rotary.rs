@@ -37,7 +37,10 @@ pub const MIC_ANGLE: usize = 16;
 pub const TONE: usize = 17;
 pub const MIX: usize = 18;
 pub const OUTPUT: usize = 19;
-pub const PARAMS: usize = 20;
+pub const DRIVE: usize = 20;
+pub const DRIVE_HORN: usize = 21;
+pub const DRIVE_ROTOR: usize = 22;
+pub const PARAMS: usize = 23;
 
 /// The speed of sound in air, in metres per second.
 const SOUND: f64 = 343.0;
@@ -52,7 +55,8 @@ const CABINET_LP: [f64; 2] = [1500.0, 8000.0];
 /// The Q of the crossover's two sections (Butterworth, so the low and high bands sum flat).
 const CROSSOVER_Q: f64 = core::f64::consts::FRAC_1_SQRT_2;
 /// The continuous controls, glided; the output entry is a linear gain, not the decibel parameter.
-const GLIDING: [usize; 10] = [HORN_LEVEL, DRUM_LEVEL, CROSSOVER, DOPPLER, AM, MIC_DISTANCE, MIC_ANGLE, TONE, MIX, OUTPUT];
+const GLIDING: [usize; 13] =
+    [HORN_LEVEL, DRUM_LEVEL, CROSSOVER, DOPPLER, AM, MIC_DISTANCE, MIC_ANGLE, TONE, MIX, OUTPUT, DRIVE, DRIVE_HORN, DRIVE_ROTOR];
 
 /// A model's fixed voicing: the rotors' radii (which set how deep each rotor's Doppler is), the shape of each
 /// rotor's amplitude pattern (the number of squarings of the cosine, so 0 is a cardioid and 4 a narrow opening),
@@ -104,6 +108,61 @@ impl Rotor {
     }
 }
 
+/// The 2x half-band's even taps, then its odd ones (`data/measurements/rotary-drive/measure.py`:
+/// a Hamming-windowed sinc at 0.25 of the 2x rate, 16 taps, the shortest length whose in-band
+/// error is at or below -40 dB, measured at -44.1 dB).
+const DRIVE_EVEN: [f32; 8] =
+    [-3.39530545e-03, -1.34384601e-02, -5.34836178e-02, -1.93563779e-01, 6.30220404e-01, 9.80394449e-02, 2.81422851e-02, 5.86518234e-03];
+const DRIVE_ODD: [f32; 8] =
+    [5.86518234e-03, 2.81422851e-02, 9.80394449e-02, 6.30220404e-01, -1.93563779e-01, -5.34836178e-02, -1.34384601e-02, -3.39530545e-03];
+
+/// The asymmetric tube-like curve (`data/measurements/rotary-drive/README.md`): `u (27 + u^2) / (27 + 9 u^2)`
+/// with `u = x + 0.5`, clamped to `[-1, 1]`, minus its value at `x = 0` (`13.625 / 29.25`) so silence
+/// stays silent. It is the only candidate the measurement found within 0.5 dB of `tanh(x + 0.5) - tanh(0.5)`
+/// (0.387 dB), and it is a divide, not a libm call.
+#[inline]
+fn drive_curve(x: f32) -> f32 {
+    let u = x + 0.5;
+    let v = u * u;
+    let p = if u > 1.0 {
+        1.0
+    } else if u < -1.0 {
+        -1.0
+    } else {
+        u * (27.0 + v) / (27.0 + 9.0 * v)
+    };
+    p - 0.465_811_97
+}
+
+/// One rotor's drive: the 2x oversampled curve (linear interpolation up, the 16-tap half-band
+/// down), with no allocation. `amount` is 0 for the linear path, which the caller skips.
+struct Drive {
+    /// The last 16 samples at 2x, newest first.
+    hist: [f32; 16],
+    /// The last base-rate sample, for the interpolation.
+    prev: f32,
+}
+
+impl Drive {
+    fn new() -> Drive {
+        Drive { hist: [0.0; 16], prev: 0.0 }
+    }
+    /// One base-rate sample through the curve, `amount` of it.
+    #[inline]
+    fn run(&mut self, x: f32, amount: f32) -> f32 {
+        let mid = 0.5 * (self.prev + x);
+        self.prev = x;
+        self.hist.copy_within(0..14, 2);
+        self.hist[0] = x;
+        self.hist[1] = mid;
+        let mut y = 0.0;
+        for k in 0..8 {
+            y += DRIVE_EVEN[k] * self.hist[2 * k] + DRIVE_ODD[k] * self.hist[2 * k + 1];
+        }
+        x + amount * (drive_curve(y) - y)
+    }
+}
+
 /// The rotary speaker kernel: the signal path and the rotors' state, with no allocation. The two delay lines are its
 /// memory; the host hands them in on every call.
 pub struct Rotary {
@@ -130,6 +189,9 @@ pub struct Rotary {
     r_d: f64,
     /// False until the first block, which takes the controls at once instead of gliding up from zero.
     started: bool,
+    /// The cabinet amplifier's drive, per rotor after the crossover.
+    horn_drive: Drive,
+    drum_drive: Drive,
 }
 
 impl Rotary {
@@ -156,6 +218,8 @@ impl Rotary {
             r_h: 0.0,
             r_d: 0.0,
             started: false,
+            horn_drive: Drive::new(),
+            drum_drive: Drive::new(),
         }
     }
     /// As constructed: the lines cleared, the rotors at rest, the filters empty, the controls to be taken at once.
@@ -171,6 +235,8 @@ impl Rotary {
         self.coeff_crossover = -1.0;
         self.coeff_cabinet = -1.0;
         self.started = false;
+        self.horn_drive = Drive::new();
+        self.drum_drive = Drive::new();
     }
     /// The horn rotor's angle, in radians (tests).
     pub fn horn_angle(&self) -> f64 {
@@ -212,6 +278,7 @@ impl Rotary {
             target[i] = p[i] as f64;
         }
         target[OUTPUT] = math::powf(10.0, p[OUTPUT] as f64 / 20.0);
+        let _ = &target;
         if !self.started {
             self.cur = target;
             self.started = true;
@@ -231,6 +298,11 @@ impl Rotary {
             p[DRUM_FAST] as f64 / if drum_target > self.drum.speed { (p[DRUM_ACCEL] as f64).max(1e-6) } else { (p[DRUM_BRAKE] as f64).max(1e-6) } / self.rate;
         self.r_h = model.horn_radius * self.cur[DOPPLER];
         self.r_d = model.drum_radius * self.cur[DOPPLER];
+        // The drive is off at 0, and the whole 2x path is skipped then, so the output is the same as it was.
+        // The amounts are read here, before the glide below moves them, so a block is one value.
+        let horn_drive = if self.cur[DRIVE] > 0.0 { (self.cur[DRIVE] * self.cur[DRIVE_HORN]) as f32 } else { 0.0 };
+        let drum_drive = if self.cur[DRIVE] > 0.0 { (self.cur[DRIVE] * self.cur[DRIVE_ROTOR]) as f32 } else { 0.0 };
+        let _ = (horn_drive, drum_drive);
         for i in 0..n {
             for &k in GLIDING.iter() {
                 let d = target[k] - self.cur[k];
@@ -253,6 +325,11 @@ impl Rotary {
             let mono = 0.5 * (l + r);
             let low = self.lp.run(0, mono as f32) as f64;
             let high = self.hp.run(0, mono as f32) as f64;
+            // The cabinet amplifier overdrives each rotor after the crossover.
+            let high = if horn_drive > 0.0 { self.horn_drive.run(high as f32, horn_drive) as f64 } else { high };
+            let low = if drum_drive > 0.0 { self.drum_drive.run(low as f32, drum_drive) as f64 } else { low };
+            let _ = (high, low);
+            let _ = horn_drive;
             horn_line[self.write] = high as f32;
             drum_line[self.write] = low as f32;
             let dry_l = l;
