@@ -4,10 +4,12 @@
 mod denormals;
 mod modes;
 mod oscairn_delay;
+mod rotary;
 mod tables;
 mod text;
 
 pub use modes::{DelayFx, ReverbFx};
 pub use oscairn_delay::OscairnDelay;
+pub use rotary::OscairnRotary;
 
-oscairn_plugin::entry!(ReverbFx, DelayFx, OscairnDelay);
+oscairn_plugin::entry!(ReverbFx, DelayFx, OscairnDelay, OscairnRotary);

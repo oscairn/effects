@@ -1,0 +1,16 @@
+curve, max |dB deviation| from tanh(t+0.5)-tanh(0.5) over t in [-4,4]:
+  cubic clamp    4.713 dB
+  sqrt rational  2.138 dB
+  pade clamp     0.387 dB
+2x half-band, 31 taps, side taps h[1], h[3], .., h[15]:
+  3.15110202e-01, -9.67818893e-02, 4.90197225e-02, -2.67418089e-02, 1.40711426e-02, -6.71923004e-03, 2.93259117e-03, -1.69765273e-03
+gain at 96 kHz (2x of 48 kHz):
+     1 kHz:    -0.0 dB
+     8 kHz:     0.0 dB
+    16 kHz:     0.0 dB
+    20 kHz:    -0.3 dB
+    24 kHz:    -6.0 dB
+    28 kHz:   -29.3 dB
+    32 kHz:   -52.3 dB
+    40 kHz:   -63.9 dB
+    48 kHz:   -55.8 dB
