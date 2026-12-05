@@ -17,6 +17,7 @@ pub mod eq;
 pub mod hall;
 pub mod math;
 pub mod ratematch;
+pub mod rotary;
 
 /// The parameter slots a kernel's table has (the C++ effects' `maxParamCount`).
 pub const MAX_PARAMS: usize = 32;
