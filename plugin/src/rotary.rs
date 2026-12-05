@@ -118,9 +118,14 @@ impl Plugin for OscairnRotary {
                 self.host.request_callback();
             }
             OLD_SPEED => {
-                set_from_old_speed(block.params(), value);
-                self.rescan |= CLAP_PARAM_RESCAN_VALUES;
-                self.host.request_callback();
+                let params = block.params();
+                let before = (params.get(SPEED), params.get(STOP));
+                set_from_old_speed(params, value);
+                // A wheel on the old control sends many values; only a change of state is worth a rescan.
+                if before != (params.get(SPEED), params.get(STOP)) {
+                    self.rescan |= CLAP_PARAM_RESCAN_VALUES;
+                    self.host.request_callback();
+                }
             }
             _ => {}
         }
