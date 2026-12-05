@@ -13,7 +13,7 @@ fn the_state_round_trips() {
         &mut input,
         &mut output,
         &[
-            Send::Param { time: 0, id: 1, value: 2.0 },
+            Send::Param { time: 0, id: 1, value: 1.0 },
             Send::Param { time: 0, id: 2, value: 2.0 },
             Send::Param { time: 0, id: 13, value: 1200.0 },
             Send::Param { time: 0, id: 19, value: 0.5 },
@@ -25,7 +25,7 @@ fn the_state_round_trips() {
     let saved = h.save().unwrap();
     let values = oscairn_plugin::read_state(&saved).unwrap().unwrap().values;
     assert_eq!(values.len(), 23, "every parameter is in the state");
-    for (id, value) in [(1, 2.0), (2, 2.0), (13, 1200.0), (19, 0.5), (21, 1.0), (22, 0.5), (23, 1.5)] {
+    for (id, value) in [(1, 1.0), (2, 2.0), (13, 1200.0), (19, 0.5), (21, 1.0), (22, 0.5), (23, 1.5)] {
         assert_eq!(values.iter().find(|(i, _)| *i == id), Some(&(id, value)));
     }
     let mut fresh = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
