@@ -46,12 +46,12 @@ fn a_state_from_before_the_drive_loads_with_the_drive_off() {
     old.push(1);
     old.extend_from_slice(&1u32.to_le_bytes());
     old.extend_from_slice(&20u32.to_le_bytes());
-    for (id, value) in [(1u32, 0.0f64), (2, 1.0), (13, 800.0), (19, 1.0), (20, 0.0)] {
-        old.extend_from_slice(&id.to_le_bytes());
-        old.extend_from_slice(&value.to_le_bytes());
-    }
-    // The other 15 parameters, at their defaults.
-    for (id, value) in [(3u32, 0.8f64), (4, 0.8), (5, 0.8), (6, 6.0), (7, 1.5), (8, 1.0), (9, 0.4), (10, 0.9), (11, 2.0), (12, 1.5), (14, 0.7), (15, 0.7), (16, 1.0), (17, 90.0), (18, 0.5)] {
+    // The 20 parameters at the values version 1 shipped as defaults.
+    let v1 = [
+        (1u32, 0.0f64), (2, 1.0), (13, 800.0), (19, 1.0), (20, 0.0), (3, 0.8), (4, 0.8), (5, 0.8), (6, 6.0), (7, 1.5),
+        (8, 1.0), (9, 0.4), (10, 0.9), (11, 2.0), (12, 1.5), (14, 0.7), (15, 0.7), (16, 1.0), (17, 90.0), (18, 0.5),
+    ];
+    for (id, value) in v1 {
         old.extend_from_slice(&id.to_le_bytes());
         old.extend_from_slice(&value.to_le_bytes());
     }
@@ -65,11 +65,13 @@ fn a_state_from_before_the_drive_loads_with_the_drive_off() {
     for (id, value) in [(21, 0.0), (22, 1.0), (23, 1.0)] {
         assert_eq!(state.values.iter().find(|(i, _)| *i == id), Some(&(id, value)), "parameter {id}");
     }
-    // And it renders the same as a fresh instance with the drive at 0.
+    // And every value the old state held is kept, through a render.
     let mut input = vec![vec![0.0f32; 512]; 2];
     let mut output = vec![vec![0.0f32; 512]; 2];
-    let mut fresh = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
-    fresh.process(&mut input, &mut output, &[]);
     h.process(&mut input, &mut output, &[]);
-    assert_eq!(h.save().unwrap(), fresh.save().unwrap());
+    let saved = h.save().unwrap();
+    let state = oscairn_plugin::read_state(&saved).unwrap().unwrap();
+    for (id, value) in v1 {
+        assert_eq!(state.values.iter().find(|(i, _)| *i == id), Some(&(id, value)), "parameter {id}");
+    }
 }

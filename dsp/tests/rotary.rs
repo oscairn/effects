@@ -97,32 +97,32 @@ fn the_rotors_follow_the_acceleration_and_braking_times() {
     p[MIC_ANGLE] = 90.0;
     p[SPEED] = 2.0;
     p[HORN_FAST] = 4.0;
-    p[HORN_ACCEL] = 2.0;
-    p[HORN_BRAKE] = 1.0;
+    p[HORN_ACCEL] = 0.5;
+    p[HORN_BRAKE] = 0.25;
     p[DRUM_FAST] = 1.0;
-    p[DRUM_ACCEL] = 4.0;
-    p[DRUM_BRAKE] = 4.0;
-    let mut left = vec![0.0f32; 128];
-    let mut right = vec![0.0f32; 128];
-    let second = (RATE / 128.0) as usize;
-    for _ in 0..second {
-        rotary.run(&p, &mut memory, &mut left, &mut right);
-    }
-    // Half of the way to fast after half of the acceleration time.
-    assert!((rotary.horn_speed() - 2.0).abs() < 1e-3, "horn after 1 s of a 2 s spin-up: {}", rotary.horn_speed());
-    assert!((rotary.drum_speed() - 0.25).abs() < 1e-3, "drum after 1 s of a 4 s spin-up: {}", rotary.drum_speed());
-    for _ in 0..second {
-        rotary.run(&p, &mut memory, &mut left, &mut right);
-    }
-    assert!((rotary.horn_speed() - 4.0).abs() < 1e-3, "horn at full speed: {}", rotary.horn_speed());
-    assert!((rotary.drum_speed() - 0.5).abs() < 1e-3, "drum at half speed: {}", rotary.drum_speed());
+    p[DRUM_ACCEL] = 2.0;
+    p[DRUM_BRAKE] = 1.0;
+    let mut left = vec![0.0f32; 96];
+    let mut right = vec![0.0f32; 96];
+    let mut run = |rotary: &mut Rotary, p: &[f32; MAX_PARAMS], seconds: f64| {
+        for _ in 0..(seconds * RATE / 96.0) as usize {
+            rotary.run(p, &mut memory, &mut left, &mut right);
+        }
+    };
+    // A first-order lag: after one time constant 1 - 1/e of the way to the target.
+    let e = std::f64::consts::E;
+    run(&mut rotary, &p, 0.5);
+    assert!((rotary.horn_speed() - 4.0 * (1.0 - 1.0 / e)).abs() < 1e-3, "horn after one 0.5 s time constant: {}", rotary.horn_speed());
+    assert!((rotary.drum_speed() - (1.0 - e.powf(-0.25))).abs() < 1e-3, "drum after 0.5 s of a 2 s lag: {}", rotary.drum_speed());
+    run(&mut rotary, &p, 2.5);
+    let (horn, drum) = (rotary.horn_speed(), rotary.drum_speed());
+    assert!((horn - 4.0 * (1.0 - e.powf(-6.0))).abs() < 1e-3, "horn after six time constants: {horn}");
+    assert!((drum - (1.0 - e.powf(-1.5))).abs() < 1e-3, "drum after 3 s of a 2 s lag: {drum}");
+    // Stop: each rotor slows with its brake time constant.
     p[SPEED] = 0.0;
-    for _ in 0..second {
-        rotary.run(&p, &mut memory, &mut left, &mut right);
-    }
-    // A brake of 1 s from fast: the horn is at rest, the drum (4 s) at a quarter.
-    assert!(rotary.horn_speed().abs() < 1e-6, "horn braked in 1 s: {}", rotary.horn_speed());
-    assert!((rotary.drum_speed() - 0.25).abs() < 1e-3, "drum after 1 s of a 4 s brake: {}", rotary.drum_speed());
+    run(&mut rotary, &p, 0.25);
+    assert!((rotary.horn_speed() - horn / e).abs() < 1e-3, "horn after one 0.25 s brake time constant: {}", rotary.horn_speed());
+    assert!((rotary.drum_speed() - drum * e.powf(-0.25)).abs() < 1e-3, "drum after 0.25 s of a 1 s brake: {}", rotary.drum_speed());
 }
 
 #[test]
