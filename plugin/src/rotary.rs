@@ -49,10 +49,16 @@ impl Plugin for OscairnRotary {
         Param::new(18, "Tone", 0.0, 1.0, 0.5).module("Tone").priority(18),
         Param::new(19, "Mix", 0.0, 1.0, 1.0).role(OSCAIRN_ROLE_MIX).module("Output").priority(19),
         Param::new(20, "Output", -60.0, 12.0, 0.0).unit("dB").module("Output").priority(20),
+        Param::new(21, "Drive", 0.0, 1.0, 0.0).module("Drive").priority(21),
+        Param::new(22, "Drive Horn", 0.0, 2.0, 1.0).module("Drive").priority(22),
+        Param::new(23, "Drive Rotor", 0.0, 2.0, 1.0).module("Drive").priority(23),
     ];
     const AUDIO_INPUTS: &'static [AudioPort] = &[AudioPort { name: "Input", channels: 2 }];
     const AUDIO_OUTPUTS: &'static [AudioPort] = &[AudioPort { name: "Output", channels: 2 }];
     const DECLARES_MEMORY: bool = true;
+    /// Version 2 adds the drive parameters (ids 21-23); a version 1 state, which does not name them, loads
+    /// with the drive at 0 (their defaults).
+    const STATE_VERSION: u32 = 2;
 
     fn new(_host: Host) -> Self {
         OscairnRotary { rotary: None, memory: Vec::new() }
