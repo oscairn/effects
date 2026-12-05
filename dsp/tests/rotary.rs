@@ -464,3 +464,35 @@ fn the_drive_delays_both_rotors_alike() {
         assert!(worst < 3e-3, "{hz} Hz: the driven output is not the dry one 15 samples later (worst {worst})");
     }
 }
+
+#[test]
+fn the_models_are_the_cited_numbers() {
+    // Model 0 is setBfree's default geometry (b_whirl/whirl.c, initValues: hornRadiusCm 19.2 and drumRadiusCm 22.0,
+    // lines 94-95). Model 1, Custom, is the neutral voicing the panel starts from, not a sourced one.
+    assert_eq!(MODELS.len(), 2, "the model list is setBfree plus Custom");
+    assert_eq!(MODELS[0].horn_radius, 0.192, "model 0 horn radius is setBfree's 19.2 cm");
+    assert_eq!(MODELS[0].drum_radius, 0.22, "model 0 drum radius is setBfree's 22 cm");
+    assert_eq!(MODELS[1].horn_radius, 0.20, "Custom's horn radius is unchanged");
+    assert_eq!(MODELS[1].drum_radius, 0.15, "Custom's drum radius is unchanged");
+}
+
+#[test]
+fn a_model_index_past_the_end_takes_the_last_model() {
+    // The plugin clamps a stored Model to its range (0..1), so an old state's 2 or 3 arrives as 1, Custom; the kernel
+    // clamps the same way. The radii differ between the two models, so with Doppler and AM up the renders differ.
+    let mut p = horn_only();
+    p[DOPPLER] = 1.0;
+    p[AM] = 1.0;
+    p[MODEL] = (MODELS.len() - 1) as f32;
+    let (mut rotary, mut memory) = setup();
+    let last = render(&mut rotary, &mut memory, &p, 700.0, 0.5);
+    p[MODEL] = 0.0;
+    let (mut rotary, mut memory) = setup();
+    assert_ne!(render(&mut rotary, &mut memory, &p, 700.0, 0.5), last, "the two models render alike");
+    for past in [2.0, 3.0, 4.0] {
+        p[MODEL] = past;
+        let (mut rotary, mut memory) = setup();
+        let out = render(&mut rotary, &mut memory, &p, 700.0, 0.5);
+        assert_eq!(out, last, "model {past} does not take the last model");
+    }
+}

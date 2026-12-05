@@ -13,7 +13,7 @@ fn the_state_round_trips() {
         &mut input,
         &mut output,
         &[
-            Send::Param { time: 0, id: 1, value: 2.0 },
+            Send::Param { time: 0, id: 1, value: 1.0 },
             Send::Param { time: 0, id: 2, value: 2.0 },
             Send::Param { time: 0, id: 13, value: 1200.0 },
             Send::Param { time: 0, id: 19, value: 0.5 },
@@ -25,7 +25,7 @@ fn the_state_round_trips() {
     let saved = h.save().unwrap();
     let values = oscairn_plugin::read_state(&saved).unwrap().unwrap().values;
     assert_eq!(values.len(), 23, "every parameter is in the state");
-    for (id, value) in [(1, 2.0), (2, 2.0), (13, 1200.0), (19, 0.5), (21, 1.0), (22, 0.5), (23, 1.5)] {
+    for (id, value) in [(1, 1.0), (2, 2.0), (13, 1200.0), (19, 0.5), (21, 1.0), (22, 0.5), (23, 1.5)] {
         assert_eq!(values.iter().find(|(i, _)| *i == id), Some(&(id, value)));
     }
     let mut fresh = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
@@ -92,4 +92,53 @@ fn a_state_from_before_the_drive_loads_with_the_drive_off() {
     for (id, value) in v1 {
         assert_eq!(state.values.iter().find(|(i, _)| *i == id), Some(&(id, value)), "parameter {id}");
     }
+}
+
+#[test]
+fn a_state_with_a_model_past_the_end_loads() {
+    // A state saved when the Model list had four entries holds model 3 (Custom); the list is now two, and the
+    // parameter clamp brings 3 to 1, Custom again.
+    let mut old = Vec::new();
+    old.extend_from_slice(b"OSCS");
+    old.push(1);
+    old.extend_from_slice(&2u32.to_le_bytes());
+    old.extend_from_slice(&23u32.to_le_bytes());
+    let v2 = [
+        (1u32, 3.0f64),
+        (2, 1.0),
+        (3, 0.8),
+        (4, 0.8),
+        (5, 0.8),
+        (6, 6.0),
+        (7, 1.5),
+        (8, 1.0),
+        (9, 0.4),
+        (10, 0.9),
+        (11, 2.0),
+        (12, 1.5),
+        (13, 800.0),
+        (14, 0.7),
+        (15, 0.7),
+        (16, 1.0),
+        (17, 90.0),
+        (18, 0.5),
+        (19, 1.0),
+        (20, 0.0),
+        (21, 0.0),
+        (22, 1.0),
+        (23, 1.0),
+    ];
+    for (id, value) in v2 {
+        old.extend_from_slice(&id.to_le_bytes());
+        old.extend_from_slice(&value.to_le_bytes());
+    }
+    old.extend_from_slice(&0u32.to_le_bytes());
+    let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    assert!(h.load(&old), "the state with model 3 loads");
+    let values = oscairn_plugin::read_state(&h.save().unwrap()).unwrap().unwrap().values;
+    assert_eq!(values.iter().find(|(i, _)| *i == 1), Some(&(1, 1.0)), "model 3 loads as 1, Custom");
+    // And it renders.
+    let mut input = vec![vec![0.0f32; 512]; 2];
+    let mut output = vec![vec![0.0f32; 512]; 2];
+    h.process(&mut input, &mut output, &[]);
 }
