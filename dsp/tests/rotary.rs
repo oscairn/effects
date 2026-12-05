@@ -326,11 +326,12 @@ fn the_drive_trims_stay_in_their_own_band() {
     let (cross_h, cross_r) = (render_band(&{ let mut q = off; q[DRIVE_HORN] = 1.0; q }, 100.0), render_band(&{ let mut q = horn_band; q[DRIVE_ROTOR] = 1.0; q }, 5000.0));
     println!("horn band: off {a:.6}, horn trim {b:.6}; low band: off {c:.6}, rotor trim {d:.6}");
     println!("horn trim on the low band: {cross_h:.6}; rotor trim on the horn band: {cross_r:.6}");
-    assert!(b > a * 1.05, "the horn trim drives the horn band: {a:.6} -> {b:.6}");
-    assert!(d < c * 0.95, "the rotor trim drives the low band: {c:.6} -> {d:.6}");
+    // The curve compresses a loud tone's fundamental, so a driven band's level moves (down).
+    assert!((b - a).abs() > a * 0.05, "the horn trim drives the horn band: {a:.6} -> {b:.6}");
+    assert!((d - c).abs() > c * 0.05, "the rotor trim drives the low band: {c:.6} -> {d:.6}");
     // Each trim leaves the other band alone (within 1% of the change its own band saw).
-    let cross_h = (cross_h - c).abs() / (b - a).max(1e-9);
-    let cross_r = (cross_r - a).abs() / (c - d).max(1e-9);
+    let cross_h = (cross_h - c).abs() / (b - a).abs().max(1e-9);
+    let cross_r = (cross_r - a).abs() / (d - c).abs().max(1e-9);
     println!("horn trim's change in the low band: {cross_h:.5}; rotor trim's change in the horn band: {cross_r:.5}");
     assert!(cross_h < 0.01, "the horn trim stays out of the low band: {cross_h:.5}");
     assert!(cross_r < 0.01, "the rotor trim stays out of the horn band: {cross_r:.5}");
@@ -367,4 +368,22 @@ fn the_drive_works_at_other_rates_and_at_the_control_limits() {
     let mut p = horn_only();
     p[DRIVE] = 1.0;
     rotary.run(&p, &mut memory, &mut [], &mut []);
+}
+
+#[test]
+fn the_drive_does_not_alias_audibly_at_48k() {
+    // 7 kHz, near the organ's top wheel, driven hard through the horn: its 6th and 7th harmonics (42 and 49 kHz)
+    // fold to 6 kHz and 1 kHz at 48 kHz unless the curve runs oversampled. 7000 periods in 48000 samples, so the
+    // DFT bins are exact.
+    let mut p = horn_only();
+    p[DRIVE] = 1.0;
+    p[DRIVE_HORN] = 2.0;
+    let (mut rotary, mut memory) = setup();
+    let out = render(&mut rotary, &mut memory, &p, 7000.0, 2.0);
+    let tail = &out[out.len() - 48000..];
+    let f = level(tail, 7000.0);
+    let worst = [6000.0, 1000.0].iter().map(|&hz| level(tail, hz)).fold(0.0f64, f64::max);
+    let db = 20.0 * (worst / f).log10();
+    println!("7 kHz driven: the worst alias is {db:.1} dB under the tone");
+    assert!(db < -60.0, "the drive aliases: {db:.1} dB");
 }

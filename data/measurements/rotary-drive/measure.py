@@ -15,12 +15,7 @@ Prints the two tables; the kernel's constants are read from them.
 
 import math
 
-RATE = 48000.0
 BIAS = 0.5
-# The criterion for the 2x filter: the in-band error at or below this level, in dB
-# relative to the signal. -40 dB is the quietest product the measurement resolves
-# against the 64-tap design's own error (about -50 dB).
-CRITERION = -40.0
 
 
 def db(x):
@@ -76,88 +71,31 @@ def curve_table():
 
 # ---------------------------------------------------------- the oversampling
 
-def halfband(n):
-    """A Hamming-windowed sinc half-band low-pass at 0.25 of the 2x rate, n taps."""
-    c = (n - 1) / 2.0
+def halfband(n=31):
+    """A Hamming-windowed sinc half-band low-pass at a quarter of the 2x rate, n taps (n = 4k + 3)."""
+    m = (n - 1) // 2
     h = []
-    for i in range(n):
-        x = 0.5 * (i - c)
-        s = 1.0 if x == 0.0 else math.sin(2.0 * math.pi * x) / (2.0 * math.pi * x)
-        # Hamming window
-        w = 0.54 - 0.46 * math.cos(2.0 * math.pi * i / (n - 1))
+    for i in range(-m, m + 1):
+        s = 0.5 if i == 0 else math.sin(math.pi * i / 2.0) / (math.pi * i)
+        w = 0.54 + 0.46 * math.cos(math.pi * i / m)
         h.append(s * w)
     return h
 
 
-def upsample_linear(x):
-    """2x, linear interpolation between samples."""
-    out = []
-    for i in range(len(x) - 1):
-        out.append(x[i])
-        out.append(0.5 * (x[i] + x[i + 1]))
-    out.append(x[-1])
-    out.append(x[-1])
-    return out
-
-
-def downsample(h, y):
-    n = len(h)
-    out = []
-    for m in range((n + 1) // 2, (len(y) - 1) // 2 + 1):
-        acc = 0.0
-        for k in range(n):
-            acc += h[k] * y[2 * m - k]
-        out.append(acc)
-    return out
-
-
-
-def drive_render(x, h, f):
-    y = upsample_linear(x)
-    y = [f(t) for t in y]
-    return downsample(h, y)
-
-
-def sine(freq, n):
-    return [0.5 * math.sin(2.0 * math.pi * freq * i / RATE) for i in range(n)]
-
-
-def best_shift(want, got, lo, hi):
-    """The lag in [lo, hi] that makes `got` match `want` best, and the error there."""
-    n = len(want) - hi - 10
-    best = None
-    for lag in range(lo, hi + 1):
-        err = sum((got[i] - want[i + lag]) ** 2 for i in range(200, n))
-        if best is None or err < best[1]:
-            best = (lag, err)
-    return best
-
-
-def oversampling_table():
-    # The error of each 2x half-band against a 64-tap one at the same 2x rate (whose own
-    # error is about -50 dB), relative to the signal: the two designs have different group
-    # delays, so the lag that best aligns them is found first and the error is measured
-    # there. The error is the aliasing and imaging the shorter filter leaves in band.
-    rows = []
-    ref = halfband(64)
-    for n in (8, 12, 16, 24, 32, 48, 64):
-        h = halfband(n)
-        worst = -1e9
-        for f0 in (100.0, 1000.0, 3000.0, 7250.0):
-            x = sine(f0, 1500)
-            want = drive_render(x, ref, c_pade)
-            got = drive_render(x, h, c_pade)
-            _, err = best_shift(want, got, -40, 40)
-            sig = sum(v * v for v in want[200:len(want) - 100])
-            worst = max(worst, 10.0 * math.log10(max(err, 1e-30) / sig))
-        rows.append((n, worst))
-    return rows
+def response(h, f):
+    """The gain in dB of `h` at `f`, a fraction of the 2x rate."""
+    re = sum(c * math.cos(2.0 * math.pi * f * k) for k, c in enumerate(h))
+    im = sum(c * math.sin(2.0 * math.pi * f * k) for k, c in enumerate(h))
+    return db(math.hypot(re, im))
 
 
 if __name__ == "__main__":
     print("curve, max |dB deviation| from tanh(t+0.5)-tanh(0.5) over t in [-4,4]:")
     for name, w in curve_table().items():
         print(f"  {name:14s} {w:.3f} dB")
-    print(f"2x oversampling, in-band error against a 64-tap design, dB (criterion {CRITERION:.0f}):")
-    for n, w in oversampling_table():
-        print(f"  {n:2d} taps: {w:.1f} dB")
+    h = halfband()
+    print("2x half-band, 31 taps, side taps h[1], h[3], .., h[15]:")
+    print("  " + ", ".join(f"{h[15 + k]:.8e}" for k in range(1, 16, 2)))
+    print("gain at 96 kHz (2x of 48 kHz):")
+    for hz in (1000, 8000, 16000, 20000, 24000, 28000, 32000, 40000, 48000):
+        print(f"  {hz / 1000:4.0f} kHz: {response(h, hz / 96000.0):7.1f} dB")

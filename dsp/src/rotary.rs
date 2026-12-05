@@ -108,58 +108,70 @@ impl Rotor {
     }
 }
 
-/// The 2x half-band's even taps, then its odd ones (`data/measurements/rotary-drive/measure.py`:
-/// a Hamming-windowed sinc at 0.25 of the 2x rate, 16 taps, the shortest length whose in-band
-/// error is at or below -40 dB, measured at -44.1 dB).
-const DRIVE_EVEN: [f32; 8] =
-    [-3.39530545e-03, -1.34384601e-02, -5.34836178e-02, -1.93563779e-01, 6.30220404e-01, 9.80394449e-02, 2.81422851e-02, 5.86518234e-03];
-const DRIVE_ODD: [f32; 8] =
-    [5.86518234e-03, 2.81422851e-02, 9.80394449e-02, 6.30220404e-01, -1.93563779e-01, -5.34836178e-02, -1.34384601e-02, -3.39530545e-03];
+/// The 2x half-band's nonzero side taps h[1], h[3], .., h[15] (h[0] is 0.5, the even taps are 0): a
+/// Hamming-windowed sinc at a quarter of the 2x rate, 31 taps (`data/measurements/rotary-drive/measure.py`,
+/// `halfband`, whose response table is in `results.txt`).
+const HALFBAND: [f32; 8] = [
+    3.15110202e-01, -9.67818893e-02, 4.90197225e-02, -2.67418089e-02, 1.40711426e-02, -6.71923004e-03,
+    2.93259117e-03, -1.69765273e-03,
+];
 
 /// The asymmetric tube-like curve (`data/measurements/rotary-drive/README.md`): `u (27 + u^2) / (27 + 9 u^2)`
-/// with `u = x + 0.5`, clamped to `[-1, 1]`, minus its value at `x = 0` (`13.625 / 29.25`) so silence
-/// stays silent. It is the only candidate the measurement found within 0.5 dB of `tanh(x + 0.5) - tanh(0.5)`
-/// (0.387 dB), and it is a divide, not a libm call.
+/// with `u = x + 0.5`, which reaches 1 at `u = 3` with zero slope and is held at +-1 past it, minus its value at
+/// `x = 0` (`13.625 / 29.25`) so silence stays silent. The measurement found it within 0.5 dB of
+/// `tanh(x + 0.5) - tanh(0.5)` (0.387 dB), and it is a divide, not a libm call.
 #[inline]
 fn drive_curve(x: f32) -> f32 {
-    let u = x + 0.5;
+    let u = (x + 0.5).clamp(-3.0, 3.0);
     let v = u * u;
-    let p = if u > 1.0 {
-        1.0
-    } else if u < -1.0 {
-        -1.0
-    } else {
-        u * (27.0 + v) / (27.0 + 9.0 * v)
-    };
-    p - 0.465_811_97
+    u * (27.0 + v) / (27.0 + 9.0 * v) - 0.465_811_97
 }
 
-/// One rotor's drive: the 2x oversampled curve (linear interpolation up, the 16-tap half-band
-/// down), with no allocation. `amount` is 0 for the linear path, which the caller skips.
+/// The curve's slope at rest: the derivative of `u (27 + u^2) / (27 + 9 u^2)` at `u = 0.5`, 689.0625 / 855.5625.
+const DRIVE_SLOPE: f32 = 0.805_391_5;
+
+/// One rotor's drive at 2x: the half-band up, the curve on both 2x samples, the half-band down, with no
+/// allocation. The path runs on every sample so its history is current when the drive comes on; at amount 0
+/// the caller keeps the input, so the output is the input exactly.
 struct Drive {
-    /// The last 16 samples at 2x, newest first.
-    hist: [f32; 16],
-    /// The last base-rate sample, for the interpolation.
-    prev: f32,
+    /// The last 16 base-rate inputs, newest first.
+    x: [f32; 16],
+    /// The last 31 curved 2x samples, newest first.
+    w: [f32; 31],
 }
 
 impl Drive {
     fn new() -> Drive {
-        Drive { hist: [0.0; 16], prev: 0.0 }
+        Drive { x: [0.0; 16], w: [0.0; 31] }
     }
-    /// One base-rate sample through the curve, `amount` of it.
+    /// One base-rate sample in; the driven sample 15 samples back out (the two half-bands' delay), `amount` of
+    /// the curve on the 2x signal.
     #[inline]
-    fn run(&mut self, x: f32, amount: f32) -> f32 {
-        let mid = 0.5 * (self.prev + x);
-        self.prev = x;
-        self.hist.copy_within(0..14, 2);
-        self.hist[0] = x;
-        self.hist[1] = mid;
-        let mut y = 0.0;
-        for k in 0..8 {
-            y += DRIVE_EVEN[k] * self.hist[2 * k] + DRIVE_ODD[k] * self.hist[2 * k + 1];
+    fn run(&mut self, input: f32, amount: f32) -> f32 {
+        self.x.copy_within(0..15, 1);
+        self.x[0] = input;
+        // The 2x sample on the input sample 8 back, and the one halfway to the next.
+        let even = self.x[8];
+        let mut odd = 0.0;
+        for j in 0..8 {
+            odd += HALFBAND[j] * (self.x[8 + j] + self.x[7 - j]);
         }
-        x + amount * (drive_curve(y) - y)
+        let odd = 2.0 * odd;
+        // The amount is the gain into the curve, 1 + 4 x amount (+14 dB at Drive 1 with its trim at 1: a choice
+        // for the ear, not a measured value), with the curve's gain at rest (DRIVE_SLOPE) divided back out so a
+        // quiet signal keeps its level; up to amount 1 the curve fades in, so the drive starts from the input.
+        let gain = 1.0 + 4.0 * amount;
+        let norm = 1.0 / (gain * DRIVE_SLOPE);
+        let fade = amount.min(1.0);
+        let shape = |z: f32| if amount > 0.0 { z + fade * (drive_curve(gain * z) * norm - z) } else { z };
+        self.w.copy_within(0..29, 2);
+        self.w[1] = shape(even);
+        self.w[0] = shape(odd);
+        let mut y = 0.5 * self.w[15];
+        for j in 0..8 {
+            y += HALFBAND[j] * (self.w[14 - 2 * j] + self.w[16 + 2 * j]);
+        }
+        y
     }
 }
 
@@ -278,7 +290,6 @@ impl Rotary {
             target[i] = p[i] as f64;
         }
         target[OUTPUT] = math::powf(10.0, p[OUTPUT] as f64 / 20.0);
-        let _ = &target;
         if !self.started {
             self.cur = target;
             self.started = true;
@@ -298,11 +309,10 @@ impl Rotary {
             p[DRUM_FAST] as f64 / if drum_target > self.drum.speed { (p[DRUM_ACCEL] as f64).max(1e-6) } else { (p[DRUM_BRAKE] as f64).max(1e-6) } / self.rate;
         self.r_h = model.horn_radius * self.cur[DOPPLER];
         self.r_d = model.drum_radius * self.cur[DOPPLER];
-        // The drive is off at 0, and the whole 2x path is skipped then, so the output is the same as it was.
-        // The amounts are read here, before the glide below moves them, so a block is one value.
-        let horn_drive = if self.cur[DRIVE] > 0.0 { (self.cur[DRIVE] * self.cur[DRIVE_HORN]) as f32 } else { 0.0 };
-        let drum_drive = if self.cur[DRIVE] > 0.0 { (self.cur[DRIVE] * self.cur[DRIVE_ROTOR]) as f32 } else { 0.0 };
-        let _ = (horn_drive, drum_drive);
+        // The amounts are read here, before the glide below moves them, so a block is one value. At 0 the rotor
+        // keeps its input, so the output is the same as without the drive.
+        let horn_drive = (self.cur[DRIVE] * self.cur[DRIVE_HORN]) as f32;
+        let drum_drive = (self.cur[DRIVE] * self.cur[DRIVE_ROTOR]) as f32;
         for i in 0..n {
             for &k in GLIDING.iter() {
                 let d = target[k] - self.cur[k];
@@ -326,10 +336,10 @@ impl Rotary {
             let low = self.lp.run(0, mono as f32) as f64;
             let high = self.hp.run(0, mono as f32) as f64;
             // The cabinet amplifier overdrives each rotor after the crossover.
-            let high = if horn_drive > 0.0 { self.horn_drive.run(high as f32, horn_drive) as f64 } else { high };
-            let low = if drum_drive > 0.0 { self.drum_drive.run(low as f32, drum_drive) as f64 } else { low };
-            let _ = (high, low);
-            let _ = horn_drive;
+            let driven_high = self.horn_drive.run(high as f32, horn_drive) as f64;
+            let driven_low = self.drum_drive.run(low as f32, drum_drive) as f64;
+            let high = if horn_drive > 0.0 { driven_high } else { high };
+            let low = if drum_drive > 0.0 { driven_low } else { low };
             horn_line[self.write] = high as f32;
             drum_line[self.write] = low as f32;
             let dry_l = l;
