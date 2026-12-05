@@ -11,7 +11,7 @@ rust-version = "1.95"
 
 [workspace.dependencies]
 # The SDK, pinned to a commit of oscairn/oscairn's main (sdk/rust/oscairn-plugin).
-oscairn-plugin = { git = "https://github.com/oscairn/oscairn", rev = "9718a9b521b8b7b9eba51fb3bfd4456e236ae85b" }
+oscairn-plugin = { git = "https://github.com/oscairn/oscairn", rev = "c189fcd183ee11c51d5b0e548c7769d3158cba52" }
 
 [profile.release]
 lto = true
