@@ -1,0 +1,12 @@
+curve, max |dB deviation| from tanh(t+0.5)-tanh(0.5) over t in [-4,4]:
+  cubic clamp    4.713 dB
+  sqrt rational  2.138 dB
+  pade clamp     0.387 dB
+2x oversampling, in-band error against a 64-tap design, dB (criterion -40):
+   8 taps: -41.1 dB
+  12 taps: -36.9 dB
+  16 taps: -44.1 dB
+  24 taps: -48.5 dB
+  32 taps: -50.7 dB
+  48 taps: -58.7 dB
+  64 taps: -319.2 dB
