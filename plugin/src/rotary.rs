@@ -90,10 +90,20 @@ impl Plugin for OscairnRotary {
             params[i] = block.param(param.id) as f32;
         }
         let Some([left, right]) = block.outputs::<2>(0) else { return };
+        // Quiet and nothing coming in: the output is silence, and a host honoring CLAP_PROCESS_SLEEP would not
+        // have made this call.
+        if rotary.quiet() && left.iter().chain(right.iter()).all(|&x| x == 0.0) {
+            return;
+        }
         rotary.run(&params, &mut self.memory, left, right);
     }
-    fn status(&self, _input_silent: bool) -> Status {
-        Status::Continue // the rotors free-run, as a real motor does
+    fn status(&self, input_silent: bool) -> Status {
+        // The rotors stand still while it sleeps; nothing is heard of them then.
+        if input_silent && self.rotary.as_ref().is_some_and(|r| r.quiet()) {
+            Status::Sleep
+        } else {
+            Status::Continue
+        }
     }
     fn memory(&self, rate: f64, _max_frames: u32) -> Option<Memory> {
         Some(Memory { shared_bytes: 0, context_bytes: (std::mem::size_of::<Self>() + 4 * Rotary::memory(rate)) as u64, asset_bytes: 0 })
