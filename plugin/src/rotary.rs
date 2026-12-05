@@ -3,8 +3,8 @@
 //! `oscairn-effects-dsp`'s `rotary`; this is the CLAP glue: the parameter table, the block's values into the
 //! kernel's table, and the memory declaration.
 //!
-//! The model parameter is the stock preset: models 0-2 are the fixed voicings (the rotor radii, the shape of each
-//! rotor's pattern and the cabinet's resonance), model 3 Custom the neutral one. The panel controls are live in
+//! The model parameter is the stock preset: model 0 is setBfree's voicing (the rotor radii, the shape of each
+//! rotor's pattern and the cabinet's resonance), model 1 Custom the neutral one. The panel controls are live in
 //! every model. A model also sets the rotor speeds' and times' defaults (`MODEL_SPEEDS`): loading one sets those
 //! eight parameters to its values, reports them as their defaults (`param_default`) and asks the host to read the
 //! parameters again; a saved state keeps its edited values.
@@ -33,7 +33,7 @@ const STOP: u32 = 25;
 /// Speaker" (AES 127th Convention, 2009); its drum slow 0.6 Hz replaces the paper's doubtful 0.101 Hz.
 /// HammondWiki's LeslieRotationSpeed gives 400/48 RPM (horn) and 342/40 RPM (drum), near them.
 const SETBFREE: [f64; 8] = [0.672, 7.056, 0.161, 0.321, 0.6, 5.955, 4.127, 1.371];
-const MODEL_SPEEDS: [[f64; 8]; 4] = [SETBFREE; 4];
+const MODEL_SPEEDS: [[f64; 8]; 2] = [SETBFREE; 2];
 
 pub struct OscairnRotary {
     rotary: Option<Rotary>,
@@ -66,7 +66,7 @@ impl Plugin for OscairnRotary {
         features: &[c"audio-effect", c"rotary", c"stereo"],
     };
     const PARAMS: &'static [Param] = &[
-        Param::new(1, "Model", 0.0, 3.0, 0.0).labels(&["Studio", "Gig", "Vintage", "Custom"]).module("Model").priority(1),
+        Param::new(1, "Model", 0.0, 1.0, 0.0).labels(&["setBfree", "Custom"]).module("Model").priority(1),
         Param::new(OLD_SPEED, "Speed (Stop/Slow/Fast)", 0.0, 2.0, 1.0).labels(&["Stop", "Slow", "Fast"]).module("Speed").hidden(),
         Param::new(3, "Horn Level", 0.0, 1.0, 0.8).module("Horn").priority(3),
         Param::new(4, "Drum Level", 0.0, 1.0, 0.8).module("Drum").priority(4),
@@ -83,7 +83,8 @@ impl Plugin for OscairnRotary {
         Param::new(13, "Crossover", 200.0, 2000.0, 800.0).unit("Hz").module("Crossover").priority(13),
         Param::new(14, "Doppler", 0.0, 1.0, 0.7).module("Modulation").priority(14),
         Param::new(15, "AM", 0.0, 1.0, 0.7).module("Modulation").priority(15),
-        Param::new(16, "Mic Distance", 0.1, 3.0, 1.0).unit("m").module("Mic").priority(16),
+        // The default mic distance is setBfree's (b_whirl/whirl.c, initValues: `micDistCm = 42.0`, line 91).
+        Param::new(16, "Mic Distance", 0.1, 3.0, 0.42).unit("m").module("Mic").priority(16),
         Param::new(17, "Mic Angle", 0.0, 180.0, 90.0).unit("deg").module("Mic").priority(17),
         Param::new(18, "Tone", 0.0, 1.0, 0.5).module("Tone").priority(18),
         Param::new(19, "Mix", 0.0, 1.0, 1.0).role(OSCAIRN_ROLE_MIX).module("Output").priority(19),
