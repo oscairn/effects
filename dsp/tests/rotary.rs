@@ -305,15 +305,12 @@ fn the_drive_trims_stay_in_their_own_band() {
         let out = render(&mut rotary, &mut memory, p, hz, 3.0);
         level(&out[out.len() - 12000..], hz)
     };
-    let _ = 0.0;
     // The drum rotor alone: the horn level is 0, so what the horn trim does to the low band is measured
     // without the horn's own (crossover-leaked) low band in the way.
     let mut off = drum_only();
     off[DRIVE] = 1.0;
     off[DRIVE_HORN] = 0.0;
     off[DRIVE_ROTOR] = 0.0;
-    let mut horn = off;
-    horn[DRIVE_HORN] = 1.0;
     let mut rotor = off;
     rotor[DRIVE_ROTOR] = 1.0;
     // The horn band is measured with the horn level up and the drum level down, the low band the other way
@@ -321,9 +318,36 @@ fn the_drive_trims_stay_in_their_own_band() {
     let mut horn_band = off;
     horn_band[HORN_LEVEL] = 1.0;
     horn_band[DRUM_LEVEL] = 0.0;
-    let (a, b) = (render_band(&horn_band, 5000.0), render_band(&{ let mut q = horn_band; q[DRIVE_HORN] = 1.0; q }, 5000.0));
+    let (a, b) = (
+        render_band(&horn_band, 5000.0),
+        render_band(
+            &{
+                let mut q = horn_band;
+                q[DRIVE_HORN] = 1.0;
+                q
+            },
+            5000.0,
+        ),
+    );
     let (c, d) = (render_band(&off, 100.0), render_band(&rotor, 100.0));
-    let (cross_h, cross_r) = (render_band(&{ let mut q = off; q[DRIVE_HORN] = 1.0; q }, 100.0), render_band(&{ let mut q = horn_band; q[DRIVE_ROTOR] = 1.0; q }, 5000.0));
+    let (cross_h, cross_r) = (
+        render_band(
+            &{
+                let mut q = off;
+                q[DRIVE_HORN] = 1.0;
+                q
+            },
+            100.0,
+        ),
+        render_band(
+            &{
+                let mut q = horn_band;
+                q[DRIVE_ROTOR] = 1.0;
+                q
+            },
+            5000.0,
+        ),
+    );
     println!("horn band: off {a:.6}, horn trim {b:.6}; low band: off {c:.6}, rotor trim {d:.6}");
     println!("horn trim on the low band: {cross_h:.6}; rotor trim on the horn band: {cross_r:.6}");
     // The curve compresses a loud tone's fundamental, so a driven band's level moves (down).

@@ -60,8 +60,7 @@ const CABINET_LP: [f64; 2] = [1500.0, 8000.0];
 /// The Q of the crossover's two sections (Butterworth, so the low and high bands sum flat).
 const CROSSOVER_Q: f64 = core::f64::consts::FRAC_1_SQRT_2;
 /// The continuous controls, glided; the output entry is a linear gain, not the decibel parameter.
-const GLIDING: [usize; 13] =
-    [HORN_LEVEL, DRUM_LEVEL, CROSSOVER, DOPPLER, AM, MIC_DISTANCE, MIC_ANGLE, TONE, MIX, OUTPUT, DRIVE, DRIVE_HORN, DRIVE_ROTOR];
+const GLIDING: [usize; 13] = [HORN_LEVEL, DRUM_LEVEL, CROSSOVER, DOPPLER, AM, MIC_DISTANCE, MIC_ANGLE, TONE, MIX, OUTPUT, DRIVE, DRIVE_HORN, DRIVE_ROTOR];
 
 /// A model's fixed voicing: the rotors' radii (which set how deep each rotor's Doppler is), the shape of each
 /// rotor's amplitude pattern (the number of squarings of the cosine, so 0 is a cardioid and 4 a narrow opening),
@@ -116,10 +115,8 @@ impl Rotor {
 /// The 2x half-band's nonzero side taps h[1], h[3], .., h[15] (h[0] is 0.5, the even taps are 0): a
 /// Hamming-windowed sinc at a quarter of the 2x rate, 31 taps (`data/measurements/rotary-drive/measure.py`,
 /// `halfband`, whose response table is in `results.txt`).
-const HALFBAND: [f32; 8] = [
-    3.15110202e-01, -9.67818893e-02, 4.90197225e-02, -2.67418089e-02, 1.40711426e-02, -6.71923004e-03,
-    2.93259117e-03, -1.69765273e-03,
-];
+#[allow(clippy::excessive_precision)] // the values as results.txt prints them
+const HALFBAND: [f32; 8] = [3.15110202e-01, -9.67818893e-02, 4.90197225e-02, -2.67418089e-02, 1.40711426e-02, -6.71923004e-03, 2.93259117e-03, -1.69765273e-03];
 
 /// The asymmetric tube-like curve (`data/measurements/rotary-drive/README.md`): `u (27 + u^2) / (27 + 9 u^2)`
 /// with `u = x + 0.5`, which reaches 1 at `u = 3` with zero slope and is held at +-1 past it, minus its value at
@@ -414,9 +411,7 @@ impl Rotary {
         // A rotor approaches its target speed as a first-order lag, its time constant the accel time when it
         // speeds up and the brake time when it slows down (setBfree's b_whirl/whirl.c models the motor and
         // belt the same way).
-        let lag = |up: bool, accel: f32, brake: f32| {
-            1.0 - math::exp(-1.0 / ((if up { accel } else { brake }) as f64).max(1e-3) / self.rate)
-        };
+        let lag = |up: bool, accel: f32, brake: f32| 1.0 - math::exp(-1.0 / ((if up { accel } else { brake }) as f64).max(1e-3) / self.rate);
         let horn_k = lag(horn_target > self.horn.speed, p[HORN_ACCEL], p[HORN_BRAKE]);
         let drum_k = lag(drum_target > self.drum.speed, p[DRUM_ACCEL], p[DRUM_BRAKE]);
         self.r_h = model.horn_radius * self.cur[DOPPLER];
