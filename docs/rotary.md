@@ -53,8 +53,8 @@ Model parameter, and list it here.
   [data/measurements/vcm-rotary-gaps](../data/measurements/vcm-rotary-gaps/README.md)). At Doppler 0.7 and AM 0.7, the panel
   defaults, its depths are the measured ones. `dsp/tests/rotary_vcm.rs` compares it with the reference.
 - **Yamaha VCM Classic** and **Yamaha VCM Overdrive**: the block's other two types, measured the same way: their own band
-  filters, depths, horn mouths and noise, the Classic tone law, Studio's speeds, times and drive law; Overdrive adds a
-  fixed drive before the band filters.
+  filters, depths, horn mouths, speaker dips and noise, the Classic tone law, Studio's speeds, times and drive law;
+  Overdrive adds a preamp before the band filters.
 
 ### What a model sets (ids 5-13)
 
@@ -90,22 +90,25 @@ Frequencies marked "x Crossover" are ratios to the Crossover parameter; gains in
 | Cabinet.drum_lp | f64 | 0.588 | 0.5022 | 0.537 | The drum band's crossover low-pass corner (second-order), x Crossover. |
 | Cabinet.drum_lp_q | f64 | 0.651 | 0.8389 | 1.1112 | Its Q. |
 | Cabinet.drum_lp1 | f64 | 0.887 | 1.7585 | 2.4363 | The drum speaker's first-order low-pass, after the drive, x Crossover. |
-| Cabinet.horn_hp | f64 | 1.42 | 1.65 | 1.0573 | The horn band's crossover high-pass corner (two second-order sections), x Crossover. |
-| Cabinet.horn_hp_q | f64 | 1 | 1.0571 | 0.9845 | Their Q. |
+| Cabinet.horn_hp | f64 | 1.42 | 1.75 | 1.0573 | The horn band's crossover high-pass corner (two second-order sections), x Crossover. |
+| Cabinet.horn_hp_q | f64 | 1 | 1.4 | 0.9845 | Their Q. |
 | Cabinet.horn_peak_hz | f64 | 1727 | 1526 | 1797.5 | The horn speaker's peak, Hz (after the drive). |
 | Cabinet.horn_peak_q | f64 | 0.829 | 5.93 | 0.2795 | Its Q. |
 | Cabinet.horn_peak_db | f64 | 12.6 | 13.87 | 22.81 | Its gain. |
 | Cabinet.horn_lp_hz | f64 | 3595 | 3215 | 4637.6 | The horn speaker's second-order low-pass, Hz. |
-| Cabinet.horn_lp_q | f64 | 1.205 | 1.807 | 1.7544 | Its Q. |
-| Cabinet.drum_gain_db | f64 | 18.1 | 13.6 | 12.6 | The drum band's gain into the mix, before Drum Level. |
-| Cabinet.horn_gain_db | f64 | 7.5 | 9.5 | -0.3 | The horn band's gain, before Horn Level. |
+| Cabinet.horn_lp_q | f64 | 1.205 | 1.807 | 1.2 | Its Q. |
+| Cabinet.drum_gain_db | f64 | 18.1 | 13.6 | 9.6 | The drum band's gain into the mix, before Drum Level. |
+| Cabinet.horn_gain_db | f64 | 7.5 | 9.5 | -2.3 | The horn band's gain, before Horn Level. |
 | Cabinet.horn_am | f64 | 1.25 | 1.1 | 1.1 | The AM parameter's scale for the horn. |
 | Cabinet.drum_am | f64 | 0.366 | 0.047 | 0.204 | The AM parameter's scale for the drum. |
-| Cabinet.horn_up_ratio | f64 | 2 | 2 | 2 | Speeding up, the horn runs two lags in cascade, each with Horn Accel's time constant, the first aimed at this times the target; it stops at the target. |
+| Cabinet.horn_up_ratio | f64 | 2.21 | 2.21 | 2.21 | Speeding up, the horn runs two lags in cascade, each with Horn Accel's time constant, the first aimed at this times the target; it stops at the target. |
+| Cabinet.horn_up_delay_ms | f64 | 197 | 197 | 197 | How long the horn holds its speed after a switch upward before the cascade starts, ms. |
 | Cabinet.horn_aim_down | f64 | 0 | 0 | 0 | How far under its target the horn's lag aims when it slows down, Hz. |
 | Cabinet.drum_aim_up | f64 | 0.84 | 0.84 | 0.84 | The drum's, speeding up. |
 | Cabinet.drum_aim_down | f64 | 0.45 | 0.45 | 0.45 | The drum's, slowing down. |
 | Cabinet.drum_mono | bool | true | true | true | The drum reaches both microphones from the first's position; Mic Angle moves the horn alone. |
+| Cabinet.drum_dips | [(f64, f64, f64); 2] | [(0.0, 1.0, 0.0), (0.0, 1.0, 0.0)] | [(605.0, 8.0, -12.0), (165.0, 4.0, -5.0)] | [(605.0, 8.0, -12.0), (165.0, 4.0, -5.0)] | Dips in the drum speaker's response, peak filters after its filters: (Hz, Q, dB); 0 dB is none. |
+| Cabinet.horn_dip | (f64, f64, f64) | (0.0, 1.0, 0.0) | (1000.0, 4.0, -4.0) | (1000.0, 4.0, -8.0) | A dip in the horn speaker's response, the same way. |
 | Cabinet.horn_second_gain | f64 | 0.96 | 0.982 | 0.888 | The horn's second mouth: its gain against the first's (0: one mouth). |
 | Cabinet.horn_second_delay_ms | f64 | 1.5 | 0.078 | 0.078 | How much later the second mouth is heard, ms. |
 | Cabinet.horn_second_angle | f64 | 211.6 | 188.9 | 186 | How far round the horn the second mouth points, degrees. |
@@ -114,10 +117,13 @@ Frequencies marked "x Crossover" are ratios to the Crossover parameter; gains in
 | Cabinet.drive_asymmetry | f64 | 0.947 | 0.947 | 0.947 | The curve's ceiling below zero, times the one above. |
 | Cabinet.noise_lp_hz | f64 | 700 | 700 | 700 | The background noise's second-order low-pass, Hz (white noise through it, added after each band's drive). |
 | Cabinet.noise_lp_q | f64 | 0.707 | 0.707 | 0.707 | Its Q. |
-| Cabinet.noise_drum_rms | f64 | 0.0902 | 0.0902 | 0.1164 | The noise's rms into the drum band at Noise 0 dB. |
-| Cabinet.noise_horn_rms | f64 | 0.0356 | 0.0356 | 0.0459 | Into the horn band. |
-| Cabinet.tone | VcmTone | Studio | Classic | Classic | The tone law: Studio (shelves above the middle, a drum boost below) or Classic (both shelves across the whole range). |
-| Cabinet.pre_drive_db | f64 | 0 | 0 | 11 | A fixed drive before the band filters (Overdrive's): the drum's curve with this gain into it and its inverse out, dB; 0: none. |
+| Cabinet.noise_drum_rms | f64 | 0.0902 | 0.0902 | 0.17 | The noise's rms into the drum band at Noise 0 dB. |
+| Cabinet.noise_horn_rms | f64 | 0.0356 | 0.0356 | 0.067 | Into the horn band. |
+| Cabinet.tone | VcmTone | Studio | Classic | Classic | The tone law: Studio (Tone sets the shelves and the drum's and horn's gains through VCM_STUDIO_TONE) or Classic (the shelves' steps are Tone's). |
+| Cabinet.pre_drive_db | f64 | 0 | 0 | 2 | Overdrive's preamp before the band filters: `u / sqrt(1 + u^2)` on the input over its peak envelope, its gain (dB) at the level 0.1 ... |
+| Cabinet.pre_drive_power | f64 | 0 | 0 | 0.5 | ... rising with the envelope to this power (0: no preamp), its fundamental divided back out, so a tone keeps its level ... |
+| Cabinet.pre_drive_out_db | f64 | 0 | 0 | 2 | ... out at this gain (dB) ... |
+| Cabinet.pre_drive_expand | f64 | 0 | 0 | 0.1 | ... rising with the envelope to this power. |
 
 ### The Yamaha VCM tone and drive
 
@@ -125,13 +131,11 @@ A Tone step is 1/127 of the control (0.5 is the reference's 64).
 
 | Constant | Value | What it does |
 | --- | --- | --- |
-| VCM_TONE_HIGH_HZ | 2023 | A first-order high shelf here (Studio: above step 64; Classic: everywhere) ... |
-| VCM_TONE_HIGH_DB | 0.16 | ... rising this many dB a step above 64 (Classic: falling as much below it). |
+| VCM_TONE_HIGH_HZ | 2023 | A first-order high shelf here ... |
+| VCM_TONE_HIGH_DB | 0.16 | ... this many dB a step over 64. |
 | VCM_TONE_LOW_HZ | 213 | A first-order low shelf here ... |
-| VCM_TONE_LOW_DB | 0.04 | ... Studio: falling this many dB a step above 64. |
-| VCM_TONE_DRUM_DB | 10.7 | Studio: below step 64 the drum's band rises by this x ((64 - step) / 64) ^ VCM_TONE_DRUM_POWER dB. |
-| VCM_TONE_DRUM_POWER | 1.7 | The power of that law. |
-| VCM_TONE_CLASSIC_LOW_DB | 0.1 | Classic: the low shelf falls this many dB a step above 64 and rises as much below it. |
+| VCM_TONE_LOW_DB | 0.1 | ... minus this many dB a step over 64. Classic: the shelves' steps are Tone's. |
+| VCM_STUDIO_TONE | [[0.3, -0.1425, 26.0, -64.0], [0.24, -0.1425, 26.0, 0.0], [0.075, 0.0, 0.0, 0.0], [0.1216, 0.1216, 15.0, 15.0], [0.1216, 0.0, 63.0, 35.0]] | Studio: at Tone 0, 1/4, 1/2, 3/4 and 1 (linear between) the drum's and the horn's gains as powers of ten and the high and low shelves' steps over 64 (truncated to whole steps); the gains against their value at step 64. |
 | VCM_DRIVE_IN_DB | [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0] | The gain into the drive curve at Drive 0, 0.1 ... 1 (linear between). |
 | VCM_DRIVE_OUT_DB | [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0] | The gain out of it. A quiet signal comes out at the two gains' product. |
 
@@ -140,11 +144,13 @@ drum's and the horn's 2x paths run at every Drive (both 15 samples late), so the
 adds, and the curve (`u / sqrt(1 + (u / ceiling)^2)`, its ceiling the cabinet's) compresses a loud tone as the
 reference does. The background noise (Noise) joins each band after its drive. The horn is heard from two mouths, each
 with the model's pattern and Doppler at its own angle, the second `horn_second_delay_ms` later. Speeding up, the horn
-runs two lags in cascade aimed at twice its target, so its rate rises slowly at first and stops at the target.
+holds its speed for `horn_up_delay_ms`, then runs two lags in cascade aimed at `horn_up_ratio` times its target, so its
+rate rises slowly at first and stops at the target. Studio's tone is the reference's own tone law (`VCM_STUDIO_TONE`,
+read from its code). Overdrive's preamp keeps a tone's level while its harmonics grow with the level, as the
+reference's does.
 
 Known differences from the reference (data/measurements/vcm-rotary-gaps/README.md): the horn's speed-up reaches its
-target up to 8% late at the slowest multiplier (x0.21); the horn's pattern is the measured one's statistics (its AM
-harmonics and Doppler averaged over frequency), not its shape at each frequency, and Classic's and Overdrive's 2nd-5th
-AM harmonics are a third under; the drive's THD is within a factor of 2.1 of the reference's; Overdrive's preamp is a
-fixed drive matched at Drive 0 and velocity 60 only (at velocity 127 the reference keeps its level, the model
-compresses); Classic's and Overdrive's band levels are within 4 dB, Studio's within 2.5.
+target within 6%; the horn's pattern is the measured one's statistics (its AM harmonics and Doppler averaged over
+frequency), not its shape at each frequency, and Classic's and Overdrive's 2nd-5th AM harmonics are a third under; the
+drive's THD is within a factor of 2.1 of the reference's (Overdrive's preamp at Drive 0 within a factor of 1.25);
+Classic's and Overdrive's band levels are within 3 dB, Studio's within 2.5.

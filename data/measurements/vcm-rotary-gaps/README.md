@@ -129,3 +129,21 @@ for each state) and Horn Level, Drive and Background Noise Level (steps of 8 eve
 Every one is the stored value plus N x ratio / 64 x the box's source (the source minus a half when bipolar),
 truncated toward zero and limited to the parameter's range, N its number of values (3 for Speed Control, 128 for a
 0-127 parameter), the source the box law's linear curve (8 a step to 64, then 512 / 63 a step, of 1024).
+
+## Exactness (a later pass on the same renders)
+
+- **Studio's tone.** The reference's code sets Studio's tone through a five-point table over Tone (0, 1/4, 1/2, 3/4,
+  1, linear between): the drum's gain 10^0.3, 10^0.24, 10^0.075, 10^0.1216, 10^0.1216; the horn's 10^-0.1425,
+  10^-0.1425, 1, 10^0.1216, 1; the high shelf's step 90, 90, 64, 79, 127 and the low shelf's 0, 64, 64, 79, 99
+  (truncated to whole steps; the shelves 2023 Hz, 0.16 dB a step, and 213 Hz, -0.1 dB a step). Against
+  tone_<v>_fast over tone_64_fast at 63 Hz-8 kHz the law is within 0.5 dB (the fit it replaces: 1.5).
+- **Overdrive's preamp.** No onset dynamics show at 5 ms (the take's envelope is flat as soon as it sounds), yet the
+  tone holds its level from velocity 60 to 127 (+0.05 dB) while its THD grows (21.8% to 49.4%). The model's preamp
+  divides the input by its peak envelope before its curve and multiplies the curve's fundamental back out, its gain
+  rising with the envelope's square root, its output 2 dB up and rising with the envelope to 0.1: THD 23.2% and 53.9%,
+  the level +0.31 dB, and the drive grid over Drive 0 within 0.75 dB at both velocities.
+- **Speaker dips.** Per harmonic, both types' drums have a notch at 605 Hz (-42 dB where its neighbours are -22 and
+  -30) and a dip at 165 Hz (about -5 dB); both horns dip at 1 kHz. Peak filters at 605 Hz (Q 8, -12 dB), 165 Hz (Q 4,
+  -5 dB) and 1 kHz (Q 4, -4 dB Classic, -8 Overdrive) bring the 160, 630 and 1000 Hz bands within 3 dB.
+- **The horn's speed-up.** One aim ratio and one delay fit all the takes best (2.21 x the target after 0.197 s): the
+  arrivals within 6% (x1.30 from slow 5.4% early), x0.21 within 1% (12.44 against 12.56 s).
