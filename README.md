@@ -23,6 +23,9 @@ release/   the release manifest and its RFC 0043 claims
 | Oscairn Delay | `org.oscairn.delay` | all (moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441) | |
 | EQ, Dynamics, Tremolo & Rotary, Chorus, Amp Chain | `org.oscairn.effects.*` | the rate matcher every fitted EQ uses (`dsp/src/ratematch.rs`) | the plugins |
 
+Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and models are documented in
+[docs/rotary.md](docs/rotary.md), which a test keeps in step with the code.
+
 Every plugin lists all of its C++ counterpart's parameters, with the same ids, names, modules, ranges, defaults,
 flags and value texts (`plugin/src/tables.rs`, written by `compare/tables/gen.py` from the C++ build's own
 parameter list). A mode not ported yet passes its input through.

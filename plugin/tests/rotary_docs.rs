@@ -1,0 +1,158 @@
+//! docs/rotary.md agrees with the code (oscairn/effects#6): every parameter row (id, name, min, max, default, unit
+//! or labels, hidden) against the plugin's list; the model defaults table against each model's `param_default`; every
+//! field of `Model` and `Cabinet` (name and type, read from dsp/src/rotary.rs) and each model's value; the VCM tone and
+//! drive constants. Not checked: the "What it does" columns and the notes after the values in the defaults table.
+use oscairn_effects::{clap_entry, OscairnRotary};
+use oscairn_effects_dsp::rotary::*;
+use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
+use oscairn_plugin::testing::{Harness, Send};
+use oscairn_plugin::Plugin;
+use std::fs;
+
+const DOC: &str = "../docs/rotary.md";
+
+/// The cells of every table row whose first cell passes `keep`.
+fn rows(keep: impl Fn(&str) -> bool) -> Vec<Vec<String>> {
+    fs::read_to_string(DOC)
+        .unwrap()
+        .lines()
+        .filter(|l| l.starts_with('|'))
+        .map(|l| l.trim().trim_matches('|').split('|').map(|c| c.trim().replace('`', "")).collect::<Vec<_>>())
+        .filter(|cells| keep(&cells[0]))
+        .collect()
+}
+
+#[test]
+fn the_parameter_table_is_the_parameter_list() {
+    let doc = rows(|c| c.parse::<u32>().is_ok());
+    // The defaults table's rows also start with an id: the parameter table's rows are the ones with 8 cells.
+    let doc: Vec<_> = doc.into_iter().filter(|c| c.len() == 8).collect();
+    let params = OscairnRotary::PARAMS;
+    assert_eq!(doc.len(), params.len(), "docs/rotary.md lists {} parameters, the plugin {}", doc.len(), params.len());
+    for (p, c) in params.iter().zip(&doc) {
+        assert_eq!(c[0], p.id.to_string(), "row order");
+        assert_eq!(c[1], p.name, "parameter {}: name", p.id);
+        assert_eq!(c[2], p.min.to_string(), "parameter {}: min", p.id);
+        assert_eq!(c[3], p.max.to_string(), "parameter {}: max", p.id);
+        assert_eq!(c[4], p.default.to_string(), "parameter {}: default", p.id);
+        let unit = if p.labels.is_empty() { p.unit.to_string() } else { p.labels.join(", ") };
+        assert_eq!(c[5], unit, "parameter {}: unit or labels", p.id);
+        assert_eq!(c[6], if p.flags & CLAP_PARAM_IS_HIDDEN != 0 { "yes" } else { "no" }, "parameter {}: hidden", p.id);
+    }
+}
+
+#[test]
+fn the_defaults_table_is_each_model_s() {
+    let doc: Vec<_> = rows(|c| c.parse::<u32>().is_ok()).into_iter().filter(|c| c.len() == 5).collect();
+    let ids: Vec<u32> = doc.iter().map(|c| c[0].parse().unwrap()).collect();
+    assert_eq!(ids, (5..=13).collect::<Vec<_>>(), "the defaults table lists ids 5-13");
+    for model in 0..3 {
+        let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+        let mut io = vec![vec![0.0f32; 64]; 2];
+        let mut out = vec![vec![0.0f32; 64]; 2];
+        h.process(&mut io, &mut out, &[Send::Param { time: 0, id: 1, value: model as f64 }]);
+        for c in &doc {
+            let id: u32 = c[0].parse().unwrap();
+            let shown = c[2 + model].split(' ').next().unwrap();
+            assert_eq!(shown, h.param_default(id).unwrap().to_string(), "model {model}, parameter {id}");
+        }
+    }
+}
+
+/// The `pub name: type,` fields of the struct that begins with `header` in dsp/src/rotary.rs.
+fn fields(header: &str) -> Vec<(String, String)> {
+    let source = fs::read_to_string("../dsp/src/rotary.rs").unwrap();
+    let body = source.split(header).nth(1).unwrap();
+    let mut out = Vec::new();
+    for line in body.lines().skip(1).map(str::trim) {
+        if line == "}" {
+            break;
+        }
+        if let Some(field) = line.strip_prefix("pub ") {
+            let (name, ty) = field.split_once(':').unwrap();
+            out.push((name.trim().to_string(), ty.trim().trim_end_matches(',').to_string()));
+        }
+    }
+    out
+}
+
+fn model_value(m: &Model, field: &str) -> String {
+    match field {
+        "horn_radius" => m.horn_radius.to_string(),
+        "drum_radius" => m.drum_radius.to_string(),
+        "horn_squarings" => m.horn_squarings.to_string(),
+        "drum_squarings" => m.drum_squarings.to_string(),
+        "cabinet_q" => m.cabinet_q.to_string(),
+        "cabinet" => {
+            if m.cabinet.is_some() {
+                "Some(VCM)".into()
+            } else {
+                "None".into()
+            }
+        }
+        _ => panic!("Model.{field} has no value here: add it to model_value"),
+    }
+}
+
+fn cabinet_value(c: &Cabinet, field: &str) -> String {
+    match field {
+        "drum_lp" => c.drum_lp.to_string(),
+        "drum_lp_q" => c.drum_lp_q.to_string(),
+        "drum_lp1" => c.drum_lp1.to_string(),
+        "horn_hp" => c.horn_hp.to_string(),
+        "horn_hp_q" => c.horn_hp_q.to_string(),
+        "horn_peak_hz" => c.horn_peak_hz.to_string(),
+        "horn_peak_q" => c.horn_peak_q.to_string(),
+        "horn_peak_db" => c.horn_peak_db.to_string(),
+        "horn_lp_hz" => c.horn_lp_hz.to_string(),
+        "horn_lp_q" => c.horn_lp_q.to_string(),
+        "drum_gain_db" => c.drum_gain_db.to_string(),
+        "horn_gain_db" => c.horn_gain_db.to_string(),
+        "horn_am" => c.horn_am.to_string(),
+        "drum_am" => c.drum_am.to_string(),
+        "horn_aim_up" => c.horn_aim_up.to_string(),
+        "horn_aim_down" => c.horn_aim_down.to_string(),
+        "drum_aim_up" => c.drum_aim_up.to_string(),
+        "drum_aim_down" => c.drum_aim_down.to_string(),
+        "drum_mono" => c.drum_mono.to_string(),
+        "drive_scale" => c.drive_scale.to_string(),
+        _ => panic!("Cabinet.{field} has no value here: add it to cabinet_value"),
+    }
+}
+
+#[test]
+fn the_field_tables_are_the_model_structs() {
+    for (strukt, header, columns) in [("Model", "pub struct Model {", 3), ("Cabinet", "pub struct Cabinet {", 1)] {
+        let code = fields(header);
+        let doc = rows(|c| c.starts_with(&format!("{strukt}.")));
+        let names: Vec<String> = doc.iter().map(|c| c[0].trim_start_matches(&format!("{strukt}.")).to_string()).collect();
+        let code_names: Vec<String> = code.iter().map(|(n, _)| n.clone()).collect();
+        assert_eq!(names, code_names, "docs/rotary.md's {strukt} table and the struct list different fields (left: the docs)");
+        for ((name, ty), c) in code.iter().zip(&doc) {
+            assert_eq!(&c[1], ty, "{strukt}.{name}: type");
+            for col in 0..columns {
+                let want = if strukt == "Model" { model_value(&MODELS[col], name) } else { cabinet_value(MODELS[2].cabinet.as_ref().unwrap(), name) };
+                assert_eq!(c[2 + col], want, "{strukt}.{name}: value in column {col}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_vcm_constants_are_the_code_s() {
+    let doc = rows(|c| c.starts_with("VCM_"));
+    let want = [
+        ("VCM_TONE_HIGH_HZ", VCM_TONE_HIGH_HZ.to_string()),
+        ("VCM_TONE_HIGH_DB", VCM_TONE_HIGH_DB.to_string()),
+        ("VCM_TONE_LOW_HZ", VCM_TONE_LOW_HZ.to_string()),
+        ("VCM_TONE_LOW_DB", VCM_TONE_LOW_DB.to_string()),
+        ("VCM_TONE_DRUM_DB", VCM_TONE_DRUM_DB.to_string()),
+        ("VCM_TONE_DRUM_POWER", VCM_TONE_DRUM_POWER.to_string()),
+        ("VCM_DRIVE_IN_DB", format!("{:?}", VCM_DRIVE_IN_DB)),
+        ("VCM_DRIVE_OUT_DB", format!("{:?}", VCM_DRIVE_OUT_DB)),
+    ];
+    assert_eq!(doc.len(), want.len(), "docs/rotary.md lists {} VCM constants", doc.len());
+    for ((name, value), c) in want.iter().zip(&doc) {
+        assert_eq!((c[0].as_str(), c[1].as_str()), (*name, value.as_str()));
+    }
+}
