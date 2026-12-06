@@ -4,8 +4,8 @@
 //! kernel's table, and the memory declaration.
 //!
 //! The model parameter is the stock preset: model 0 is setBfree's voicing (the rotor radii, the shape of each
-//! rotor's pattern and the cabinet's resonance), model 1 Custom the neutral one, model 2 Yamaha VCM the measured
-//! Yamaha VCM Rotary Speaker. The panel controls are live in every model. A model also sets the defaults of the
+//! rotor's pattern and the cabinet's resonance), model 1 Custom the neutral one, models 2-4 the measured Yamaha VCM
+//! Rotary Speaker's types Studio, Classic and Overdrive. The panel controls are live in every model. A model also sets the defaults of the
 //! rotor speeds and times and the Crossover (`MODEL_DEFAULTS`): loading one sets those nine parameters to its
 //! values, reports them as their defaults (`param_default`) and asks the host to read the parameters again; a saved
 //! state keeps its edited values.
@@ -39,9 +39,10 @@ const SETBFREE: [f64; 9] = [0.672, 7.056, 0.161, 0.321, 0.6, 5.955, 4.127, 1.371
 /// 413.8 rpm, measured within 0.2% in its renders), the time constants measured at its acceleration and
 /// deceleration multipliers (horn x1.30 at its default 83, drum x1.00 at 64): horn 1 / (0.56 x 1.30) and
 /// 1 / (0.919 x 1.30) s, drum 1 / 0.12 and 1 / 0.228 s; Crossover 400 Hz, the corner its band filters are scaled
-/// from (data/measurements/vcm-rotary/README.md).
+/// from (data/measurements/vcm-rotary/README.md). Types Classic and Overdrive have the same speeds and times
+/// (data/measurements/vcm-rotary-gaps/README.md).
 const VCM: [f64; 9] = [45.4 / 60.0, 413.8 / 60.0, 1.0 / (0.56 * 1.3), 1.0 / (0.919 * 1.3), 44.8 / 60.0, 373.5 / 60.0, 1.0 / 0.12, 1.0 / 0.228, 400.0];
-const MODEL_DEFAULTS: [[f64; 9]; 3] = [SETBFREE, SETBFREE, VCM];
+const MODEL_DEFAULTS: [[f64; 9]; 5] = [SETBFREE, SETBFREE, VCM, VCM, VCM];
 
 pub struct OscairnRotary {
     rotary: Option<Rotary>,
@@ -74,7 +75,10 @@ impl Plugin for OscairnRotary {
         features: &[c"audio-effect", c"rotary", c"stereo"],
     };
     const PARAMS: &'static [Param] = &[
-        Param::new(1, "Model", 0.0, 2.0, 0.0).labels(&["setBfree", "Custom", "Yamaha VCM"]).module("Model").priority(1),
+        Param::new(1, "Model", 0.0, 4.0, 0.0)
+            .labels(&["setBfree", "Custom", "Yamaha VCM Studio", "Yamaha VCM Classic", "Yamaha VCM Overdrive"])
+            .module("Model")
+            .priority(1),
         Param::new(OLD_SPEED, "Speed (Stop/Slow/Fast)", 0.0, 2.0, 1.0).labels(&["Stop", "Slow", "Fast"]).module("Speed").hidden(),
         Param::new(3, "Horn Level", 0.0, 1.0, 0.8).module("Horn").priority(3),
         Param::new(4, "Drum Level", 0.0, 1.0, 0.8).module("Drum").priority(4),
@@ -102,6 +106,8 @@ impl Plugin for OscairnRotary {
         Param::new(23, "Drive Rotor", 0.0, 2.0, 1.0).module("Drive").priority(23),
         Param::new(SPEED, "Speed", 0.0, 1.0, 0.0).labels(&["Slow", "Fast"]).module("Speed").priority(2),
         Param::new(STOP, "Stop", 0.0, 1.0, 0.0).labels(&["Off", "On"]).module("Speed").priority(24),
+        // The background noise of a model with a measured cabinet (Yamaha VCM); off at -120 dB.
+        Param::new(26, "Noise", -120.0, 0.0, -120.0).unit("dB").module("Output").priority(25),
     ];
     const AUDIO_INPUTS: &'static [AudioPort] = &[AudioPort { name: "Input", channels: 2 }];
     const AUDIO_OUTPUTS: &'static [AudioPort] = &[AudioPort { name: "Output", channels: 2 }];

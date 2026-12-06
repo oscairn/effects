@@ -25,7 +25,7 @@ fn the_state_round_trips() {
     );
     let saved = h.save().unwrap();
     let values = oscairn_plugin::read_state(&saved).unwrap().unwrap().values;
-    assert_eq!(values.len(), 25, "every parameter is in the state");
+    assert_eq!(values.len(), 26, "every parameter is in the state");
     for (id, value) in [(1, 1.0), (2, 2.0), (13, 1200.0), (19, 0.5), (21, 1.0), (22, 0.5), (23, 1.5)] {
         assert_eq!(values.iter().find(|(i, _)| *i == id), Some(&(id, value)));
     }
@@ -97,15 +97,15 @@ fn a_state_from_before_the_drive_loads_with_the_drive_off() {
 
 #[test]
 fn a_state_with_a_model_past_the_end_loads() {
-    // A state saved when the Model list had four entries holds model 3 (Custom); the list is now three, and the
-    // parameter clamp brings 3 to 2, the last (Yamaha VCM). The rotary was never published, so no such state is out.
+    // A state saved with a model past the list's end (7; the list is five) loads with the parameter clamp bringing it
+    // to 4, the last (Yamaha VCM Overdrive). The rotary was never published, so no such state is out.
     let mut old = Vec::new();
     old.extend_from_slice(b"OSCS");
     old.push(1);
     old.extend_from_slice(&2u32.to_le_bytes());
     old.extend_from_slice(&23u32.to_le_bytes());
     let v2 = [
-        (1u32, 3.0f64),
+        (1u32, 7.0f64),
         (2, 1.0),
         (3, 0.8),
         (4, 0.8),
@@ -135,9 +135,9 @@ fn a_state_with_a_model_past_the_end_loads() {
     }
     old.extend_from_slice(&0u32.to_le_bytes());
     let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
-    assert!(h.load(&old), "the state with model 3 loads");
+    assert!(h.load(&old), "the state with model 7 loads");
     let values = oscairn_plugin::read_state(&h.save().unwrap()).unwrap().unwrap().values;
-    assert_eq!(values.iter().find(|(i, _)| *i == 1), Some(&(1, 2.0)), "model 3 loads as 2, the last");
+    assert_eq!(values.iter().find(|(i, _)| *i == 1), Some(&(1, 4.0)), "model 7 loads as 4, the last");
     // And it renders.
     let mut input = vec![vec![0.0f32; 512]; 2];
     let mut output = vec![vec![0.0f32; 512]; 2];

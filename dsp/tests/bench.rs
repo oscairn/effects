@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The rotary kernel's and the overdrive kernel's cost: 128-frame blocks at 48 kHz, in microseconds per block,
-//! with the drive off and on.
+//! with the drive off and on, and each Yamaha VCM model with its background noise off and on.
 //! Run with `cargo test --release --offline -p oscairn-effects-dsp --test bench -- --nocapture`.
 use oscairn_effects_dsp::overdrive::Overdrive;
 use oscairn_effects_dsp::rotary::*;
@@ -34,7 +34,10 @@ fn table(drive: f32) -> [f32; MAX_PARAMS] {
 }
 
 fn bench(drive: f32) -> f64 {
-    let p = table(drive);
+    bench_table(table(drive))
+}
+
+fn bench_table(p: [f32; MAX_PARAMS]) -> f64 {
     let mut rotary = Rotary::new(RATE);
     let mut memory = vec![0.0f32; Rotary::memory(RATE)];
     rotary.clear(&mut memory);
@@ -61,6 +64,17 @@ fn bench_rotary() {
     let off = bench(0.0);
     let on = bench(1.0);
     println!("rotary, 128-frame blocks at 48 kHz: drive off {off:.3} us/block, drive on {on:.3} us/block");
+    // The Yamaha VCM models (Studio, Classic, Overdrive) at Drive 0.5, with the background noise off and on.
+    for model in [2.0f32, 3.0, 4.0] {
+        let mut p = table(0.5);
+        p[MODEL] = model;
+        p[CROSSOVER] = 400.0;
+        p[NOISE] = NOISE_OFF_DB;
+        let quiet = bench_table(p);
+        p[NOISE] = -40.0;
+        let noisy = bench_table(p);
+        println!("rotary model {model}: noise off {quiet:.3} us/block, noise on {noisy:.3} us/block");
+    }
 }
 
 fn bench_overdrive(drive: f32) -> f64 {
