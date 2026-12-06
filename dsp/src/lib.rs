@@ -16,6 +16,7 @@ pub mod delay;
 pub mod eq;
 pub mod hall;
 pub mod math;
+pub mod overdrive;
 pub mod oversample;
 pub mod ratematch;
 pub mod rotary;
