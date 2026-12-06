@@ -10,8 +10,16 @@
 //!
 //! The kernel's speed control is stepped (0 Stop, 1 Slow, 2 Fast); the plugin makes it from its two-state Speed and
 //! its Stop switch. A rotor's speed approaches the target as a first-order lag whose time constant is `accel` when
-//! it speeds up and `brake` when it slows down: after one time constant it has gone 63% of the way.
-use crate::eq::Biquad;
+//! it speeds up and `brake` when it slows down: after one time constant it has gone 63% of the way. A model with a
+//! measured [`Cabinet`] aims the lag past the target by its `aim` offsets and stops it at the target, as the
+//! reference it was measured from does, so a rotor arrives in a finite time.
+//!
+//! A model with a [`Cabinet`] (the Yamaha VCM model) replaces the setBfree-style signal path's band split, cabinet
+//! and tone with its measured ones: a low-pass pair on the drum's band and a fourth-order high-pass on the horn's,
+//! both scaled by the Crossover control, the horn's peak and low-pass, a gain per band, an AM scale per rotor, the
+//! drum heard alike by both microphones, its tone law (shelves above the middle, a drum boost below) and its drive
+//! law (a gain into the curve and one out of it from Drive, the curve always in the path).
+use crate::eq::{first_order_shelf_at, Biquad};
 use crate::math;
 use crate::oversample::{shape, Drive, DRIVE_SLOPE};
 use crate::MAX_PARAMS;
@@ -65,13 +73,50 @@ const GLIDING: [usize; 13] = [HORN_LEVEL, DRUM_LEVEL, CROSSOVER, DOPPLER, AM, MI
 
 /// A model's fixed voicing: the rotors' radii (which set how deep each rotor's Doppler is), the shape of each
 /// rotor's amplitude pattern (the number of squarings of the cosine, so 0 is a cardioid and 4 a narrow opening),
-/// and the Q of the cabinet's low-pass.
+/// the Q of the cabinet's low-pass, and a measured cabinet that replaces the band split, cabinet, tone and drive
+/// laws (None: the setBfree-style ones).
 pub struct Model {
     pub horn_radius: f64,
     pub drum_radius: f64,
     pub horn_squarings: u32,
     pub drum_squarings: u32,
     pub cabinet_q: f64,
+    pub cabinet: Option<Cabinet>,
+}
+
+/// A cabinet measured from a reference: each band's filters and gain, the AM scale per rotor, how far past its
+/// target each rotor's lag aims, and whether the drum reaches both microphones alike. Frequencies marked "x
+/// Crossover" scale with the Crossover control; the rest are fixed. Gains in dB.
+pub struct Cabinet {
+    /// The drum band's second-order low-pass: its corner (x Crossover) and Q.
+    pub drum_lp: f64,
+    pub drum_lp_q: f64,
+    /// The drum band's first-order low-pass after it (x Crossover).
+    pub drum_lp1: f64,
+    /// The horn band's high-pass, two second-order sections alike: corner (x Crossover) and Q.
+    pub horn_hp: f64,
+    pub horn_hp_q: f64,
+    /// The horn's peak (Hz, Q, dB) and its second-order low-pass (Hz, Q).
+    pub horn_peak_hz: f64,
+    pub horn_peak_q: f64,
+    pub horn_peak_db: f64,
+    pub horn_lp_hz: f64,
+    pub horn_lp_q: f64,
+    /// Each band's gain into the mix, before its level control.
+    pub drum_gain_db: f64,
+    pub horn_gain_db: f64,
+    /// The AM control's scale for each rotor.
+    pub horn_am: f64,
+    pub drum_am: f64,
+    /// How far past the target each rotor's lag aims, in Hz: when it speeds up and when it slows down.
+    pub horn_aim_up: f64,
+    pub horn_aim_down: f64,
+    pub drum_aim_up: f64,
+    pub drum_aim_down: f64,
+    /// The drum reaches both microphones from the first's position: Mic Angle moves the horn alone.
+    pub drum_mono: bool,
+    /// The drive's input scale into the curve, after Drive's gain.
+    pub drive_scale: f64,
 }
 
 /// The stock models, each named in the panel after its source. Model 0 is setBfree's default geometry
@@ -81,10 +126,53 @@ pub struct Model {
 /// setBfree's `cfg/whirl-mellow.cfg` and `cfg/whirl-sharp.cfg` (and `whirl-x100.cfg`, which reads mellow and adds
 /// comb delays) set only the horn's directivity filter -- `type`, `hz`, `q`, `gain` -- none of which this model
 /// has, so they source no model here and models 1 and 2 are gone.
-pub const MODELS: [Model; 2] = [
-    Model { horn_radius: 0.192, drum_radius: 0.22, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7 },
-    Model { horn_radius: 0.20, drum_radius: 0.15, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7 },
+/// Model 2, Yamaha VCM, is Yamaha's VCM Rotary Speaker (type Studio, the MONTAGE M and MODX M Rotary Speaker block)
+/// as renders of Yamaha's Expanded Softsynth Plugin measure it (data/measurements/vcm-rotary in this repository):
+/// at Doppler 0.7 and AM 0.7, the panel defaults, the depths are the measured ones.
+pub const MODELS: [Model; 3] = [
+    Model { horn_radius: 0.192, drum_radius: 0.22, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None },
+    Model { horn_radius: 0.20, drum_radius: 0.15, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None },
+    Model { horn_radius: 0.1193, drum_radius: 0.1829, horn_squarings: 0, drum_squarings: 0, cabinet_q: 0.7, cabinet: Some(VCM) },
 ];
+
+/// The Yamaha VCM model's cabinet (data/measurements/vcm-rotary/README.md has each number's take and fit).
+pub const VCM: Cabinet = Cabinet {
+    drum_lp: 0.588,
+    drum_lp_q: 0.651,
+    drum_lp1: 0.887,
+    horn_hp: 1.297,
+    horn_hp_q: 0.822,
+    horn_peak_hz: 1727.0,
+    horn_peak_q: 0.829,
+    horn_peak_db: 12.6,
+    horn_lp_hz: 3595.0,
+    horn_lp_q: 1.205,
+    drum_gain_db: 18.1,
+    horn_gain_db: 7.5,
+    horn_am: 0.93,
+    drum_am: 0.366,
+    horn_aim_up: 1.5,
+    horn_aim_down: 0.0,
+    drum_aim_up: 0.84,
+    drum_aim_down: 0.45,
+    drum_mono: true,
+    drive_scale: 0.4,
+};
+
+/// The VCM tone law: above the middle (Tone 0.5 is the reference's 64 of 127) a first-order high shelf at
+/// `VCM_TONE_HIGH_HZ` rising `VCM_TONE_HIGH_DB` dB a step and a first-order low shelf at `VCM_TONE_LOW_HZ` falling
+/// `VCM_TONE_LOW_DB` a step; below it the drum's band rises by `VCM_TONE_DRUM_DB` x ((64 - step) / 64) ^
+/// `VCM_TONE_DRUM_POWER` dB. A step is 1/127 of the control.
+pub const VCM_TONE_HIGH_HZ: f64 = 2023.0;
+pub const VCM_TONE_HIGH_DB: f64 = 0.16;
+pub const VCM_TONE_LOW_HZ: f64 = 213.0;
+pub const VCM_TONE_LOW_DB: f64 = 0.04;
+pub const VCM_TONE_DRUM_DB: f64 = 10.7;
+pub const VCM_TONE_DRUM_POWER: f64 = 1.7;
+/// The VCM drive law: the gain into the curve and the gain out of it, in dB, at Drive 0, 0.1 ... 1.0 (the
+/// reference's Drive 0-127 in tenths), linear between.
+pub const VCM_DRIVE_IN_DB: [f64; 11] = [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0];
+pub const VCM_DRIVE_OUT_DB: [f64; 11] = [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0];
 
 /// A rotor: a unit vector (its angle) and its speed in revolutions per second.
 struct Rotor {
@@ -149,6 +237,13 @@ pub struct Rotary {
     /// The cabinet's high-pass and low-pass, on the wet output.
     cab_hp: Biquad,
     cab_lp: Biquad,
+    /// A measured cabinet's band filters on the mono input (drum: low-pass, first-order low-pass; horn: two
+    /// high-pass sections, the peak, the low-pass) and its tone shelves on the wet output (high, low).
+    drum_bq: [Biquad; 2],
+    horn_bq: [Biquad; 4],
+    tone_bq: [Biquad; 2],
+    /// The model the coefficients were last built for.
+    coeff_model: usize,
     /// The gliding controls; the output entry is a linear gain.
     cur: [f64; PARAMS],
     /// The values the coefficients were last built for; -1 when they are not built.
@@ -188,6 +283,10 @@ impl Rotary {
             hp: Biquad::default(),
             cab_hp: Biquad::default(),
             cab_lp: Biquad::default(),
+            drum_bq: [Biquad::default(); 2],
+            horn_bq: [Biquad::default(); 4],
+            tone_bq: [Biquad::default(); 2],
+            coeff_model: usize::MAX,
             cur: [0.0; PARAMS],
             coeff_crossover: -1.0,
             coeff_cabinet: -1.0,
@@ -213,6 +312,10 @@ impl Rotary {
         self.hp.reset();
         self.cab_hp.reset();
         self.cab_lp.reset();
+        for b in self.drum_bq.iter_mut().chain(self.horn_bq.iter_mut()).chain(self.tone_bq.iter_mut()) {
+            b.reset();
+        }
+        self.coeff_model = usize::MAX;
         self.coeff_crossover = -1.0;
         self.coeff_cabinet = -1.0;
         self.started = false;
@@ -257,7 +360,9 @@ impl Rotary {
         let (horn_line, rest) = memory.split_at_mut(size);
         let drum_line = &mut rest[..size];
         // An index past the end takes the last model, as the plugin's parameter clamp does to a stored value.
-        let model = &MODELS[(math::round(p[MODEL] as f64).max(0.0) as usize).min(MODELS.len() - 1)];
+        let index = (math::round(p[MODEL] as f64).max(0.0) as usize).min(MODELS.len() - 1);
+        let model = &MODELS[index];
+        let cabinet = model.cabinet.as_ref();
         let (horn_target, drum_target) = match math::round(p[SPEED] as f64) as i32 {
             0 => (0.0, 0.0),
             1 => (p[HORN_SLOW] as f64, p[DRUM_SLOW] as f64),
@@ -275,12 +380,23 @@ impl Rotary {
             self.cur = target;
             self.started = true;
         }
+        if index != self.coeff_model {
+            self.coeff_model = index;
+            self.coeff_crossover = -1.0;
+            self.coeff_cabinet = -1.0;
+        }
         if (self.cur[CROSSOVER] - self.coeff_crossover).abs() > 1e-3 {
-            self.set_crossover(self.cur[CROSSOVER]);
+            match cabinet {
+                Some(c) => self.set_bands(c, self.cur[CROSSOVER]),
+                None => self.set_crossover(self.cur[CROSSOVER]),
+            }
             self.coeff_crossover = self.cur[CROSSOVER];
         }
         if (self.cur[TONE] - self.coeff_cabinet).abs() > 1e-3 {
-            self.set_cabinet(self.cur[TONE], model.cabinet_q);
+            match cabinet {
+                Some(_) => self.set_vcm_tone(self.cur[TONE]),
+                None => self.set_cabinet(self.cur[TONE], model.cabinet_q),
+            }
             self.coeff_cabinet = self.cur[TONE];
         }
         let glide = 1.0 / (GLIDE * self.rate);
@@ -288,22 +404,62 @@ impl Rotary {
         // speeds up and the brake time when it slows down (setBfree's b_whirl/whirl.c models the motor and
         // belt the same way).
         let lag = |up: bool, accel: f32, brake: f32| 1.0 - math::exp(-1.0 / ((if up { accel } else { brake }) as f64).max(1e-3) / self.rate);
-        let horn_k = lag(horn_target > self.horn.speed, p[HORN_ACCEL], p[HORN_BRAKE]);
-        let drum_k = lag(drum_target > self.drum.speed, p[DRUM_ACCEL], p[DRUM_BRAKE]);
+        let (horn_up, drum_up) = (horn_target > self.horn.speed, drum_target > self.drum.speed);
+        let horn_k = lag(horn_up, p[HORN_ACCEL], p[HORN_BRAKE]);
+        let drum_k = lag(drum_up, p[DRUM_ACCEL], p[DRUM_BRAKE]);
+        // A measured cabinet's lag aims past the target (and stops at it); otherwise it aims at the target.
+        let aim = |target: f64, up: bool, offsets: (f64, f64)| if up { target + offsets.0 } else { (target - offsets.1).min(target) };
+        let (horn_aim, drum_aim) = match cabinet {
+            Some(c) => (aim(horn_target, horn_up, (c.horn_aim_up, c.horn_aim_down)), aim(drum_target, drum_up, (c.drum_aim_up, c.drum_aim_down))),
+            None => (horn_target, drum_target),
+        };
         self.r_h = model.horn_radius * self.cur[DOPPLER];
         self.r_d = model.drum_radius * self.cur[DOPPLER];
         // The amounts are read here, before the glide below moves them, so a block is one value. At 0 the rotor
         // keeps its input, so the output is the same as without the drive.
-        let horn_drive = (self.cur[DRIVE] * self.cur[DRIVE_HORN]) as f32;
-        let drum_drive = (self.cur[DRIVE] * self.cur[DRIVE_ROTOR]) as f32;
-        let drive_on = self.cur[DRIVE] > 0.0;
+        let mut horn_drive = (self.cur[DRIVE] * self.cur[DRIVE_HORN]) as f32;
+        let mut drum_drive = (self.cur[DRIVE] * self.cur[DRIVE_ROTOR]) as f32;
+        let mut drive_on = self.cur[DRIVE] > 0.0;
         // The amount is the gain into the curve, 1 + 4 x amount (+14 dB at Drive 1 with its trim at 1: a choice for
         // the ear, not a measured value), with the curve's gain at rest (DRIVE_SLOPE) divided back out so a quiet
         // signal keeps its level; up to amount 1 the curve fades in, so the drive starts from the input.
-        let (horn_gain, drum_gain) = (1.0 + 4.0 * horn_drive, 1.0 + 4.0 * drum_drive);
-        let (horn_norm, drum_norm) = (1.0 / (horn_gain * DRIVE_SLOPE), 1.0 / (drum_gain * DRIVE_SLOPE));
+        let (mut horn_gain, mut drum_gain) = (1.0 + 4.0 * horn_drive, 1.0 + 4.0 * drum_drive);
+        let (mut horn_norm, mut drum_norm) = (1.0 / (horn_gain * DRIVE_SLOPE), 1.0 / (drum_gain * DRIVE_SLOPE));
+        if let Some(c) = cabinet {
+            // The VCM drive law: the curve always in the path, Drive (times its trim) setting the gain into it and
+            // the gain out of it from the measured tables.
+            let law = |d: f32| {
+                let x = (d as f64).clamp(0.0, 1.0) * 10.0;
+                let i = (x as usize).min(9);
+                let f = x - i as f64;
+                let db = |t: &[f64; 11]| t[i] + f * (t[i + 1] - t[i]);
+                // A quiet signal comes out at the two gains' product; `drive_scale` sets where the curve bends.
+                let into = math::powf(10.0, db(&VCM_DRIVE_IN_DB) / 20.0) * c.drive_scale;
+                (into as f32, (math::powf(10.0, db(&VCM_DRIVE_OUT_DB) / 20.0) / (c.drive_scale * DRIVE_SLOPE as f64)) as f32)
+            };
+            (horn_gain, horn_norm) = law(horn_drive);
+            (drum_gain, drum_norm) = law(drum_drive);
+            (horn_drive, drum_drive, drive_on) = (1.0, 1.0, true);
+        }
         // Radians per sample for a speed in revolutions per second.
         let turn = 2.0 * math::PI / self.rate;
+        // Each band's fixed gain and AM scale: a measured cabinet's (with the VCM tone's drum boost below the middle
+        // of Tone), or none.
+        let gains = match cabinet {
+            Some(c) => {
+                let step = self.cur[TONE].clamp(0.0, 1.0) * 127.0;
+                let boost = if step < 64.0 { VCM_TONE_DRUM_DB * math::powf((64.0 - step) / 64.0, VCM_TONE_DRUM_POWER) } else { 0.0 };
+                Gains {
+                    horn: math::powf(10.0, c.horn_gain_db / 20.0),
+                    drum: math::powf(10.0, (c.drum_gain_db + boost) / 20.0),
+                    horn_am: c.horn_am,
+                    drum_am: c.drum_am,
+                    drum_mono: c.drum_mono,
+                    tone: true,
+                }
+            }
+            None => Gains { horn: 1.0, drum: 1.0, horn_am: 1.0, drum_am: 1.0, drum_mono: false, tone: false },
+        };
         // Once every control has reached its target the glide costs nothing.
         let mut gliding = GLIDING.iter().any(|&k| self.cur[k] != target[k]);
         for i in 0..n {
@@ -321,15 +477,27 @@ impl Rotary {
                     gliding |= self.cur[k] != target[k];
                 }
             }
-            self.horn.speed = approach(self.horn.speed, horn_target, horn_k);
-            self.drum.speed = approach(self.drum.speed, drum_target, drum_k);
+            self.horn.speed = approach(self.horn.speed, horn_target, horn_aim, horn_k);
+            self.drum.speed = approach(self.drum.speed, drum_target, drum_aim, drum_k);
             self.horn.turn(self.horn.speed * turn);
             self.drum.turn(self.drum.speed * turn);
             let l = left[i] as f64;
             let r = right[i] as f64;
             let mono = 0.5 * (l + r);
-            let low = self.lp.run(0, mono as f32) as f64;
-            let high = self.hp.run(0, mono as f32) as f64;
+            let (low, high) = match cabinet {
+                Some(_) => {
+                    let mut d = mono as f32;
+                    for b in self.drum_bq.iter_mut() {
+                        d = b.run(0, d);
+                    }
+                    let mut h = mono as f32;
+                    for b in self.horn_bq.iter_mut() {
+                        h = b.run(0, h);
+                    }
+                    (d as f64, h as f64)
+                }
+                None => (self.lp.run(0, mono as f32) as f64, self.hp.run(0, mono as f32) as f64),
+            };
             // The cabinet amplifier overdrives each rotor after the crossover.
             // The horn's 2x path and the drum's delay run on every sample, so their history is current when the
             // drive comes on; with Drive at 0 both rotors keep their input.
@@ -341,8 +509,8 @@ impl Rotary {
             drum_line[self.write] = low as f32;
             let dry_l = l;
             let dry_r = r;
-            let out_l = self.mic(0, dry_l, horn_line, drum_line, size, model);
-            let out_r = self.mic(1, dry_r, horn_line, drum_line, size, model);
+            let out_l = self.mic(0, dry_l, horn_line, drum_line, size, model, gains);
+            let out_r = self.mic(1, dry_r, horn_line, drum_line, size, model, gains);
             left[i] = out_l as f32;
             right[i] = out_r as f32;
             self.write = if self.write + 1 == size { 0 } else { self.write + 1 };
@@ -353,19 +521,31 @@ impl Rotary {
 
     /// One microphone's sample: the rotor's delay and pattern at this microphone, the cabinet, and the dry/wet mix.
     #[inline]
-    fn mic(&mut self, ch: usize, dry: f64, horn_line: &[f32], drum_line: &[f32], size: usize, model: &Model) -> f64 {
+    #[allow(clippy::too_many_arguments)]
+    fn mic(&mut self, ch: usize, dry: f64, horn_line: &[f32], drum_line: &[f32], size: usize, model: &Model, g: Gains) -> f64 {
         let (cc, ss) = if ch == 0 { (self.cos_mic, -self.sin_mic) } else { (self.cos_mic, self.sin_mic) };
         let cos_h = self.horn.c * cc + self.horn.s * ss;
-        let cos_d = self.drum.c * cc + self.drum.s * ss;
+        // The drum heard alike by both microphones takes the first's position.
+        let cos_d = if g.drum_mono { self.drum.c * self.cos_mic - self.drum.s * self.sin_mic } else { self.drum.c * cc + self.drum.s * ss };
         let dh = ((self.cur[MIC_DISTANCE] + self.r_h * cos_h) * self.per_metre).clamp(1.0, (size - 2) as f64);
         let dd = ((self.cur[MIC_DISTANCE] + self.r_d * cos_d) * self.per_metre).clamp(1.0, (size - 2) as f64);
         let h = read(horn_line, size, self.write, dh);
         let d = read(drum_line, size, self.write, dd);
         let am = self.cur[AM];
-        let gh = 1.0 - am * (1.0 - pattern(0.5 + 0.5 * cos_h, model.horn_squarings));
-        let gd = 1.0 - am * (1.0 - pattern(0.5 + 0.5 * cos_d, model.drum_squarings));
-        let wet = self.cur[HORN_LEVEL] * gh * h + self.cur[DRUM_LEVEL] * gd * d;
-        let cab = self.cab_lp.run(ch, self.cab_hp.run(ch, wet as f32)) as f64;
+        let gh = 1.0 - am * g.horn_am * (1.0 - pattern(0.5 + 0.5 * cos_h, model.horn_squarings));
+        let gd = 1.0 - am * g.drum_am * (1.0 - pattern(0.5 + 0.5 * cos_d, model.drum_squarings));
+        let wet = if g.tone {
+            g.horn * self.cur[HORN_LEVEL] * gh * h + g.drum * self.cur[DRUM_LEVEL] * gd * d
+        } else {
+            self.cur[HORN_LEVEL] * gh * h + self.cur[DRUM_LEVEL] * gd * d
+        };
+        let cab = if g.tone {
+            let x = self.cab_hp.run(ch, wet as f32);
+            let x = self.tone_bq[0].run(ch, x);
+            self.tone_bq[1].run(ch, x) as f64
+        } else {
+            self.cab_lp.run(ch, self.cab_hp.run(ch, wet as f32)) as f64
+        };
         dry * (1.0 - self.cur[MIX]) + cab * self.cur[MIX] * self.cur[OUTPUT]
     }
 
@@ -378,6 +558,28 @@ impl Rotary {
         let a2 = 1.0 - sw / (2.0 * CROSSOVER_Q);
         self.lp.set(0.5 * (1.0 - cw), 1.0 - cw, 0.5 * (1.0 - cw), a0, a1, a2);
         self.hp.set(0.5 * (1.0 + cw), -(1.0 + cw), 0.5 * (1.0 + cw), a0, a1, a2);
+    }
+
+    /// A measured cabinet's band filters, the drum's and the horn's corners at their ratios to `hz` (the Crossover).
+    fn set_bands(&mut self, c: &Cabinet, hz: f64) {
+        let top = 0.45 * self.rate;
+        let lp1 = (c.drum_lp1 * hz).min(top);
+        let k = math::tan(math::PI * lp1 / self.rate);
+        set_rbj(&mut self.drum_bq[0], Shape::LowPass, (c.drum_lp * hz).min(top), c.drum_lp_q, 0.0, self.rate);
+        self.drum_bq[1].set(k, k, 0.0, 1.0 + k, k - 1.0, 0.0);
+        set_rbj(&mut self.horn_bq[0], Shape::HighPass, (c.horn_hp * hz).min(top), c.horn_hp_q, 0.0, self.rate);
+        set_rbj(&mut self.horn_bq[1], Shape::HighPass, (c.horn_hp * hz).min(top), c.horn_hp_q, 0.0, self.rate);
+        set_rbj(&mut self.horn_bq[2], Shape::Peak, c.horn_peak_hz.min(top), c.horn_peak_q, c.horn_peak_db, self.rate);
+        set_rbj(&mut self.horn_bq[3], Shape::LowPass, c.horn_lp_hz.min(top), c.horn_lp_q, 0.0, self.rate);
+    }
+
+    /// The VCM tone's shelves (its drum boost below the middle is a gain, in `run`); the cabinet's fixed
+    /// high-pass as `set_cabinet` builds it.
+    fn set_vcm_tone(&mut self, tone: f64) {
+        let above = (tone.clamp(0.0, 1.0) * 127.0 - 64.0).max(0.0);
+        first_order_shelf_at(&mut self.tone_bq[0], VCM_TONE_HIGH_HZ, VCM_TONE_HIGH_DB * above, true, self.rate);
+        first_order_shelf_at(&mut self.tone_bq[1], VCM_TONE_LOW_HZ, -VCM_TONE_LOW_DB * above, false, self.rate);
+        self.set_cabinet(tone, 0.7);
     }
 
     /// The cabinet: a fixed high-pass and a low-pass from 1.5 kHz to 8 kHz with the model's Q.
@@ -394,15 +596,55 @@ impl Rotary {
     }
 }
 
-/// One sample of a rotor's speed moving `k` of the way to `target`. Within `AT_TARGET` of it the rotor is there,
-/// so a stopped rotor holds still instead of creeping forever.
+/// One sample of a rotor's speed moving `k` of the way to `aim`, never past `target`. Within `AT_TARGET` of the
+/// target the rotor is there, so a stopped rotor holds still instead of creeping forever. With the aim at the target
+/// this is a first-order lag to it.
 #[inline]
-fn approach(speed: f64, target: f64, k: f64) -> f64 {
+fn approach(speed: f64, target: f64, aim: f64, k: f64) -> f64 {
     let d = target - speed;
     if d.abs() < AT_TARGET {
         target
     } else {
-        speed + k * d
+        let v = speed + k * (aim - speed);
+        if (d > 0.0 && v > target) || (d < 0.0 && v < target) {
+            target
+        } else {
+            v
+        }
+    }
+}
+
+/// A measured cabinet's per-block values for the microphones.
+#[derive(Clone, Copy)]
+struct Gains {
+    horn: f64,
+    drum: f64,
+    horn_am: f64,
+    drum_am: f64,
+    drum_mono: bool,
+    /// The measured cabinet's path: its gains and its tone shelves in place of the cabinet low-pass.
+    tone: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Shape {
+    LowPass,
+    HighPass,
+    Peak,
+}
+
+/// A second-order low-pass, high-pass or peak (the RBJ cookbook's) at `rate`.
+fn set_rbj(b: &mut Biquad, shape: Shape, hz: f64, q: f64, db: f64, rate: f64) {
+    let w0 = 2.0 * math::PI * hz / rate;
+    let (cw, sw) = (math::cos(w0), math::sin(w0));
+    let al = sw / (2.0 * q);
+    match shape {
+        Shape::LowPass => b.set(0.5 * (1.0 - cw), 1.0 - cw, 0.5 * (1.0 - cw), 1.0 + al, -2.0 * cw, 1.0 - al),
+        Shape::HighPass => b.set(0.5 * (1.0 + cw), -(1.0 + cw), 0.5 * (1.0 + cw), 1.0 + al, -2.0 * cw, 1.0 - al),
+        Shape::Peak => {
+            let a = math::powf(10.0, db / 40.0);
+            b.set(1.0 + al * a, -2.0 * cw, 1.0 - al * a, 1.0 + al / a, -2.0 * cw, 1.0 - al / a)
+        }
     }
 }
 
