@@ -29,6 +29,8 @@ Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and
 Every plugin lists all of its C++ counterpart's parameters, with the same ids, names, modules, ranges, defaults,
 flags and value texts (`plugin/src/tables.rs`, written by `compare/tables/gen.py` from the C++ build's own
 parameter list). A mode not ported yet passes its input through.
+Every parameter of every plugin is documented in [docs/parameters.md](docs/parameters.md), and the rotary's
+models in [docs/models.md](docs/models.md); `plugin/tests/docs.rs` fails when the docs and the code disagree.
 
 ## Design
 
