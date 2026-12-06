@@ -49,7 +49,12 @@ impl Biquad {
 /// A first-order shelf, bilinear at 44.1 kHz with K = tan(pi f / 44100) at the set frequency: low (gain at DC) or
 /// high (gain at Nyquist).
 pub fn first_order_shelf(b: &mut Biquad, hz: f64, db: f64, high: bool) {
-    let k = math::tan(math::PI * hz.min(0.49 * DESIGN_RATE) / DESIGN_RATE);
+    first_order_shelf_at(b, hz, db, high, DESIGN_RATE);
+}
+
+/// [`first_order_shelf`] bilinear at `rate` instead of 44.1 kHz.
+pub fn first_order_shelf_at(b: &mut Biquad, hz: f64, db: f64, high: bool, rate: f64) {
+    let k = math::tan(math::PI * hz.min(0.49 * rate) / rate);
     let a = math::powf(10.0, db.abs() / 20.0);
     // As (c1 s + c0) / (d1 s + d0), s = (1 - 1/z) / (1 + 1/z).
     let (mut c1, mut c0, mut d1, mut d0) = (1.0, k, 1.0, k);

@@ -4,10 +4,11 @@
 //! kernel's table, and the memory declaration.
 //!
 //! The model parameter is the stock preset: model 0 is setBfree's voicing (the rotor radii, the shape of each
-//! rotor's pattern and the cabinet's resonance), model 1 Custom the neutral one. The panel controls are live in
-//! every model. A model also sets the rotor speeds' and times' defaults (`MODEL_SPEEDS`): loading one sets those
-//! eight parameters to its values, reports them as their defaults (`param_default`) and asks the host to read the
-//! parameters again; a saved state keeps its edited values.
+//! rotor's pattern and the cabinet's resonance), model 1 Custom the neutral one, model 2 Yamaha VCM the measured
+//! Yamaha VCM Rotary Speaker. The panel controls are live in every model. A model also sets the defaults of the
+//! rotor speeds and times and the Crossover (`MODEL_DEFAULTS`): loading one sets those nine parameters to its
+//! values, reports them as their defaults (`param_default`) and asks the host to read the parameters again; a saved
+//! state keeps its edited values.
 //!
 //! Speed is two states, Slow and Fast, as the organ's half-moon switch has it, so a pedal or the mod wheel can
 //! drive it; Stop is its own switch. Before version 3 one stepped control held all three (0 Stop, 1 Slow, 2 Fast):
@@ -22,18 +23,25 @@ use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, P
 const MODEL: u32 = 1;
 /// The old three-state speed control (0 Stop, 1 Slow, 2 Fast), hidden since version 3.
 const OLD_SPEED: u32 = 2;
-/// The first of the eight rotor parameters a model sets: Horn Slow, Horn Fast, Horn Accel, Horn Brake, Drum Slow,
-/// Drum Fast, Drum Accel, Drum Brake (ids 5-12).
+/// The first of the nine parameters a model sets: Horn Slow, Horn Fast, Horn Accel, Horn Brake, Drum Slow, Drum
+/// Fast, Drum Accel, Drum Brake, Crossover (ids 5-13).
 const ROTOR_FIRST: u32 = 5;
 const SPEED: u32 = 24;
 const STOP: u32 = 25;
 
-/// Each model's rotor speeds (Hz) and time constants (s), in the order of ids 5-12. Every model has setBfree's
-/// (b_whirl/whirl.c, initValues), taken from Herrera, Hanson and Abel, "Discrete Time Emulation of the Leslie
-/// Speaker" (AES 127th Convention, 2009); its drum slow 0.6 Hz replaces the paper's doubtful 0.101 Hz.
-/// HammondWiki's LeslieRotationSpeed gives 400/48 RPM (horn) and 342/40 RPM (drum), near them.
-const SETBFREE: [f64; 8] = [0.672, 7.056, 0.161, 0.321, 0.6, 5.955, 4.127, 1.371];
-const MODEL_SPEEDS: [[f64; 8]; 2] = [SETBFREE; 2];
+/// Each model's rotor speeds (Hz), time constants (s) and Crossover (Hz), in the order of ids 5-13. setBfree and
+/// Custom have setBfree's speeds and times (b_whirl/whirl.c, initValues), taken from Herrera, Hanson and Abel,
+/// "Discrete Time Emulation of the Leslie Speaker" (AES 127th Convention, 2009); its drum slow 0.6 Hz replaces the
+/// paper's doubtful 0.101 Hz. HammondWiki's LeslieRotationSpeed gives 400/48 RPM (horn) and 342/40 RPM (drum), near
+/// them. Their Crossover is the panel's 800 Hz.
+const SETBFREE: [f64; 9] = [0.672, 7.056, 0.161, 0.321, 0.6, 5.955, 4.127, 1.371, 800.0];
+/// Yamaha VCM: the reference's type Studio defaults (Rotor and Horn Speed Slow and Fast 64: 44.8, 45.4, 373.5 and
+/// 413.8 rpm, measured within 0.2% in its renders), the time constants measured at its acceleration and
+/// deceleration multipliers (horn x1.30 at its default 83, drum x1.00 at 64): horn 1 / (0.56 x 1.30) and
+/// 1 / (0.919 x 1.30) s, drum 1 / 0.12 and 1 / 0.228 s; Crossover 400 Hz, the corner its band filters are scaled
+/// from (data/measurements/vcm-rotary/README.md).
+const VCM: [f64; 9] = [45.4 / 60.0, 413.8 / 60.0, 1.0 / (0.56 * 1.3), 1.0 / (0.919 * 1.3), 44.8 / 60.0, 373.5 / 60.0, 1.0 / 0.12, 1.0 / 0.228, 400.0];
+const MODEL_DEFAULTS: [[f64; 9]; 3] = [SETBFREE, SETBFREE, VCM];
 
 pub struct OscairnRotary {
     rotary: Option<Rotary>,
@@ -46,7 +54,7 @@ pub struct OscairnRotary {
 }
 
 fn model_index(value: f64) -> usize {
-    (value.round().max(0.0) as usize).min(MODEL_SPEEDS.len() - 1)
+    (value.round().max(0.0) as usize).min(MODEL_DEFAULTS.len() - 1)
 }
 
 /// The old three-state speed into Speed and Stop.
@@ -66,20 +74,20 @@ impl Plugin for OscairnRotary {
         features: &[c"audio-effect", c"rotary", c"stereo"],
     };
     const PARAMS: &'static [Param] = &[
-        Param::new(1, "Model", 0.0, 1.0, 0.0).labels(&["setBfree", "Custom"]).module("Model").priority(1),
+        Param::new(1, "Model", 0.0, 2.0, 0.0).labels(&["setBfree", "Custom", "Yamaha VCM"]).module("Model").priority(1),
         Param::new(OLD_SPEED, "Speed (Stop/Slow/Fast)", 0.0, 2.0, 1.0).labels(&["Stop", "Slow", "Fast"]).module("Speed").hidden(),
         Param::new(3, "Horn Level", 0.0, 1.0, 0.8).module("Horn").priority(3),
         Param::new(4, "Drum Level", 0.0, 1.0, 0.8).module("Drum").priority(4),
-        // The rotor speeds (Hz) and time constants (s): these defaults are model 0's (`MODEL_SPEEDS`); the loaded
-        // model's are reported through `param_default`.
+        // The rotor speeds (Hz), time constants (s) and Crossover: these defaults are model 0's (`MODEL_DEFAULTS`);
+        // the loaded model's are reported through `param_default`.
         Param::new(5, "Horn Slow", 0.2, 4.0, 0.672).unit("Hz").module("Horn").priority(5),
-        Param::new(6, "Horn Fast", 2.0, 12.0, 7.056).unit("Hz").module("Horn").priority(6),
-        Param::new(7, "Horn Accel", 0.05, 10.0, 0.161).unit("s").module("Horn").priority(7),
-        Param::new(8, "Horn Brake", 0.05, 10.0, 0.321).unit("s").module("Horn").priority(8),
+        Param::new(6, "Horn Fast", 2.0, 14.0, 7.056).unit("Hz").module("Horn").priority(6),
+        Param::new(7, "Horn Accel", 0.05, 40.0, 0.161).unit("s").module("Horn").priority(7),
+        Param::new(8, "Horn Brake", 0.05, 40.0, 0.321).unit("s").module("Horn").priority(8),
         Param::new(9, "Drum Slow", 0.1, 2.0, 0.6).unit("Hz").module("Drum").priority(9),
-        Param::new(10, "Drum Fast", 0.5, 8.0, 5.955).unit("Hz").module("Drum").priority(10),
-        Param::new(11, "Drum Accel", 0.05, 10.0, 4.127).unit("s").module("Drum").priority(11),
-        Param::new(12, "Drum Brake", 0.05, 10.0, 1.371).unit("s").module("Drum").priority(12),
+        Param::new(10, "Drum Fast", 0.5, 13.0, 5.955).unit("Hz").module("Drum").priority(10),
+        Param::new(11, "Drum Accel", 0.05, 40.0, 4.127).unit("s").module("Drum").priority(11),
+        Param::new(12, "Drum Brake", 0.05, 40.0, 1.371).unit("s").module("Drum").priority(12),
         Param::new(13, "Crossover", 200.0, 2000.0, 800.0).unit("Hz").module("Crossover").priority(13),
         Param::new(14, "Doppler", 0.0, 1.0, 0.7).module("Modulation").priority(14),
         Param::new(15, "AM", 0.0, 1.0, 0.7).module("Modulation").priority(15),
@@ -112,7 +120,7 @@ impl Plugin for OscairnRotary {
             // A model load: its rotor values, as values and as defaults.
             MODEL if model_index(value) != self.model => {
                 self.model = model_index(value);
-                for (i, &v) in MODEL_SPEEDS[self.model].iter().enumerate() {
+                for (i, &v) in MODEL_DEFAULTS[self.model].iter().enumerate() {
                     block.params().set(ROTOR_FIRST + i as u32, v);
                 }
                 self.rescan |= CLAP_PARAM_RESCAN_INFO | CLAP_PARAM_RESCAN_VALUES;
@@ -138,7 +146,7 @@ impl Plugin for OscairnRotary {
     }
     fn param_default(&self, id: u32) -> Option<f64> {
         let i = id.checked_sub(ROTOR_FIRST)? as usize;
-        MODEL_SPEEDS[self.model].get(i).copied()
+        MODEL_DEFAULTS[self.model].get(i).copied()
     }
     fn load(&mut self, version: u32, _body: &[u8], params: &Params) -> Result<(), String> {
         if version < 3 {
