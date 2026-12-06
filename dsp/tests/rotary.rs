@@ -468,11 +468,11 @@ fn the_drive_delays_both_rotors_alike() {
 #[test]
 fn the_models_are_the_cited_numbers() {
     // Model 0 is setBfree's default geometry (b_whirl/whirl.c, initValues: hornRadiusCm 19.2 and drumRadiusCm 22.0,
-    // lines 94-95). Model 1, Custom, is the neutral voicing the panel starts from, not a sourced one. Model 2, Yamaha
-    // VCM, is measured (tests/rotary_vcm.rs compares it with the reference); setBfree and Custom have no measured
-    // cabinet.
-    assert_eq!(MODELS.len(), 3, "the model list is setBfree, Custom and Yamaha VCM");
-    assert!(MODELS[0].cabinet.is_none() && MODELS[1].cabinet.is_none() && MODELS[2].cabinet.is_some());
+    // lines 94-95). Model 1, Custom, is the neutral voicing the panel starts from, not a sourced one. Models 2-4,
+    // Yamaha VCM Studio, Classic and Overdrive, are measured (tests/rotary_vcm.rs compares them with the reference);
+    // setBfree and Custom have no measured cabinet.
+    assert_eq!(MODELS.len(), 5, "the model list is setBfree, Custom and the three Yamaha VCM types");
+    assert!(MODELS[0].cabinet.is_none() && MODELS[1].cabinet.is_none() && MODELS[2..].iter().all(|m| m.cabinet.is_some()));
     assert_eq!(MODELS[0].horn_radius, 0.192, "model 0 horn radius is setBfree's 19.2 cm");
     assert_eq!(MODELS[0].drum_radius, 0.22, "model 0 drum radius is setBfree's 22 cm");
     assert_eq!(MODELS[1].horn_radius, 0.20, "Custom's horn radius is unchanged");
@@ -481,8 +481,8 @@ fn the_models_are_the_cited_numbers() {
 
 #[test]
 fn a_model_index_past_the_end_takes_the_last_model() {
-    // The plugin clamps a stored Model to its range (0..2), so a stored 3 arrives as 2, Yamaha VCM; the kernel
-    // clamps the same way. The radii differ between the two models, so with Doppler and AM up the renders differ.
+    // The plugin clamps a stored Model to its range (0..4), so a stored 5 arrives as 4, Yamaha VCM Overdrive; the
+    // kernel clamps the same way. The radii differ between the two models, so with Doppler and AM up the renders differ.
     let mut p = horn_only();
     p[DOPPLER] = 1.0;
     p[AM] = 1.0;
@@ -492,7 +492,7 @@ fn a_model_index_past_the_end_takes_the_last_model() {
     p[MODEL] = 0.0;
     let (mut rotary, mut memory) = setup();
     assert_ne!(render(&mut rotary, &mut memory, &p, 700.0, 0.5), last, "the two models render alike");
-    for past in [3.0, 4.0, 5.0] {
+    for past in [5.0, 6.0, 7.0] {
         p[MODEL] = past;
         let (mut rotary, mut memory) = setup();
         let out = render(&mut rotary, &mut memory, &p, 700.0, 0.5);

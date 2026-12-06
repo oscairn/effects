@@ -9,8 +9,8 @@ use std::f64::consts::PI;
 
 /// The reference renders at 44.1 kHz.
 const RATE: f64 = 44100.0;
-/// The reference's tone: an AN-X sine at velocity 60, -19.3 dBFS RMS per channel.
-const AMP: f64 = 0.153;
+/// The reference's tone: an AN-X sine at velocity 60, 0.109 peak (-22.2 dBFS RMS) per channel.
+const AMP: f64 = 0.109;
 
 /// The reference's Studio defaults as the plugin's Yamaha VCM model sets them, and the converter's levels for its
 /// Rotor Level 79 and Horn Level 78 ((v / 127)^2 / sqrt 2 and (v / 127)^2).
@@ -39,6 +39,7 @@ fn vcm() -> [f32; MAX_PARAMS] {
     p[DRIVE] = 0.0;
     p[DRIVE_HORN] = 1.0;
     p[DRIVE_ROTOR] = 1.0;
+    p[NOISE] = NOISE_OFF_DB;
     p
 }
 
@@ -157,8 +158,8 @@ fn fast(band: &str) -> [f32; MAX_PARAMS] {
 #[test]
 fn each_band_s_response_is_the_reference_s() {
     // The takes band_drum_fast and band_horn_fast (the other rotor's level 0, a 55 Hz saw, fast): each band's
-    // time-averaged level against the dry take in 1/3-octave bands. Within 3.5 dB (the horn's at 630 Hz is 3.3 dB
-    // under; the reference's bands hold one or two of the saw's harmonics).
+    // time-averaged level against the dry take in 1/3-octave bands. Within 2.5 dB, the horn at 630 Hz within 2 dB
+    // (the reference's bands hold one or two of the saw's harmonics).
     for (band, hz, want) in [
         ("drum", 125.0, 4.4),
         ("drum", 250.0, -0.8),
@@ -172,7 +173,8 @@ fn each_band_s_response_is_the_reference_s() {
         ("horn", 6300.0, -11.1),
     ] {
         let got = level(&fast(band), hz, 4.0, 1.0);
-        assert!((got - want).abs() <= 3.5, "{band} at {hz} Hz: {got:.2} dB, the reference {want} dB");
+        let tolerance = if band == "horn" && hz == 630.0 { 2.0 } else { 2.5 };
+        assert!((got - want).abs() <= tolerance, "{band} at {hz} Hz: {got:.2} dB, the reference {want} dB");
     }
 }
 
@@ -196,9 +198,9 @@ fn the_crossover_is_the_reference_s() {
 
 #[test]
 fn the_am_and_doppler_depths_are_the_reference_s() {
-    // def_slow and def_fast: the AM fundamental's depth (% of the mean, L and R averaged) and the Doppler's peak
-    // deviation at the rotation rate. Horn at 3520 Hz: AM 46.5%, slow deviation 4.08 Hz (0.7567 Hz); drum at 110 Hz:
-    // AM 14.7%, fast deviation 1.62 Hz (6.225 Hz). AM within 15%, Doppler within 10% (relative).
+    // def_fast: the drum at 110 Hz, its Doppler's peak deviation at the rotation rate 1.62 Hz (6.225 Hz) within 10%
+    // (relative), its AM fundamental 14.7% within 15% (L and R averaged). The horn's AM and Doppler are
+    // `the_horn_s_modulation_is_as_rich_as_the_reference_s`.
     let depth = |speed: f32, hz: f64, rate: f64| {
         let mut p = fast("both");
         p[SPEED] = speed;
@@ -206,12 +208,171 @@ fn the_am_and_doppler_depths_are_the_reference_s() {
         let (a, b) = (modulation(&out[0], hz, rate, 2.0), modulation(&out[1], hz, rate, 2.0));
         ((a.1 + b.1) / 2.0, (a.2 + b.2) / 2.0)
     };
-    let (am, dev) = depth(1.0, 3520.0, 45.4 / 60.0);
-    assert!((am / 46.5 - 1.0).abs() <= 0.15, "horn AM {am:.1}%, the reference 46.5%");
-    assert!((dev / 4.08 - 1.0).abs() <= 0.10, "horn Doppler {dev:.2} Hz, the reference 4.08 Hz");
     let (am, dev) = depth(2.0, 110.0, 373.5 / 60.0);
     assert!((am / 14.7 - 1.0).abs() <= 0.15, "drum AM {am:.1}%, the reference 14.7%");
     assert!((dev / 1.62 - 1.0).abs() <= 0.10, "drum Doppler {dev:.2} Hz, the reference 1.62 Hz");
+}
+
+/// The horn alone at slow (Mic Angle 90 degrees, a 55 Hz saw), model `model`: over twelve of the saw's harmonics from
+/// 1.1 to 6.9 kHz, the envelope's AM fundamental and its 2nd-5th harmonics (% of the mean) and the Doppler's
+/// deviation at the rotation rate as an effective radius (cm), averaged over the harmonics and L and R.
+fn horn_figures(model: f32) -> (f64, f64, f64) {
+    const HS: [usize; 12] = [20, 25, 30, 36, 44, 52, 60, 70, 80, 95, 110, 125];
+    let saw = |t: f64| (1..182).map(|h| 0.05 / h as f64 * (2.0 * PI * 55.0 * h as f64 * t).sin()).sum::<f64>();
+    let mut p = vcm();
+    p[MODEL] = model;
+    p[DRUM_LEVEL] = 0.0;
+    p[HORN_ACCEL] = 0.05;
+    let out = Run::new().render(&p, 18.0, 0.0, saw, |_, _| {});
+    let rate = 45.4 / 60.0;
+    let (mut fund, mut rich, mut radius) = (0.0, 0.0, 0.0);
+    for ch in &out {
+        for &h in HS.iter() {
+            let f = 55.0 * h as f64;
+            // The harmonic's baseband: four one-poles at 20 Hz, the saw's other harmonics 55 Hz away.
+            let a = 1.0 - (-2.0 * PI * 20.0 / RATE).exp();
+            let mut st = [(0.0f64, 0.0f64); 4];
+            let z: Vec<(f64, f64)> = ch
+                .iter()
+                .enumerate()
+                .map(|(n, &v)| {
+                    let w = 2.0 * PI * f * n as f64 / RATE;
+                    let mut z = (2.0 * v as f64 * w.cos(), -2.0 * v as f64 * w.sin());
+                    for s in st.iter_mut() {
+                        s.0 += a * (z.0 - s.0);
+                        s.1 += a * (z.1 - s.1);
+                        z = *s;
+                    }
+                    z
+                })
+                .skip((3.0 * RATE) as usize)
+                .collect();
+            let env: Vec<f64> = z.iter().map(|(a, b)| (a * a + b * b).sqrt()).collect();
+            let inst: Vec<f64> =
+                z.windows(2).map(|w| (w[1].1 * w[0].0 - w[1].0 * w[0].1).atan2(w[1].0 * w[0].0 + w[1].1 * w[0].1) * RATE / (2.0 * PI)).collect();
+            let mean = env.iter().sum::<f64>() / env.len() as f64;
+            fund += 100.0 * line(&env, rate) / mean;
+            rich += (2..6).map(|k| 100.0 * line(&env, k as f64 * rate) / mean).sum::<f64>() / 4.0;
+            radius += 100.0 * 343.0 * line(&inst, rate) / (2.0 * PI * f * rate);
+        }
+    }
+    let n = 2.0 * HS.len() as f64;
+    (fund / n, rich / n, radius / n)
+}
+
+#[test]
+fn the_horn_s_modulation_is_as_rich_as_the_reference_s() {
+    // hpat_saw_m30 in data/measurements/vcm-rotary-gaps (the same figures from the take): the horn's AM fundamental
+    // 31.1% and 2nd-5th harmonics 22.9% (each within 25%), its Doppler radius 3.74 cm (within 15%). A horn heard from
+    // one mouth with a cardioid pattern has a sinusoidal envelope (2nd to 5th under 1%).
+    let (fund, rich, radius) = horn_figures(2.0);
+    assert!((fund / 31.1 - 1.0).abs() <= 0.25, "the horn's AM fundamental {fund:.1}%, the reference 31.1%");
+    assert!((rich / 22.9 - 1.0).abs() <= 0.25, "the horn's AM 2nd-5th harmonics {rich:.1}%, the reference 22.9%");
+    assert!((radius / 3.74 - 1.0).abs() <= 0.15, "the horn's Doppler radius {radius:.2} cm, the reference 3.74 cm");
+}
+
+#[test]
+fn the_classic_and_overdrive_types_are_the_reference_s() {
+    // classic_* and overdrive_* in data/measurements/vcm-rotary-gaps. (model, name, horn bands [(Hz, dB)], drum bands,
+    // horn AM fundamental %, its 2nd-5th %, Doppler radius cm, drum AM % and FM Hz at 110 Hz fast, noise at level 127
+    // at slow dBFS (L)). Bands within 4 dB (the reference's have comb dips the model does not have, left out: both
+    // horns at 1 kHz, both drums at 160 and 630 Hz); the horn's AM fundamental within 30%, its 2nd-5th within 40% (the
+    // model's are a third under: the two mouths' sum does not reach the reference's), its Doppler radius within 15%;
+    // the drum's AM within 0.5 points, its FM within 15%; the noise within 1.5 dB.
+    type Bands = &'static [(f64, f64)];
+    #[allow(clippy::type_complexity)] // one row per type, as the comment above reads them
+    let types: [(f32, &str, Bands, Bands, f64, f64, f64, f64, f64, f64); 2] = [
+        (
+            3.0,
+            "Classic",
+            &[(500.0, -6.8), (630.0, 4.2), (800.0, 5.6), (1600.0, 11.8), (2000.0, 4.3), (2500.0, 5.1), (4000.0, 0.3), (6300.0, -11.7)],
+            &[(125.0, 3.2), (250.0, -2.4), (400.0, -12.3), (500.0, -15.9), (800.0, -24.6), (1000.0, -29.0)],
+            24.7,
+            23.0,
+            1.18,
+            1.7,
+            0.50,
+            -37.7,
+        ),
+        (
+            4.0,
+            "Overdrive",
+            &[(630.0, 6.6), (800.0, 6.8), (2500.0, 10.6), (4000.0, 4.7), (6300.0, -3.4)],
+            &[(125.0, 2.3), (250.0, -2.7), (400.0, -12.2), (500.0, -17.4), (800.0, -26.2), (1000.0, -31.2)],
+            23.0,
+            23.4,
+            1.11,
+            7.5,
+            0.17,
+            -34.0,
+        ),
+    ];
+    for (model, name, horn, drum, want_fund, want_rich, want_radius, want_am, want_fm, want_noise) in types {
+        for (band, points) in [("horn", horn), ("drum", drum)] {
+            for &(hz, want) in points.iter() {
+                let mut p = fast(band);
+                p[MODEL] = model;
+                let got = level(&p, hz, 4.0, 1.0);
+                assert!((got - want).abs() <= 4.0, "{name}: {band} at {hz} Hz {got:.2} dB, the reference {want} dB");
+            }
+        }
+        let (fund, rich, radius) = horn_figures(model);
+        assert!((fund / want_fund - 1.0).abs() <= 0.30, "{name}: the horn's AM fundamental {fund:.1}%, the reference {want_fund}%");
+        assert!((rich / want_rich - 1.0).abs() <= 0.40, "{name}: the horn's AM 2nd-5th {rich:.1}%, the reference {want_rich}%");
+        assert!((radius / want_radius - 1.0).abs() <= 0.15, "{name}: the horn's Doppler radius {radius:.2} cm, the reference {want_radius}");
+        let mut p = fast("both");
+        p[MODEL] = model;
+        let out = Run::new().render(&p, 8.0, 0.0, sine(110.0), |_, _| {});
+        let (a, b) = (modulation(&out[0], 110.0, 373.5 / 60.0, 2.0), modulation(&out[1], 110.0, 373.5 / 60.0, 2.0));
+        let (am, fm) = ((a.1 + b.1) / 2.0, (a.2 + b.2) / 2.0);
+        assert!((am - want_am).abs() <= 0.5, "{name}: the drum's AM {am:.2}%, the reference {want_am}%");
+        assert!((fm / want_fm - 1.0).abs() <= 0.15, "{name}: the drum's FM {fm:.2} Hz, the reference {want_fm} Hz");
+        let mut p = vcm();
+        p[MODEL] = model;
+        p[NOISE] = 0.0;
+        let out = Run::new().render(&p, 6.0, 0.0, |_| 0.0, |_, _| {});
+        let k = RATE as usize;
+        let l = db((out[0][k..].iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / (out[0].len() - k) as f64).sqrt());
+        assert!((l - want_noise).abs() <= 1.5, "{name}: the noise at level 127 {l:.1} dBFS, the reference {want_noise}");
+    }
+}
+
+#[test]
+fn the_classic_and_overdrive_tone_and_drive_are_the_reference_s() {
+    // classic_tone_* and overdrive_tone_* (the saw at Stop) against the type at Tone 64: shelves across the whole
+    // range, at 63 Hz +6.2 / -6.0 dB and at 8 kHz -10.0 / +9.9 at Tone 0 / 127, within 1 dB. classic_drv_*: the drive
+    // law is Studio's (Drive 64, 96 and 127 over Drive 0 at velocity 60: +3.39, +5.21, +3.28 dB), within 0.75 dB.
+    // Overdrive's fixed preamp: the THD at Drive 0, velocity 60, 21.8% within a factor of 2.1.
+    for model in [3.0f32, 4.0] {
+        for (step, hz, want) in [(0.0f32, 63.0, 6.2), (0.0, 8000.0, -10.0), (127.0, 63.0, -6.0), (127.0, 8000.0, 9.9)] {
+            let at = |s: f32| {
+                let mut p = vcm();
+                p[MODEL] = model;
+                p[SPEED] = 0.0;
+                p[TONE] = s / 127.0;
+                level(&p, hz, 3.0, 1.0)
+            };
+            let got = at(step) - at(64.0);
+            assert!((got - want).abs() <= 1.0, "model {model}: tone {step} at {hz} Hz {got:.2} dB over 64, the reference {want}");
+        }
+    }
+    let at = |model: f32, drive: f32| {
+        let mut p = vcm();
+        p[MODEL] = model;
+        p[SPEED] = 0.0;
+        p[DRIVE] = drive / 127.0;
+        let out = Run::new().render(&p, 2.0, 0.0, |t| 0.1091 * (2.0 * PI * 220.0 * t).sin(), |_, _| {});
+        let x: Vec<f64> = out[0][(RATE as usize)..].iter().map(|v| *v as f64).collect();
+        let h: Vec<f64> = (1..10).map(|k| line(&x, 220.0 * k as f64)).collect();
+        (h[0], 100.0 * h[1..].iter().map(|v| v * v).sum::<f64>().sqrt() / h[0])
+    };
+    let g0 = at(3.0, 0.0).0;
+    for (drive, want) in [(64.0, 3.39), (96.0, 5.21), (127.0, 3.28)] {
+        let got = db(at(3.0, drive).0 / g0);
+        assert!((got - want).abs() <= 0.75, "Classic: Drive {drive} {got:.2} dB over Drive 0, the reference {want}");
+    }
+    let thd = at(4.0, 0.0).1;
+    assert!((thd / 21.8).ln().abs() <= 2.1f64.ln(), "Overdrive: THD at Drive 0 {thd:.1}%, the reference 21.8%");
 }
 
 /// The rotors' speeds against time: slow until 5 s, fast until 17 s, slow after, every time constant at `times`.
@@ -243,15 +404,13 @@ fn at(track: &[(f64, f64, f64)], t: f64) -> (f64, f64) {
 #[test]
 fn the_rotors_speed_up_and_slow_down_as_the_reference_s() {
     // acc_64 (every time x1.00; the wheel to fast at 5 s, back at 17 s): the drum's rate read revolution by
-    // revolution, within 5%; the horn reaches fast about 3.0 s after the switch (within 0.4 s) and slows with a
-    // 1.088 s time constant (within 5%).
+    // revolution, within 5%; the horn slows with a 1.088 s time constant (within 5%). The horn's speed-up is
+    // `the_horn_speeds_up_as_the_reference_s`.
     let track = speeds(1.0);
     for (t, want) in [(9.0, 3.115), (12.0, 4.336), (15.0, 5.147), (21.0, 2.501), (24.0, 1.350), (28.0, 0.756)] {
         let got = at(&track, t).1;
         assert!((got / want - 1.0).abs() <= 0.05, "drum at {t} s: {got:.3} Hz, the reference {want} Hz");
     }
-    let arrive = track.iter().find(|s| s.1 >= (413.8f32 / 60.0) as f64).unwrap().0 - 5.0;
-    assert!((arrive - 3.0).abs() <= 0.4, "the horn reaches fast {arrive:.2} s after the switch, the reference about 3.0 s");
     let (fast, slow) = (413.8 / 60.0, 45.4 / 60.0);
     let got = at(&track, 17.0 + 1.088).0;
     let want = slow + (fast - slow) / std::f64::consts::E;
@@ -260,6 +419,53 @@ fn the_rotors_speed_up_and_slow_down_as_the_reference_s() {
     let track = speeds(2.0);
     let arrive = track.iter().find(|s| s.2 >= (373.5f32 / 60.0) as f64).unwrap().0 - 5.0;
     assert!((arrive - 8.5).abs() <= 0.5, "the drum reaches fast {arrive:.2} s after the switch at x2, the reference 8.5 s");
+}
+
+/// The horn's speed against time after a switch to `target` from `start` (0: from Stop), its Horn Acceleration
+/// multiplier `m`: (seconds after the switch, Hz) every 64 frames for 20 s.
+fn horn_rise(start: f64, target: f64, m: f64) -> Vec<(f64, f64)> {
+    let mut p = vcm();
+    p[HORN_LEVEL] = 0.0;
+    p[DRUM_LEVEL] = 0.0;
+    p[HORN_SLOW] = start.max(0.2) as f32;
+    p[HORN_FAST] = target as f32;
+    p[SPEED] = if start == 0.0 { 0.0 } else { 1.0 };
+    p[HORN_ACCEL] = 0.05;
+    let mut run = Run::new();
+    run.render(&p, 3.0, 0.0, |_| 0.0, |_, _| {});
+    p[HORN_ACCEL] = (1.0 / (0.56 * m)) as f32;
+    p[SPEED] = 2.0;
+    let mut track = Vec::new();
+    run.render(&p, 20.0, 0.0, |_| 0.0, |t, r| track.push((t, r.horn_speed())));
+    track
+}
+
+#[test]
+fn the_horn_speeds_up_as_the_reference_s() {
+    // hacc_*, hstop_*, hfast_*, hslow_127 in data/measurements/vcm-rotary-gaps: the horn alone at 3520 Hz, the wheel
+    // switching to fast through the stored box; its rate read window by window (0.4 s) against its pattern over one
+    // revolution. The rise is convex up to the target and stops there: the time it gets there within 10%, and its
+    // rate a third and two thirds of the way there within 0.9 Hz. (start Hz, target Hz, multiplier, arrival s,
+    // [(s after the switch, Hz)]); start 0 is Stop.
+    for (take, start, target, m, arrive, points) in [
+        ("hacc_14", 0.7563, 6.8967, 0.21, 12.56, [(4.19, 1.82), (8.37, 4.04)]),
+        ("hacc_40", 0.7563, 6.8967, 0.62, 4.37, [(1.46, 1.83), (2.91, 4.06)]),
+        ("hacc_64", 0.7563, 6.8967, 1.0, 2.74, [(0.91, 1.79), (1.83, 4.02)]),
+        ("hacc_83", 0.7563, 6.8967, 1.3, 2.30, [(0.77, 1.83), (1.53, 4.28)]),
+        ("hacc_127", 0.7563, 6.8967, 2.0, 1.51, [(0.5, 2.31), (1.0, 4.25)]),
+        ("hstop_83", 0.0, 6.8967, 1.3, 2.34, [(0.78, 1.41), (1.56, 3.85)]),
+        ("hfast_1", 0.7563, 3.49, 1.3, 2.00, [(0.67, 1.44), (1.33, 2.44)]),
+        ("hfast_127", 0.7563, 13.627, 1.3, 2.34, [(0.78, 2.87), (1.56, 8.61)]),
+        ("hslow_127", 1.4933, 6.8967, 1.3, 2.00, [(0.67, 2.68), (1.33, 4.75)]),
+    ] {
+        let track = horn_rise(start, target, m);
+        let got = track.iter().find(|s| s.1 >= target - 0.03).unwrap().0;
+        assert!((got / arrive - 1.0).abs() <= 0.10, "{take}: the horn reaches {target} Hz {got:.2} s after the switch, the reference {arrive} s");
+        for (u, want) in points {
+            let got = at(&track.iter().map(|&(t, v)| (t, v, 0.0)).collect::<Vec<_>>(), u).0;
+            assert!((got - want).abs() <= 0.9, "{take}: {got:.2} Hz {u} s after the switch, the reference {want} Hz");
+        }
+    }
 }
 
 #[test]
@@ -292,27 +498,116 @@ fn the_tone_is_the_reference_s() {
     }
 }
 
+/// A sine at `hz`, `amp` peak, through the model at Stop with Drive `drive` (0-127): its fundamental's gain (linear),
+/// its THD (%) and its 2nd harmonic against the fundamental (dB), L channel.
+fn driven(hz: f64, amp: f64, drive: f32) -> (f64, f64, f64) {
+    let mut p = vcm();
+    p[SPEED] = 0.0;
+    p[DRIVE] = drive / 127.0;
+    let out = Run::new().render(&p, 2.0, 0.0, |t| amp * (2.0 * PI * hz * t).sin(), |_, _| {});
+    let x: Vec<f64> = out[0][(RATE as usize)..].iter().map(|v| *v as f64).collect();
+    let h: Vec<f64> = (1..10).map(|k| line(&x, hz * k as f64)).collect();
+    (h[0] / amp, 100.0 * h[1..].iter().map(|v| v * v).sum::<f64>().sqrt() / h[0], db(h[1] / h[0]))
+}
+
 #[test]
 fn the_drive_is_the_reference_s() {
-    // drive_* (a 220 Hz sine at Stop): the THD at Drive 127 is 7.3% at velocity 60 and 21.6% at 127 (4.3 times the
-    // level), within 40% (relative); at Drive 0 under 0.5% (the reference's 0.07%); Drive 64 raises a quiet tone
-    // 3.4 dB over Drive 0, within 1.5 dB. Not matched: from Drive 96 up the reference compresses the tone more
-    // (Drive 127 is 3.3 dB over Drive 0 there, 8.8 dB here).
-    let measure = |drive: f32, amp: f64| {
-        let mut p = vcm();
-        p[SPEED] = 0.0;
-        p[DRIVE] = drive;
-        let out = Run::new().render(&p, 2.0, 0.0, |t| amp * sine(220.0)(t), |_, _| {});
-        let x: Vec<f64> = out[0][(RATE as usize)..].iter().map(|v| *v as f64).collect();
-        let h: Vec<f64> = (1..10).map(|k| line(&x, 220.0 * k as f64)).collect();
-        (h[0], 100.0 * h[1..].iter().map(|v| v * v).sum::<f64>().sqrt() / h[0])
-    };
-    let (f0, thd0) = measure(0.0, 1.0);
-    assert!(thd0 < 0.5, "THD at Drive 0: {thd0:.2}%");
-    let (f64_, _) = measure(64.0 / 127.0, 1.0);
-    assert!((db(f64_ / f0) - 3.4).abs() <= 1.5, "Drive 64 over Drive 0: {:.2} dB, the reference 3.4 dB", db(f64_ / f0));
-    for (amp, want) in [(1.0, 7.3), (4.3, 21.6)] {
-        let thd = measure(1.0, amp).1;
-        assert!((thd / want - 1.0).abs() <= 0.4, "THD at Drive 127, {amp} x the tone: {thd:.2}%, the reference {want}%");
+    // drv_<drive>_v<vel> and drvh_* in data/measurements/vcm-rotary-gaps (a 220 Hz and a 1760 Hz sine at Stop, 0.0273,
+    // 0.109 and 0.248 peak: velocities 30, 60 and 90): the fundamental's level over Drive 0 within 0.75 dB, so the
+    // compression from Drive 96 up is the reference's (at 127 and velocity 60: +3.3 dB); the THD within a factor of 2.1
+    // where the reference's is 0.3% or more; the 2nd harmonic at Drive 127, velocity 60, within 3 dB (mostly odd).
+    // (Hz, peak, [(Drive, dB over Drive 0, THD %)])
+    type Points = &'static [(f32, f64, f64)];
+    let grid: [(f64, f64, Points); 6] = [
+        (220.0, 0.0273, &[(64.0, 3.98, 0.10), (96.0, 7.22, 0.31), (112.0, 7.34, 0.65), (127.0, 7.80, 1.32)]),
+        (220.0, 0.1091, &[(48.0, 1.83, 0.35), (64.0, 3.39, 0.74), (80.0, 4.95, 1.57), (96.0, 5.21, 2.38), (112.0, 4.37, 3.34), (127.0, 3.28, 7.28)]),
+        (
+            220.0,
+            0.2476,
+            &[
+                (24.0, -0.31, 0.46),
+                (48.0, 1.06, 1.44),
+                (64.0, 1.99, 2.33),
+                (80.0, 3.01, 3.09),
+                (96.0, 2.16, 6.92),
+                (112.0, -0.63, 12.92),
+                (127.0, -2.97, 17.30),
+            ],
+        ),
+        (1760.0, 0.0273, &[(64.0, 3.97, 0.08), (96.0, 7.18, 0.18), (127.0, 7.68, 0.55)]),
+        (1760.0, 0.1091, &[(64.0, 3.33, 0.33), (96.0, 5.07, 0.91), (127.0, 2.88, 3.04)]),
+        (1760.0, 0.2476, &[(64.0, 1.86, 0.89), (96.0, 1.76, 2.91), (127.0, -3.47, 5.78)]),
+    ];
+    for (hz, amp, points) in grid {
+        let (g0, thd0, _) = driven(hz, amp, 0.0);
+        assert!(thd0 < 0.5, "THD at Drive 0, {hz} Hz, {amp}: {thd0:.2}%");
+        for &(drive, want_db, want_thd) in points {
+            let (g, thd, _) = driven(hz, amp, drive);
+            let got = db(g / g0);
+            assert!((got - want_db).abs() <= 0.75, "{hz} Hz, {amp} peak, Drive {drive}: {got:.2} dB over Drive 0, the reference {want_db} dB");
+            if want_thd >= 0.3 {
+                assert!((thd / want_thd).ln().abs() <= 2.1f64.ln(), "{hz} Hz, {amp} peak, Drive {drive}: THD {thd:.2}%, the reference {want_thd}%");
+            }
+        }
     }
+    let h2 = driven(220.0, 0.1091, 127.0).2;
+    assert!((h2 + 43.8).abs() <= 3.0, "the 2nd harmonic at Drive 127: {h2:.1} dB, the reference -43.8 dB");
+}
+
+/// The noise alone (nothing played) at Stop: the rms of L and of R (dBFS) and L+R's power in octaves 63 Hz-4 kHz
+/// against its total (dB).
+fn noise(level_db: f32, rotor: f32, horn: f32) -> (f64, f64, Vec<f64>) {
+    let mut p = vcm();
+    p[SPEED] = 0.0;
+    p[NOISE] = level_db;
+    p[DRUM_LEVEL] *= rotor;
+    p[HORN_LEVEL] *= horn;
+    let out = Run::new().render(&p, 6.0, 0.0, |_| 0.0, |_, _| {});
+    let k = RATE as usize;
+    let rms = |x: &[f32]| db((x[k..].iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / (x.len() - k) as f64).sqrt());
+    // Octave powers by a sweep of sines' worth of DFT bins: the periodogram summed over each octave.
+    let x: Vec<f64> = out[0][k..].iter().zip(&out[1][k..]).map(|(a, b)| (*a + *b) as f64).collect();
+    let n = 1 << 16;
+    let mut octaves = Vec::new();
+    let mut total = 0.0;
+    let power = |f: f64| {
+        let (mut re, mut im) = (0.0, 0.0);
+        for (i, v) in x[..n].iter().enumerate() {
+            let w = 0.5 - 0.5 * (2.0 * PI * i as f64 / n as f64).cos();
+            let ph = 2.0 * PI * f * i as f64 / RATE;
+            re += v * w * ph.cos();
+            im -= v * w * ph.sin();
+        }
+        re * re + im * im
+    };
+    for c in [63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0] {
+        // Sixteen bins spread over the octave, log-spaced, each weighted by its share of the octave.
+        let e: f64 = (0..16).map(|j| power(c * 2f64.powf((j as f64 + 0.5) / 16.0 - 0.5)) * c).sum::<f64>() / 16.0;
+        octaves.push(e);
+        total += e;
+    }
+    (rms(&out[0]), rms(&out[1]), octaves.iter().map(|e| 10.0 * (e / total).log10()).collect())
+}
+
+#[test]
+fn the_background_noise_is_the_reference_s() {
+    // noise_127_stop, noise_48, noise_127_r0 and noise_127_h0 in data/measurements/vcm-rotary-gaps (nothing played,
+    // Stop): at the reference's level 127 (Noise 0 dB) L -35.7 dBFS rms within 1.5 dB, and at 48 (20 log10(32 /
+    // 30057), its level table) -95.1 dBFS; the drum alone -36.1 dBFS within 2 dB, the horn alone -44.6 (L and R
+    // averaged) within 3 dB; the shape over octaves 63 Hz-4 kHz within 5 dB of the reference's (re 63-4k's total).
+    let (l, _, oct) = noise(0.0, 1.0, 1.0);
+    assert!((l + 35.7).abs() <= 1.5, "the noise at level 127: {l:.1} dBFS, the reference -35.7");
+    let want = [-9.5, -4.4, -4.9, -10.4, -10.2, -19.7, -30.8];
+    let total = 10.0 * want.iter().map(|v: &f64| 10f64.powf(v / 10.0)).sum::<f64>().log10();
+    for (i, (g, w)) in oct.iter().zip(want).enumerate() {
+        assert!((g - (w - total)).abs() <= 5.0, "the noise's octave {i} (63 Hz up): {g:.1} dB, the reference {:.1}", w - total);
+    }
+    let (l, _, _) = noise((20.0 * (32.0f64 / 30057.0).log10()) as f32, 1.0, 1.0);
+    assert!((l + 95.1).abs() <= 1.5, "the noise at level 48: {l:.1} dBFS, the reference -95.1");
+    let (l, _, _) = noise(0.0, 1.0, 0.0);
+    assert!((l + 36.1).abs() <= 2.0, "the drum's noise: {l:.1} dBFS, the reference -36.1");
+    let (l, r, _) = noise(0.0, 0.0, 1.0);
+    assert!(((l + r) / 2.0 + 44.6).abs() <= 3.0, "the horn's noise: {l:.1} / {r:.1} dBFS, the reference -46.3 / -43.0");
+    let (l, _, _) = noise(NOISE_OFF_DB, 1.0, 1.0);
+    assert!(l < -300.0, "the noise off: {l:.1} dBFS");
 }
