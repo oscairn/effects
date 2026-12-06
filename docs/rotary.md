@@ -12,7 +12,7 @@ each model's value, and the VCM tone and drive constants.
 
 | Id | Name | Min | Max | Default | Unit / labels | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Model | 0 | 2 | 0 | setBfree, Custom, Yamaha VCM | no | The fixed voicing ([Models](#models)). Loading one sets ids 5-13 to its values and reports them as their defaults. |
+| 1 | Model | 0 | 4 | 0 | setBfree, Custom, Yamaha VCM Studio, Yamaha VCM Classic, Yamaha VCM Overdrive | no | The fixed voicing ([Models](#models)). Loading one sets ids 5-13 to its values and reports them as their defaults. |
 | 2 | Speed (Stop/Slow/Fast) | 0 | 2 | 1 | Stop, Slow, Fast | yes | The speed control before state version 3; it still plays, and sets Speed and Stop. |
 | 3 | Horn Level | 0 | 1 | 0.8 | | no | The horn's gain into the mix. |
 | 4 | Drum Level | 0 | 1 | 0.8 | | no | The drum's gain into the mix. |
@@ -24,7 +24,7 @@ each model's value, and the VCM tone and drive constants.
 | 10 | Drum Fast | 0.5 | 13 | 5.955 | Hz | no | The drum's fast speed. |
 | 11 | Drum Accel | 0.05 | 40 | 4.127 | s | no | The drum's time constant speeding up. |
 | 12 | Drum Brake | 0.05 | 40 | 1.371 | s | no | The drum's time constant slowing down. |
-| 13 | Crossover | 200 | 2000 | 800 | Hz | no | The band split. setBfree and Custom: a second-order low-pass and high-pass at it. Yamaha VCM: the corners of its band filters, scaled from it. |
+| 13 | Crossover | 200 | 2000 | 800 | Hz | no | The band split. setBfree and Custom: a second-order low-pass and high-pass at it. Yamaha VCM: the corners of its crossover filters, scaled from it. |
 | 14 | Doppler | 0 | 1 | 0.7 | | no | The rotors' radii's scale, so the Doppler's depth. |
 | 15 | AM | 0 | 1 | 0.7 | | no | The amplitude pattern's depth (times a model's per-rotor AM scale). |
 | 16 | Mic Distance | 0.1 | 3 | 0.42 | m | no | The microphones' distance from the rotors (a fixed delay). |
@@ -32,11 +32,12 @@ each model's value, and the VCM tone and drive constants.
 | 18 | Tone | 0 | 1 | 0.5 | | no | setBfree and Custom: the cabinet low-pass, 1.5 kHz at 0 to 8 kHz at 1. Yamaha VCM: its tone law ([below](#the-yamaha-vcm-tone-and-drive)). |
 | 19 | Mix | 0 | 1 | 1 | | no | Dry/wet. |
 | 20 | Output | -60 | 12 | 0 | dB | no | The wet signal's gain. |
-| 21 | Drive | 0 | 1 | 0 | | no | The cabinet amplifier's drive, per rotor after the split. setBfree and Custom: off at 0, the curve faded in up to 1. Yamaha VCM: its drive law. |
+| 21 | Drive | 0 | 1 | 0 | | no | The cabinet amplifier's drive, per rotor after the split. setBfree and Custom: off at 0, the curve faded in up to 1. Yamaha VCM: its drive law, between each band's crossover and speaker filters. |
 | 22 | Drive Horn | 0 | 2 | 1 | | no | The horn's share of Drive. |
 | 23 | Drive Rotor | 0 | 2 | 1 | | no | The drum's share of Drive. |
 | 24 | Speed | 0 | 1 | 0 | Slow, Fast | no | Slow or Fast, for a pedal or the mod wheel. |
 | 25 | Stop | 0 | 1 | 0 | Off, On | no | Stops both rotors (with their brake times) whatever Speed says. |
+| 26 | Noise | -120 | 0 | -120 | dB | no | Yamaha VCM: the background noise, 0 dB the reference's level 127; off at -120. setBfree and Custom: none. |
 
 ## Models
 
@@ -47,62 +48,76 @@ Model parameter, and list it here.
 - **setBfree**: setBfree's default geometry (`b_whirl/whirl.c`, `initValues`: horn radius 19.2 cm, drum 22 cm) and its
   speeds and times (from Herrera, Hanson and Abel, AES 127th Convention, 2009).
 - **Custom**: the neutral voicing the panel starts from, not a sourced one.
-- **Yamaha VCM**: Yamaha's VCM Rotary Speaker, type Studio (the MONTAGE M and MODX M Rotary Speaker block), as renders
-  of Yamaha's Expanded Softsynth Plugin measure it ([data/measurements/vcm-rotary](../data/measurements/vcm-rotary/README.md)).
-  At Doppler 0.7 and AM 0.7, the panel defaults, its depths are the measured ones. `dsp/tests/rotary_vcm.rs` compares
-  it with the reference.
+- **Yamaha VCM Studio**: Yamaha's VCM Rotary Speaker, type Studio (the MONTAGE M and MODX M Rotary Speaker block), as
+  renders of Yamaha's Expanded Softsynth Plugin measure it ([data/measurements/vcm-rotary](../data/measurements/vcm-rotary/README.md),
+  [data/measurements/vcm-rotary-gaps](../data/measurements/vcm-rotary-gaps/README.md)). At Doppler 0.7 and AM 0.7, the panel
+  defaults, its depths are the measured ones. `dsp/tests/rotary_vcm.rs` compares it with the reference.
+- **Yamaha VCM Classic** and **Yamaha VCM Overdrive**: the block's other two types, measured the same way: their own band
+  filters, depths, horn mouths and noise, the Classic tone law, Studio's speeds, times and drive law; Overdrive adds a
+  fixed drive before the band filters.
 
 ### What a model sets (ids 5-13)
 
-| Id | Name | setBfree | Custom | Yamaha VCM |
-| --- | --- | --- | --- | --- |
-| 5 | Horn Slow | 0.672 | 0.672 | 0.7566666666666666 (45.4 rpm) |
-| 6 | Horn Fast | 7.056 | 7.056 | 6.8966666666666665 (413.8 rpm) |
-| 7 | Horn Accel | 0.161 | 0.161 | 1.3736263736263734 (1 / (0.56 x 1.30)) |
-| 8 | Horn Brake | 0.321 | 0.321 | 0.8370302167908261 (1 / (0.919 x 1.30)) |
-| 9 | Drum Slow | 0.6 | 0.6 | 0.7466666666666666 (44.8 rpm) |
-| 10 | Drum Fast | 5.955 | 5.955 | 6.225 (373.5 rpm) |
-| 11 | Drum Accel | 4.127 | 4.127 | 8.333333333333334 (1 / 0.12) |
-| 12 | Drum Brake | 1.371 | 1.371 | 4.385964912280701 (1 / 0.228) |
-| 13 | Crossover | 800 | 800 | 400 |
+| Id | Name | setBfree | Custom | Yamaha VCM Studio | Yamaha VCM Classic | Yamaha VCM Overdrive |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 | Horn Slow | 0.672 | 0.672 | 0.7566666666666666 (45.4 rpm) | 0.7566666666666666 | 0.7566666666666666 |
+| 6 | Horn Fast | 7.056 | 7.056 | 6.8966666666666665 (413.8 rpm) | 6.8966666666666665 | 6.8966666666666665 |
+| 7 | Horn Accel | 0.161 | 0.161 | 1.3736263736263734 (1 / (0.56 x 1.30)) | 1.3736263736263734 | 1.3736263736263734 |
+| 8 | Horn Brake | 0.321 | 0.321 | 0.8370302167908261 (1 / (0.919 x 1.30)) | 0.8370302167908261 | 0.8370302167908261 |
+| 9 | Drum Slow | 0.6 | 0.6 | 0.7466666666666666 (44.8 rpm) | 0.7466666666666666 | 0.7466666666666666 |
+| 10 | Drum Fast | 5.955 | 5.955 | 6.225 (373.5 rpm) | 6.225 | 6.225 |
+| 11 | Drum Accel | 4.127 | 4.127 | 8.333333333333334 (1 / 0.12) | 8.333333333333334 | 8.333333333333334 |
+| 12 | Drum Brake | 1.371 | 1.371 | 4.385964912280701 (1 / 0.228) | 4.385964912280701 | 4.385964912280701 |
+| 13 | Crossover | 800 | 800 | 400 | 400 | 400 |
 
 ### `Model` fields
 
-| Field | Type | setBfree | Custom | Yamaha VCM | What it does |
-| --- | --- | --- | --- | --- | --- |
-| Model.horn_radius | f64 | 0.192 | 0.2 | 0.1193 | The horn's radius in m, times Doppler: the horn's Doppler depth. |
-| Model.drum_radius | f64 | 0.22 | 0.15 | 0.1829 | The drum's radius in m, times Doppler. |
-| Model.horn_squarings | u32 | 0 | 0 | 0 | The horn's amplitude pattern: the cosine squared this many times (0 a cardioid, 4 a narrow opening). |
-| Model.drum_squarings | u32 | 2 | 2 | 0 | The drum's pattern. |
-| Model.cabinet_q | f64 | 0.7 | 0.7 | 0.7 | The Q of the cabinet low-pass (not used with a measured cabinet). |
-| Model.cabinet | Option<Cabinet> | None | None | Some(VCM) | A measured cabinet: replaces the band split, the cabinet low-pass, the tone and the drive laws. |
+| Field | Type | setBfree | Custom | Yamaha VCM Studio | Yamaha VCM Classic | Yamaha VCM Overdrive | What it does |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Model.horn_radius | f64 | 0.192 | 0.2 | 0.131 | 0.01 | 0.0095 | The horn's radius in m, times Doppler: the horn's Doppler depth. |
+| Model.drum_radius | f64 | 0.22 | 0.15 | 0.1829 | 0.0568 | 0.0193 | The drum's radius in m, times Doppler. |
+| Model.horn_squarings | u32 | 0 | 0 | 2 | 2 | 2 | The horn's amplitude pattern: the cosine squared this many times (0 a cardioid, 4 a narrow opening); each of a measured cabinet's horn mouths has it. |
+| Model.drum_squarings | u32 | 2 | 2 | 0 | 0 | 0 | The drum's pattern. |
+| Model.cabinet_q | f64 | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 | The Q of the cabinet low-pass (not used with a measured cabinet). |
+| Model.cabinet | Option<Cabinet> | None | None | Some(VCM) | Some(VCM_CLASSIC) | Some(VCM_OVERDRIVE) | A measured cabinet: replaces the band split, the cabinet low-pass, the tone and the drive laws, and adds the second horn mouth and the noise. |
 
 ### `Cabinet` fields
 
 Frequencies marked "x Crossover" are ratios to the Crossover parameter; gains in dB.
 
-| Field | Type | Yamaha VCM | What it does |
-| --- | --- | --- | --- |
-| Cabinet.drum_lp | f64 | 0.588 | The drum band's second-order low-pass corner, x Crossover. |
-| Cabinet.drum_lp_q | f64 | 0.651 | Its Q. |
-| Cabinet.drum_lp1 | f64 | 0.887 | The drum band's first-order low-pass after it, x Crossover. |
-| Cabinet.horn_hp | f64 | 1.297 | The horn band's high-pass corner (two second-order sections), x Crossover. |
-| Cabinet.horn_hp_q | f64 | 0.822 | Their Q. |
-| Cabinet.horn_peak_hz | f64 | 1727 | The horn's peak, Hz. |
-| Cabinet.horn_peak_q | f64 | 0.829 | Its Q. |
-| Cabinet.horn_peak_db | f64 | 12.6 | Its gain. |
-| Cabinet.horn_lp_hz | f64 | 3595 | The horn's second-order low-pass, Hz. |
-| Cabinet.horn_lp_q | f64 | 1.205 | Its Q. |
-| Cabinet.drum_gain_db | f64 | 18.1 | The drum band's gain into the mix, before Drum Level. |
-| Cabinet.horn_gain_db | f64 | 7.5 | The horn band's gain, before Horn Level. |
-| Cabinet.horn_am | f64 | 0.93 | The AM parameter's scale for the horn. |
-| Cabinet.drum_am | f64 | 0.366 | The AM parameter's scale for the drum. |
-| Cabinet.horn_aim_up | f64 | 1.5 | How far past its target the horn's lag aims when it speeds up, Hz (it stops at the target). |
-| Cabinet.horn_aim_down | f64 | 0 | How far under its target it aims when it slows down. |
-| Cabinet.drum_aim_up | f64 | 0.84 | The drum's, speeding up. |
-| Cabinet.drum_aim_down | f64 | 0.45 | The drum's, slowing down. |
-| Cabinet.drum_mono | bool | true | The drum reaches both microphones from the first's position; Mic Angle moves the horn alone. |
-| Cabinet.drive_scale | f64 | 0.4 | The drive's input scale into the curve, after Drive's gain: where the curve bends. |
+| Field | Type | Yamaha VCM Studio | Yamaha VCM Classic | Yamaha VCM Overdrive | What it does |
+| --- | --- | --- | --- | --- | --- |
+| Cabinet.drum_lp | f64 | 0.588 | 0.5022 | 0.537 | The drum band's crossover low-pass corner (second-order), x Crossover. |
+| Cabinet.drum_lp_q | f64 | 0.651 | 0.8389 | 1.1112 | Its Q. |
+| Cabinet.drum_lp1 | f64 | 0.887 | 1.7585 | 2.4363 | The drum speaker's first-order low-pass, after the drive, x Crossover. |
+| Cabinet.horn_hp | f64 | 1.42 | 1.65 | 1.0573 | The horn band's crossover high-pass corner (two second-order sections), x Crossover. |
+| Cabinet.horn_hp_q | f64 | 1 | 1.0571 | 0.9845 | Their Q. |
+| Cabinet.horn_peak_hz | f64 | 1727 | 1526 | 1797.5 | The horn speaker's peak, Hz (after the drive). |
+| Cabinet.horn_peak_q | f64 | 0.829 | 5.93 | 0.2795 | Its Q. |
+| Cabinet.horn_peak_db | f64 | 12.6 | 13.87 | 22.81 | Its gain. |
+| Cabinet.horn_lp_hz | f64 | 3595 | 3215 | 4637.6 | The horn speaker's second-order low-pass, Hz. |
+| Cabinet.horn_lp_q | f64 | 1.205 | 1.807 | 1.7544 | Its Q. |
+| Cabinet.drum_gain_db | f64 | 18.1 | 13.6 | 12.6 | The drum band's gain into the mix, before Drum Level. |
+| Cabinet.horn_gain_db | f64 | 7.5 | 9.5 | -0.3 | The horn band's gain, before Horn Level. |
+| Cabinet.horn_am | f64 | 1.25 | 1.1 | 1.1 | The AM parameter's scale for the horn. |
+| Cabinet.drum_am | f64 | 0.366 | 0.047 | 0.204 | The AM parameter's scale for the drum. |
+| Cabinet.horn_up_ratio | f64 | 2 | 2 | 2 | Speeding up, the horn runs two lags in cascade, each with Horn Accel's time constant, the first aimed at this times the target; it stops at the target. |
+| Cabinet.horn_aim_down | f64 | 0 | 0 | 0 | How far under its target the horn's lag aims when it slows down, Hz. |
+| Cabinet.drum_aim_up | f64 | 0.84 | 0.84 | 0.84 | The drum's, speeding up. |
+| Cabinet.drum_aim_down | f64 | 0.45 | 0.45 | 0.45 | The drum's, slowing down. |
+| Cabinet.drum_mono | bool | true | true | true | The drum reaches both microphones from the first's position; Mic Angle moves the horn alone. |
+| Cabinet.horn_second_gain | f64 | 0.96 | 0.982 | 0.888 | The horn's second mouth: its gain against the first's (0: one mouth). |
+| Cabinet.horn_second_delay_ms | f64 | 1.5 | 0.078 | 0.078 | How much later the second mouth is heard, ms. |
+| Cabinet.horn_second_angle | f64 | 211.6 | 188.9 | 186 | How far round the horn the second mouth points, degrees. |
+| Cabinet.drum_drive_ceiling | f64 | 0.427 | 0.467 | 0.467 | Where the drum band's drive curve `u / sqrt(1 + (u / ceiling)^2)` levels out (input full scale 1). |
+| Cabinet.horn_drive_ceiling | f64 | 0.62 | 0.62 | 0.62 | The horn band's. |
+| Cabinet.drive_asymmetry | f64 | 0.947 | 0.947 | 0.947 | The curve's ceiling below zero, times the one above. |
+| Cabinet.noise_lp_hz | f64 | 700 | 700 | 700 | The background noise's second-order low-pass, Hz (white noise through it, added after each band's drive). |
+| Cabinet.noise_lp_q | f64 | 0.707 | 0.707 | 0.707 | Its Q. |
+| Cabinet.noise_drum_rms | f64 | 0.0902 | 0.0902 | 0.1164 | The noise's rms into the drum band at Noise 0 dB. |
+| Cabinet.noise_horn_rms | f64 | 0.0356 | 0.0356 | 0.0459 | Into the horn band. |
+| Cabinet.tone | VcmTone | Studio | Classic | Classic | The tone law: Studio (shelves above the middle, a drum boost below) or Classic (both shelves across the whole range). |
+| Cabinet.pre_drive_db | f64 | 0 | 0 | 11 | A fixed drive before the band filters (Overdrive's): the drum's curve with this gain into it and its inverse out, dB; 0: none. |
 
 ### The Yamaha VCM tone and drive
 
@@ -110,19 +125,26 @@ A Tone step is 1/127 of the control (0.5 is the reference's 64).
 
 | Constant | Value | What it does |
 | --- | --- | --- |
-| VCM_TONE_HIGH_HZ | 2023 | Above step 64: a first-order high shelf here ... |
-| VCM_TONE_HIGH_DB | 0.16 | ... rising this many dB a step. |
-| VCM_TONE_LOW_HZ | 213 | Above step 64: a first-order low shelf here ... |
-| VCM_TONE_LOW_DB | 0.04 | ... falling this many dB a step. |
-| VCM_TONE_DRUM_DB | 10.7 | Below step 64 the drum's band rises by this x ((64 - step) / 64) ^ VCM_TONE_DRUM_POWER dB. |
+| VCM_TONE_HIGH_HZ | 2023 | A first-order high shelf here (Studio: above step 64; Classic: everywhere) ... |
+| VCM_TONE_HIGH_DB | 0.16 | ... rising this many dB a step above 64 (Classic: falling as much below it). |
+| VCM_TONE_LOW_HZ | 213 | A first-order low shelf here ... |
+| VCM_TONE_LOW_DB | 0.04 | ... Studio: falling this many dB a step above 64. |
+| VCM_TONE_DRUM_DB | 10.7 | Studio: below step 64 the drum's band rises by this x ((64 - step) / 64) ^ VCM_TONE_DRUM_POWER dB. |
 | VCM_TONE_DRUM_POWER | 1.7 | The power of that law. |
+| VCM_TONE_CLASSIC_LOW_DB | 0.1 | Classic: the low shelf falls this many dB a step above 64 and rises as much below it. |
 | VCM_DRIVE_IN_DB | [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0] | The gain into the drive curve at Drive 0, 0.1 ... 1 (linear between). |
 | VCM_DRIVE_OUT_DB | [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0] | The gain out of it. A quiet signal comes out at the two gains' product. |
 
-With a measured cabinet the drive curve is always in the path, so both rotors pass through the horn's 2x path and the
-drum's matching delay (15 samples) at every Drive.
+With a measured cabinet each band's drive sits between its crossover filter and its speaker's, always in the path: the
+drum's and the horn's 2x paths run at every Drive (both 15 samples late), so the speaker filters shape what the drive
+adds, and the curve (`u / sqrt(1 + (u / ceiling)^2)`, its ceiling the cabinet's) compresses a loud tone as the
+reference does. The background noise (Noise) joins each band after its drive. The horn is heard from two mouths, each
+with the model's pattern and Doppler at its own angle, the second `horn_second_delay_ms` later. Speeding up, the horn
+runs two lags in cascade aimed at twice its target, so its rate rises slowly at first and stops at the target.
 
-Known differences from the reference (data/measurements/vcm-rotary/README.md): from Drive 96 up the reference
-compresses a tone more (at Drive 127 3.3 dB over Drive 0, here 8.8 dB); its horn has a richer modulation (strong 2nd
-to 5th harmonics of the rotation, from paths this model does not have); the horn band's level at 630 Hz is 3.3 dB
-under the reference's; Yamaha's background noise is not modeled (its level at the stored 64 is -84 dBFS).
+Known differences from the reference (data/measurements/vcm-rotary-gaps/README.md): the horn's speed-up reaches its
+target up to 8% late at the slowest multiplier (x0.21); the horn's pattern is the measured one's statistics (its AM
+harmonics and Doppler averaged over frequency), not its shape at each frequency, and Classic's and Overdrive's 2nd-5th
+AM harmonics are a third under; the drive's THD is within a factor of 2.1 of the reference's; Overdrive's preamp is a
+fixed drive matched at Drive 0 and velocity 60 only (at velocity 127 the reference keeps its level, the model
+compresses); Classic's and Overdrive's band levels are within 4 dB, Studio's within 2.5.
