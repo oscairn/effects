@@ -97,8 +97,8 @@ fn a_state_from_before_the_drive_loads_with_the_drive_off() {
 
 #[test]
 fn a_state_with_a_model_past_the_end_loads() {
-    // A state saved when the Model list had four entries holds model 3 (Custom); the list is now two, and the
-    // parameter clamp brings 3 to 1, Custom again.
+    // A state saved when the Model list had four entries holds model 3 (Custom); the list is now three, and the
+    // parameter clamp brings 3 to 2, the last (Yamaha VCM). The rotary was never published, so no such state is out.
     let mut old = Vec::new();
     old.extend_from_slice(b"OSCS");
     old.push(1);
@@ -137,7 +137,7 @@ fn a_state_with_a_model_past_the_end_loads() {
     let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
     assert!(h.load(&old), "the state with model 3 loads");
     let values = oscairn_plugin::read_state(&h.save().unwrap()).unwrap().unwrap().values;
-    assert_eq!(values.iter().find(|(i, _)| *i == 1), Some(&(1, 1.0)), "model 3 loads as 1, Custom");
+    assert_eq!(values.iter().find(|(i, _)| *i == 1), Some(&(1, 2.0)), "model 3 loads as 2, the last");
     // And it renders.
     let mut input = vec![vec![0.0f32; 512]; 2];
     let mut output = vec![vec![0.0f32; 512]; 2];
@@ -231,4 +231,25 @@ fn a_model_sets_the_rotor_values_and_their_defaults() {
     assert!(fresh.load(&state(3, &[(1, 1.0), (5, 1.5), (10, 3.0)])));
     assert_eq!((value(&fresh, 5), value(&fresh, 10)), (1.5, 3.0));
     assert_eq!(fresh.param_default(5), Some(setbfree[0]));
+}
+
+#[test]
+fn the_yamaha_vcm_model_sets_the_reference_s_speeds_and_times() {
+    // Model 2's rotor speeds against the reference's renders at its type Studio defaults (def_slow, def_fast: horn
+    // 0.7562 and 6.8960 Hz, drum 0.7463 and 6.2241 Hz), within 0.5%; its drum and horn braking and the drum's
+    // acceleration against the time constants fitted to its renders (acc_64 at x1.00: drum 8.365 s up and 4.411 s
+    // down, horn 1.088 s down; the horn's at the default x1.30), within 5%; the Crossover its band filters are
+    // scaled from.
+    let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let mut input = vec![vec![0.0f32; 512]; 2];
+    let mut output = vec![vec![0.0f32; 512]; 2];
+    h.process(&mut input, &mut output, &[Send::Param { time: 0, id: 1, value: 2.0 }]);
+    for (id, want, tol) in
+        [(5, 0.7562, 0.005), (6, 6.8960, 0.005), (9, 0.7463, 0.005), (10, 6.2241, 0.005), (8, 1.088 / 1.3, 0.05), (11, 8.365, 0.05), (12, 4.411, 0.05)]
+    {
+        let got = value(&h, id);
+        assert!((got / want - 1.0).abs() <= tol, "parameter {id}: {got}, the reference {want}");
+        assert_eq!(h.param_default(id), Some(got), "parameter {id}'s default is the model's");
+    }
+    assert_eq!(value(&h, 13), 400.0);
 }
