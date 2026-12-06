@@ -2,8 +2,8 @@
 //! The 2x oversampling the organ chain's two driven stages share: the half-band's taps, the dot product they use,
 //! and the 2x path itself (up, the curve on both 2x samples, down). The taps are
 //! `data/measurements/rotary-drive/measure.py`'s `halfband`, whose response table is in `results.txt`; the curve
-//! the path applies is the caller's, so the rotary's measured pade and the overdrive's setBfree curve run on the
-//! same half-band.
+//! the path applies is the caller's; the rotary and the overdrive both pass the measured pade (`shape`). The path
+//! holds one channel's history, so a stereo stage runs one per channel.
 
 /// The 2x half-band's nonzero side taps h[1], h[3], .., h[15] (h[0] is 0.5, the even taps are 0): a
 /// Hamming-windowed sinc at a quarter of the 2x rate, 31 taps (`data/measurements/rotary-drive/measure.py`,
