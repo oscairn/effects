@@ -275,8 +275,8 @@ fn the_horn_s_modulation_is_as_rich_as_the_reference_s() {
 fn the_classic_and_overdrive_types_are_the_reference_s() {
     // classic_* and overdrive_* in data/measurements/vcm-rotary-gaps. (model, name, horn bands [(Hz, dB)], drum bands,
     // horn AM fundamental %, its 2nd-5th %, Doppler radius cm, drum AM % and FM Hz at 110 Hz fast, noise at level 127
-    // at slow dBFS (L)). Bands within 4 dB (the reference's have comb dips the model does not have, left out: both
-    // horns at 1 kHz, both drums at 160 and 630 Hz); the horn's AM fundamental within 30%, its 2nd-5th within 40% (the
+    // at slow dBFS (L)). Bands within 3 dB, the speakers' dips (both drums at 160 and 630 Hz, both horns at 1 kHz)
+    // included; the horn's AM fundamental within 30%, its 2nd-5th within 40% (the
     // model's are a third under: the two mouths' sum does not reach the reference's), its Doppler radius within 15%;
     // the drum's AM within 0.5 points, its FM within 15%; the noise within 1.5 dB.
     type Bands = &'static [(f64, f64)];
@@ -313,7 +313,7 @@ fn the_classic_and_overdrive_types_are_the_reference_s() {
                 let mut p = fast(band);
                 p[MODEL] = model;
                 let got = level(&p, hz, 4.0, 1.0);
-                assert!((got - want).abs() <= 4.0, "{name}: {band} at {hz} Hz {got:.2} dB, the reference {want} dB");
+                assert!((got - want).abs() <= 3.0, "{name}: {band} at {hz} Hz {got:.2} dB, the reference {want} dB");
             }
         }
         let (fund, rich, radius) = horn_figures(model);
@@ -342,7 +342,7 @@ fn the_classic_and_overdrive_tone_and_drive_are_the_reference_s() {
     // classic_tone_* and overdrive_tone_* (the saw at Stop) against the type at Tone 64: shelves across the whole
     // range, at 63 Hz +6.2 / -6.0 dB and at 8 kHz -10.0 / +9.9 at Tone 0 / 127, within 1 dB. classic_drv_*: the drive
     // law is Studio's (Drive 64, 96 and 127 over Drive 0 at velocity 60: +3.39, +5.21, +3.28 dB), within 0.75 dB.
-    // Overdrive's fixed preamp: the THD at Drive 0, velocity 60, 21.8% within a factor of 2.1.
+    // Overdrive's preamp is `the_overdrive_preamp_is_the_reference_s`.
     for model in [3.0f32, 4.0] {
         for (step, hz, want) in [(0.0f32, 63.0, 6.2), (0.0, 8000.0, -10.0), (127.0, 63.0, -6.0), (127.0, 8000.0, 9.9)] {
             let at = |s: f32| {
@@ -371,8 +371,41 @@ fn the_classic_and_overdrive_tone_and_drive_are_the_reference_s() {
         let got = db(at(3.0, drive).0 / g0);
         assert!((got - want).abs() <= 0.75, "Classic: Drive {drive} {got:.2} dB over Drive 0, the reference {want}");
     }
-    let thd = at(4.0, 0.0).1;
-    assert!((thd / 21.8).ln().abs() <= 2.1f64.ln(), "Overdrive: THD at Drive 0 {thd:.1}%, the reference 21.8%");
+}
+
+#[test]
+fn the_overdrive_preamp_is_the_reference_s() {
+    // overdrive_drv_<drive>_v{60,127} in data/measurements/vcm-rotary-gaps (a 220 Hz sine at Stop, 0.109 and 0.496
+    // peak). At Drive 0 the preamp distorts (THD 21.8% and 49.4%, each within a factor of 1.25) but holds the tone's
+    // level: 0.496 comes out +0.05 dB over 0.109 against the input's ratio, within 0.5 dB. The drive's level over Drive 0
+    // within 0.75 dB and its THD within a factor of 2.1. (peak, [(Drive, dB over Drive 0, THD %)])
+    let at = |amp: f64, drive: f32| {
+        let mut p = vcm();
+        p[MODEL] = 4.0;
+        p[SPEED] = 0.0;
+        p[DRIVE] = drive / 127.0;
+        let out = Run::new().render(&p, 2.0, 0.0, |t| amp * (2.0 * PI * 220.0 * t).sin(), |_, _| {});
+        let x: Vec<f64> = out[0][(RATE as usize)..].iter().map(|v| *v as f64).collect();
+        let h: Vec<f64> = (1..10).map(|k| line(&x, 220.0 * k as f64)).collect();
+        (h[0] / amp, 100.0 * h[1..].iter().map(|v| v * v).sum::<f64>().sqrt() / h[0])
+    };
+    let (quiet, loud) = (at(0.1091, 0.0), at(0.4962, 0.0));
+    for ((_, thd), want) in [(quiet, 21.8), (loud, 49.4)] {
+        assert!((thd / want).ln().abs() <= 1.25f64.ln(), "Overdrive at Drive 0: THD {thd:.1}%, the reference {want}%");
+    }
+    let held = db(loud.0 / quiet.0);
+    assert!((held - 0.05).abs() <= 0.5, "Overdrive at Drive 0: the loud tone {held:.2} dB over the quiet one, the reference +0.05");
+    for (amp, g0, points) in [
+        (0.1091, quiet.0, [(64.0f32, 2.51, 16.5), (96.0, 3.40, 20.1), (127.0, -1.02, 71.7)]),
+        (0.4962, loud.0, [(32.0, -1.86, 51.6), (64.0, -4.02, 89.7), (127.0, -13.81, 138.7)]),
+    ] {
+        for (drive, want, want_thd) in points {
+            let (g, thd) = at(amp, drive);
+            let got = db(g / g0);
+            assert!((got - want).abs() <= 0.75, "Overdrive, {amp} peak, Drive {drive}: {got:.2} dB over Drive 0, the reference {want}");
+            assert!((thd / want_thd).ln().abs() <= 2.1f64.ln(), "Overdrive, {amp} peak, Drive {drive}: THD {thd:.1}%, the reference {want_thd}%");
+        }
+    }
 }
 
 /// The rotors' speeds against time: slow until 5 s, fast until 17 s, slow after, every time constant at `times`.
@@ -444,7 +477,7 @@ fn horn_rise(start: f64, target: f64, m: f64) -> Vec<(f64, f64)> {
 fn the_horn_speeds_up_as_the_reference_s() {
     // hacc_*, hstop_*, hfast_*, hslow_127 in data/measurements/vcm-rotary-gaps: the horn alone at 3520 Hz, the wheel
     // switching to fast through the stored box; its rate read window by window (0.4 s) against its pattern over one
-    // revolution. The rise is convex up to the target and stops there: the time it gets there within 10%, and its
+    // revolution. The rise is convex up to the target and stops there: the time it gets there within 6%, and its
     // rate a third and two thirds of the way there within 0.9 Hz. (start Hz, target Hz, multiplier, arrival s,
     // [(s after the switch, Hz)]); start 0 is Stop.
     for (take, start, target, m, arrive, points) in [
@@ -460,7 +493,7 @@ fn the_horn_speeds_up_as_the_reference_s() {
     ] {
         let track = horn_rise(start, target, m);
         let got = track.iter().find(|s| s.1 >= target - 0.03).unwrap().0;
-        assert!((got / arrive - 1.0).abs() <= 0.10, "{take}: the horn reaches {target} Hz {got:.2} s after the switch, the reference {arrive} s");
+        assert!((got / arrive - 1.0).abs() <= 0.06, "{take}: the horn reaches {target} Hz {got:.2} s after the switch, the reference {arrive} s");
         for (u, want) in points {
             let got = at(&track.iter().map(|&(t, v)| (t, v, 0.0)).collect::<Vec<_>>(), u).0;
             assert!((got - want).abs() <= 0.9, "{take}: {got:.2} Hz {u} s after the switch, the reference {want} Hz");
@@ -485,16 +518,25 @@ fn the_drum_is_alike_at_both_microphones() {
 
 #[test]
 fn the_tone_is_the_reference_s() {
-    // tone_0 ... tone_127 (Stop) against tone_64: above the middle the highs rise (+9.2 dB at 4 kHz at 127, +4.5 at
-    // 96), below it the drum's band rises (+10.1 dB at 125 Hz at 0, +3.3 at 32). Within 1.5 dB.
+    // tone_<v>_fast against tone_64_fast (the saw at fast, data/measurements/vcm-rotary and vcm-rotary-gaps): the
+    // tone's level in octaves 63 Hz-8 kHz at Tone 0, 32, 96 and 127 over Tone 64, within 0.5 dB.
+    const HZ: [f64; 8] = [63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0];
     let at_tone = |step: f32, hz: f64| {
         let mut p = fast("both");
         p[TONE] = step / 127.0;
         level(&p, hz, 3.0, 1.0)
     };
-    for (step, hz, want) in [(127.0, 4000.0, 9.2), (96.0, 4000.0, 4.5), (0.0, 125.0, 10.1), (32.0, 125.0, 3.3)] {
-        let got = at_tone(step, hz) - at_tone(64.0, hz);
-        assert!((got - want).abs() <= 1.5, "tone {step} at {hz} Hz: {got:.2} dB over tone 64, the reference {want} dB");
+    let mid: Vec<f64> = HZ.iter().map(|&hz| at_tone(64.0, hz)).collect();
+    for (step, want) in [
+        (0.0f32, [10.7, 10.1, 8.4, 2.1, -1.1, -0.2, 0.8, 1.1]),
+        (32.0, [3.3, 3.3, 3.3, -0.4, -1.9, -0.2, 0.6, 1.0]),
+        (96.0, [-0.5, -0.3, 0.3, 2.0, 2.8, 3.9, 4.6, 4.7]),
+        (127.0, [-2.4, -1.9, -0.3, 1.4, 4.2, 7.4, 9.2, 9.7]),
+    ] {
+        for ((&hz, m), w) in HZ.iter().zip(&mid).zip(want) {
+            let got = at_tone(step, hz) - m;
+            assert!((got - w).abs() <= 0.5, "tone {step} at {hz} Hz: {got:.2} dB over tone 64, the reference {w} dB");
+        }
     }
 }
 
