@@ -151,16 +151,15 @@ fn the_drive_does_not_alias_audibly_at_48k() {
             println!("harmonic {n}: {hz} Hz is in band, {} dB under the tone", 20.0 * (level(tail, hz) / f0).log10());
         }
     }
-    // The harmonics the 2x path holds at least 60 dB under the tone (the 9th, 11th, 12th and 13th to 15th); the
-    // others are the `#[ignore]`d tests below.
-    for &(n, hz, f) in FOLDED.iter().filter(|&&(n, _, _)| n != 10 && !(4..=8).contains(&n)) {
+    // Every folded harmonic but the 4th is at least 60 dB under the tone; the 4th is the `#[ignore]`d test below.
+    for &(n, hz, f) in FOLDED.iter().filter(|&&(n, _, _)| n != 4) {
         let db = 20.0 * (level(tail, f) / f0).log10();
         assert!(db < -60.0, "harmonic {n} ({hz} Hz) folds to {f} Hz at {db:.1} dB");
     }
 }
 
 #[test]
-#[ignore = "the 2x half-band is -29.3 dB at 28 kHz, so the 4th harmonic cannot reach -60 dB (design question)"]
+#[ignore = "the 2x half-band is -29.3 dB at 28 kHz (results.txt), so the 4th harmonic folds to 20 kHz at -51.5 dB (design question)"]
 fn the_fourth_harmonic_does_not_alias_audibly_at_48k() {
     let input = tone(7000.0, 2.0);
     let mut p = params();
@@ -174,73 +173,20 @@ fn the_fourth_harmonic_does_not_alias_audibly_at_48k() {
 }
 
 #[test]
-#[ignore = "the 2x half-band is -29.3 dB at 28 kHz and -45 dB at 35 kHz, so the 5th harmonic cannot reach -60 dB (design question)"]
-fn the_fifth_harmonic_does_not_alias_audibly_at_48k() {
-    let input = tone(7000.0, 2.0);
+fn each_channel_keeps_its_own_path() {
+    // A tone on the left and silence on the right, the drive full: the right stays silent, bit for bit, and the
+    // left is what the same tone renders on both channels.
+    let input = tone(1000.0, 0.1);
     let mut p = params();
     p[DRIVE] = 1.0;
-    let mut overdrive = Overdrive::new(RATE);
-    let out = render(&mut overdrive, &p, &input);
-    let tail = &out[out.len() - 48000..];
-    let db = 20.0 * (level(tail, 13000.0) / level(tail, 7000.0)).log10();
-    println!("harmonic 5: 35000 Hz folds to 13000 Hz, {db:.1} dB under the tone");
-    assert!(db < -60.0, "harmonic 5 (35000 Hz) folds to 13000 Hz at {db:.1} dB");
-}
-
-#[test]
-#[ignore = "the 2x half-band is -52.3 dB at 32 kHz and -63.9 dB at 40 kHz, so the 6th harmonic cannot reach -60 dB (design question)"]
-fn the_sixth_harmonic_does_not_alias_audibly_at_48k() {
-    let input = tone(7000.0, 2.0);
-    let mut p = params();
-    p[DRIVE] = 1.0;
-    let mut overdrive = Overdrive::new(RATE);
-    let out = render(&mut overdrive, &p, &input);
-    let tail = &out[out.len() - 48000..];
-    let db = 20.0 * (level(tail, 6000.0) / level(tail, 7000.0)).log10();
-    println!("harmonic 6: 42000 Hz folds to 6000 Hz, {db:.1} dB under the tone");
-    assert!(db < -60.0, "harmonic 6 (42000 Hz) folds to 6000 Hz at {db:.1} dB");
-}
-
-#[test]
-#[ignore = "the 2x half-band is -52.3 dB at 32 kHz and -55.8 dB at 48 kHz, so the 7th harmonic cannot reach -60 dB (design question)"]
-fn the_seventh_harmonic_does_not_alias_audibly_at_48k() {
-    let input = tone(7000.0, 2.0);
-    let mut p = params();
-    p[DRIVE] = 1.0;
-    let mut overdrive = Overdrive::new(RATE);
-    let out = render(&mut overdrive, &p, &input);
-    let tail = &out[out.len() - 48000..];
-    let db = 20.0 * (level(tail, 1000.0) / level(tail, 7000.0)).log10();
-    println!("harmonic 7: 49000 Hz folds to 1000 Hz, {db:.1} dB under the tone");
-    assert!(db < -60.0, "harmonic 7 (49000 Hz) folds to 1000 Hz at {db:.1} dB");
-}
-
-#[test]
-#[ignore = "the 2x half-band is -52.3 dB at 32 kHz and -55.8 dB at 48 kHz, so the 8th harmonic cannot reach -60 dB (design question)"]
-fn the_eighth_harmonic_does_not_alias_audibly_at_48k() {
-    let input = tone(7000.0, 2.0);
-    let mut p = params();
-    p[DRIVE] = 1.0;
-    let mut overdrive = Overdrive::new(RATE);
-    let out = render(&mut overdrive, &p, &input);
-    let tail = &out[out.len() - 48000..];
-    let db = 20.0 * (level(tail, 8000.0) / level(tail, 7000.0)).log10();
-    println!("harmonic 8: 56000 Hz folds to 8000 Hz, {db:.1} dB under the tone");
-    assert!(db < -60.0, "harmonic 8 (56000 Hz) folds to 8000 Hz at {db:.1} dB");
-}
-
-#[test]
-#[ignore = "the 2x half-band is -52.3 dB at 32 kHz, so the 10th harmonic cannot reach -60 dB (design question)"]
-fn the_tenth_harmonic_does_not_alias_audibly_at_48k() {
-    let input = tone(7000.0, 2.0);
-    let mut p = params();
-    p[DRIVE] = 1.0;
-    let mut overdrive = Overdrive::new(RATE);
-    let out = render(&mut overdrive, &p, &input);
-    let tail = &out[out.len() - 48000..];
-    let db = 20.0 * (level(tail, 22000.0) / level(tail, 7000.0)).log10();
-    println!("harmonic 10: 70000 Hz folds to 22000 Hz, {db:.1} dB under the tone");
-    assert!(db < -60.0, "harmonic 10 (70000 Hz) folds to 22000 Hz at {db:.1} dB");
+    let mut stereo = Overdrive::new(RATE);
+    let (mut left, mut right) = (input.clone(), vec![0.0f32; input.len()]);
+    for (l, r) in left.chunks_mut(128).zip(right.chunks_mut(128)) {
+        stereo.run(&p, l, r);
+    }
+    assert!(right.iter().all(|&x| x.to_bits() == 0), "the left channel reached the right");
+    let mut both = Overdrive::new(RATE);
+    assert_eq!(bits(&left), bits(&render(&mut both, &p, &input)), "the left depends on the right");
 }
 
 #[test]

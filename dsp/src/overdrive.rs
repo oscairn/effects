@@ -52,8 +52,8 @@ pub struct Overdrive {
     cur: [f64; PARAMS],
     /// False until the first block, which takes the controls at once instead of gliding up from zero.
     started: bool,
-    /// The shared 2x path.
-    drive: Drive,
+    /// The shared 2x path, one per channel: each keeps its own channel's history.
+    drive: [Drive; 2],
     /// Input samples in a row that were silent, counted up to `tail`.
     silent: usize,
     /// Silent input samples after which the output has died away: the path's delay.
@@ -62,14 +62,14 @@ pub struct Overdrive {
 
 impl Overdrive {
     pub fn new(rate: f64) -> Overdrive {
-        Overdrive { rate, cur: [0.0; PARAMS], started: false, drive: Drive::new(), silent: 0, tail: PATH_TAIL }
+        Overdrive { rate, cur: [0.0; PARAMS], started: false, drive: [Drive::new(), Drive::new()], silent: 0, tail: PATH_TAIL }
     }
 
     /// As constructed: the path cleared, the controls to be taken at once.
     pub fn clear(&mut self) {
         self.started = false;
         self.silent = 0;
-        self.drive = Drive::new();
+        self.drive = [Drive::new(), Drive::new()];
     }
 
     /// True once the input has been silent long enough for the output to have died away.
@@ -128,8 +128,8 @@ impl Overdrive {
             let (l, r) = (left[i], right[i]);
             // The path runs on every sample so its history is current when the drive comes on; at amount 0 the
             // caller keeps the input, so the output is the input exactly.
-            let driven_l = self.drive.run(l, |z| shape(z, amount, gain, norm));
-            let driven_r = self.drive.run(r, |z| shape(z, amount, gain, norm));
+            let driven_l = self.drive[0].run(l, |z| shape(z, amount, gain, norm));
+            let driven_r = self.drive[1].run(r, |z| shape(z, amount, gain, norm));
             let (wet_l, wet_r) = if amount > 0.0 { (driven_l, driven_r) } else { (l, r) };
             let (mix, output) = (self.cur[MIX] as f32, self.cur[OUTPUT] as f32);
             left[i] = l + mix * (wet_l * output - l);
