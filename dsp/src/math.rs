@@ -55,6 +55,17 @@ pub fn sinf(x: f32) -> f32 {
 
 #[cfg(feature = "std")]
 #[inline]
+pub fn sqrtf(x: f32) -> f32 {
+    x.sqrt()
+}
+#[cfg(not(feature = "std"))]
+#[inline]
+pub fn sqrtf(x: f32) -> f32 {
+    libm::sqrtf(x)
+}
+
+#[cfg(feature = "std")]
+#[inline]
 pub fn powff(x: f32, y: f32) -> f32 {
     x.powf(y)
 }

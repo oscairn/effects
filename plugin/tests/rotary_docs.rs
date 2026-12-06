@@ -25,7 +25,7 @@ fn rows(keep: impl Fn(&str) -> bool) -> Vec<Vec<String>> {
 #[test]
 fn the_parameter_table_is_the_parameter_list() {
     let doc = rows(|c| c.parse::<u32>().is_ok());
-    // The defaults table's rows also start with an id: the parameter table's rows are the ones with 8 cells.
+    // The defaults table's rows also start with an id (7 cells): the parameter table's rows are the ones with 8.
     let doc: Vec<_> = doc.into_iter().filter(|c| c.len() == 8).collect();
     let params = OscairnRotary::PARAMS;
     assert_eq!(doc.len(), params.len(), "docs/rotary.md lists {} parameters, the plugin {}", doc.len(), params.len());
@@ -43,10 +43,10 @@ fn the_parameter_table_is_the_parameter_list() {
 
 #[test]
 fn the_defaults_table_is_each_model_s() {
-    let doc: Vec<_> = rows(|c| c.parse::<u32>().is_ok()).into_iter().filter(|c| c.len() == 5).collect();
+    let doc: Vec<_> = rows(|c| c.parse::<u32>().is_ok()).into_iter().filter(|c| c.len() == 7).collect();
     let ids: Vec<u32> = doc.iter().map(|c| c[0].parse().unwrap()).collect();
     assert_eq!(ids, (5..=13).collect::<Vec<_>>(), "the defaults table lists ids 5-13");
-    for model in 0..3 {
+    for model in 0..MODELS.len() {
         let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
         let mut io = vec![vec![0.0f32; 64]; 2];
         let mut out = vec![vec![0.0f32; 64]; 2];
@@ -83,13 +83,14 @@ fn model_value(m: &Model, field: &str) -> String {
         "horn_squarings" => m.horn_squarings.to_string(),
         "drum_squarings" => m.drum_squarings.to_string(),
         "cabinet_q" => m.cabinet_q.to_string(),
-        "cabinet" => {
-            if m.cabinet.is_some() {
-                "Some(VCM)".into()
-            } else {
-                "None".into()
-            }
-        }
+        // Each cabinet named by the constant it is (their drum corners differ).
+        "cabinet" => match m.cabinet.as_ref().map(|c| c.drum_lp) {
+            None => "None".into(),
+            Some(x) if x == VCM.drum_lp => "Some(VCM)".into(),
+            Some(x) if x == VCM_CLASSIC.drum_lp => "Some(VCM_CLASSIC)".into(),
+            Some(x) if x == VCM_OVERDRIVE.drum_lp => "Some(VCM_OVERDRIVE)".into(),
+            Some(_) => panic!("a cabinet the docs test does not know: add it to model_value"),
+        },
         _ => panic!("Model.{field} has no value here: add it to model_value"),
     }
 }
@@ -110,19 +111,31 @@ fn cabinet_value(c: &Cabinet, field: &str) -> String {
         "horn_gain_db" => c.horn_gain_db.to_string(),
         "horn_am" => c.horn_am.to_string(),
         "drum_am" => c.drum_am.to_string(),
-        "horn_aim_up" => c.horn_aim_up.to_string(),
+        "horn_up_ratio" => c.horn_up_ratio.to_string(),
         "horn_aim_down" => c.horn_aim_down.to_string(),
         "drum_aim_up" => c.drum_aim_up.to_string(),
         "drum_aim_down" => c.drum_aim_down.to_string(),
         "drum_mono" => c.drum_mono.to_string(),
-        "drive_scale" => c.drive_scale.to_string(),
+        "drum_drive_ceiling" => c.drum_drive_ceiling.to_string(),
+        "horn_drive_ceiling" => c.horn_drive_ceiling.to_string(),
+        "drive_asymmetry" => c.drive_asymmetry.to_string(),
+        "noise_lp_hz" => c.noise_lp_hz.to_string(),
+        "noise_lp_q" => c.noise_lp_q.to_string(),
+        "noise_drum_rms" => c.noise_drum_rms.to_string(),
+        "noise_horn_rms" => c.noise_horn_rms.to_string(),
+        "tone" => format!("{:?}", c.tone),
+        "pre_drive_db" => c.pre_drive_db.to_string(),
+        "horn_second_gain" => c.horn_second_gain.to_string(),
+        "horn_second_delay_ms" => c.horn_second_delay_ms.to_string(),
+        "horn_second_angle" => c.horn_second_angle.to_string(),
         _ => panic!("Cabinet.{field} has no value here: add it to cabinet_value"),
     }
 }
 
 #[test]
 fn the_field_tables_are_the_model_structs() {
-    for (strukt, header, columns) in [("Model", "pub struct Model {", 3), ("Cabinet", "pub struct Cabinet {", 1)] {
+    let cabinets = [&VCM, &VCM_CLASSIC, &VCM_OVERDRIVE];
+    for (strukt, header, columns) in [("Model", "pub struct Model {", MODELS.len()), ("Cabinet", "pub struct Cabinet {", cabinets.len())] {
         let code = fields(header);
         let doc = rows(|c| c.starts_with(&format!("{strukt}.")));
         let names: Vec<String> = doc.iter().map(|c| c[0].trim_start_matches(&format!("{strukt}.")).to_string()).collect();
@@ -131,7 +144,7 @@ fn the_field_tables_are_the_model_structs() {
         for ((name, ty), c) in code.iter().zip(&doc) {
             assert_eq!(&c[1], ty, "{strukt}.{name}: type");
             for col in 0..columns {
-                let want = if strukt == "Model" { model_value(&MODELS[col], name) } else { cabinet_value(MODELS[2].cabinet.as_ref().unwrap(), name) };
+                let want = if strukt == "Model" { model_value(&MODELS[col], name) } else { cabinet_value(cabinets[col], name) };
                 assert_eq!(c[2 + col], want, "{strukt}.{name}: value in column {col}");
             }
         }
@@ -148,6 +161,7 @@ fn the_vcm_constants_are_the_code_s() {
         ("VCM_TONE_LOW_DB", VCM_TONE_LOW_DB.to_string()),
         ("VCM_TONE_DRUM_DB", VCM_TONE_DRUM_DB.to_string()),
         ("VCM_TONE_DRUM_POWER", VCM_TONE_DRUM_POWER.to_string()),
+        ("VCM_TONE_CLASSIC_LOW_DB", VCM_TONE_CLASSIC_LOW_DB.to_string()),
         ("VCM_DRIVE_IN_DB", format!("{:?}", VCM_DRIVE_IN_DB)),
         ("VCM_DRIVE_OUT_DB", format!("{:?}", VCM_DRIVE_OUT_DB)),
     ];
