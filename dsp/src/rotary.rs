@@ -13,7 +13,7 @@
 //! it speeds up and `brake` when it slows down: after one time constant it has gone 63% of the way.
 use crate::eq::Biquad;
 use crate::math;
-use crate::oversample::Drive;
+use crate::oversample::{shape, Drive, DRIVE_SLOPE};
 use crate::MAX_PARAMS;
 
 // The parameter table's indices.
@@ -117,30 +117,6 @@ impl Rotor {
     }
 }
 
-
-/// The asymmetric tube-like curve (`data/measurements/rotary-drive/README.md`): `u (27 + u^2) / (27 + 9 u^2)`
-/// with `u = x + 0.5`, which reaches 1 at `u = 3` with zero slope and is held at +-1 past it, minus its value at
-/// `x = 0` (`13.625 / 29.25`) so silence stays silent. The measurement found it within 0.5 dB of
-/// `tanh(x + 0.5) - tanh(0.5)` (0.387 dB), and it is a divide, not a libm call.
-#[inline]
-fn drive_curve(x: f32) -> f32 {
-    let u = (x + 0.5).clamp(-3.0, 3.0);
-    let v = u * u;
-    u * (27.0 + v) / (27.0 + 9.0 * v) - 0.465_811_97
-}
-
-
-/// `amount` of the curve on `z`: `gain` into it and `norm` (`1 / (gain DRIVE_SLOPE)`) back out, the curve faded in
-/// up to amount 1; the input itself at amount 0.
-#[inline(always)]
-fn shape(z: f32, amount: f32, gain: f32, norm: f32) -> f32 {
-    if amount > 0.0 {
-        z + amount.min(1.0) * (drive_curve(gain * z) * norm - z)
-    } else {
-        z
-    }
-}
-
 /// The drum's drive delay: the low band 15 samples back, so it lines up with the horn's 2x path at the crossover.
 /// The drum's band is below the crossover (at most 2 kHz), so its curve runs at the base rate: what it makes
 /// above 24 kHz is far down (`the_drive_does_not_alias_audibly_at_48k` checks a driven 700 Hz).
@@ -158,11 +134,6 @@ impl Delay15 {
         y
     }
 }
-
-
-/// The curve's slope at rest: the derivative of `u (27 + u^2) / (27 + 9 u^2)` at `u = 0.5`, 689.0625 / 855.5625.
-const DRIVE_SLOPE: f32 = 0.805_391_5;
-
 
 /// The rotary speaker kernel: the signal path and the rotors' state, with no allocation. The two delay lines are its
 /// memory; the host hands them in on every call.

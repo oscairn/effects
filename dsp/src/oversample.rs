@@ -9,7 +9,8 @@
 /// Hamming-windowed sinc at a quarter of the 2x rate, 31 taps (`data/measurements/rotary-drive/measure.py`,
 /// `halfband`, whose response table is in `results.txt`).
 #[allow(clippy::excessive_precision)] // the values as results.txt prints them
-pub(crate) const HALFBAND: [f32; 8] = [3.15110202e-01, -9.67818893e-02, 4.90197225e-02, -2.67418089e-02, 1.40711426e-02, -6.71923004e-03, 2.93259117e-03, -1.69765273e-03];
+pub(crate) const HALFBAND: [f32; 8] =
+    [3.15110202e-01, -9.67818893e-02, 4.90197225e-02, -2.67418089e-02, 1.40711426e-02, -6.71923004e-03, 2.93259117e-03, -1.69765273e-03];
 
 /// The half-band as the up path's taps over the last 16 inputs, newest first, for the 2x sample between inputs
 /// 8 and 7 back (times 2, the zero-stuffing's gain).
@@ -106,5 +107,30 @@ impl Drive {
         self.w[self.wp + 32] = o;
         let w: &[f32; 32] = self.w[self.wp..self.wp + 32].try_into().unwrap();
         dot(&DOWN, w)
+    }
+}
+
+/// The curve's slope at rest: the derivative of `u (27 + u^2) / (27 + 9 u^2)` at `u = 0.5`, 689.0625 / 855.5625.
+pub(crate) const DRIVE_SLOPE: f32 = 0.805_391_5;
+
+/// The asymmetric tube-like curve (`data/measurements/rotary-drive/README.md`): `u (27 + u^2) / (27 + 9 u^2)`
+/// with `u = x + 0.5`, which reaches 1 at `u = 3` with zero slope and is held at +-1 past it, minus its value at
+/// `x = 0` (`13.625 / 29.25`) so silence stays silent. The measurement found it within 0.5 dB of
+/// `tanh(x + 0.5) - tanh(0.5)` (0.387 dB), and it is a divide, not a libm call.
+#[inline]
+pub(crate) fn drive_curve(x: f32) -> f32 {
+    let u = (x + 0.5).clamp(-3.0, 3.0);
+    let v = u * u;
+    u * (27.0 + v) / (27.0 + 9.0 * v) - 0.465_811_97
+}
+
+/// `amount` of the curve on `z`: `gain` into it and `norm` (`1 / (gain DRIVE_SLOPE)`) back out, the curve faded in
+/// up to amount 1; the input itself at amount 0.
+#[inline(always)]
+pub(crate) fn shape(z: f32, amount: f32, gain: f32, norm: f32) -> f32 {
+    if amount > 0.0 {
+        z + amount.min(1.0) * (drive_curve(gain * z) * norm - z)
+    } else {
+        z
     }
 }
