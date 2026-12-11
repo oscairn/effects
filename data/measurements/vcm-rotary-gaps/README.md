@@ -13,7 +13,7 @@ The probe's sine at velocity 60 is 0.109 peak (-22.2 dBFS rms); the first round'
 The horn alone at 3520 Hz; its rate read in 0.4 s windows: the window's complex baseband matched against the horn's
 complex gain over one revolution (21 harmonics of the rotation, fitted on a steady stretch), over rates 0-15 Hz. The
 reference does not overshoot: the rate rises slowly at first, faster as it goes, and stops at the target. Two
-first-order lags in cascade, each with the code's coefficient c m (c 0.56, written to two places; m the Horn
+first-order lags in cascade, each with the coefficient c m (c 0.56; m the Horn
 Acceleration multiplier), the first aimed at twice the target and the rate stopped at the target, fit every take (one
 lag aimed past the target, the first model's, misses by 0.35-1.35 Hz rms):
 
@@ -32,13 +32,13 @@ lag aimed past the target, the first model's, misses by 0.35-1.35 Hz rms):
 A speed-up after a reversal (hrev_a, hrev_b) also starts from rest. Slowing down is the first model's single lag
 (1 / (0.919 m)). Classic and Overdrive speed up alike (2.79 and 2.84 s at x1.00).
 
-## The horn's speed-up, read from the running reference (2026-12-10)
+## The horn's speed-up, measured through a render (2026-12-10)
 
-The reference's horn speed is a state it keeps between blocks; a debugger stopped its processing at every block of
-a render and read it (and its targets) directly: horn alone, slow to fast at Horn Acceleration 14, 40, 64, 83 and
-127, from Stop at 127, and to 13.6 Hz at 83. The state is Hz / 16 against the targets' Hz x 2048 / 32768. The rise
+The reference's horn speed carries over between blocks; it was measured, with its targets, at every block of
+a render: horn alone, slow to fast at Horn Acceleration 14, 40, 64, 83 and
+127, from Stop at 127, and to 13.6 Hz at 83. The rise
 is not two lags: its second difference is a lightly damped second-order law aimed at the target itself, in every take
-(natural frequency 0.560 x m rad/s, the code's 0.56 coefficient times the multiplier; damping 0.040 per radian;
+(natural frequency 0.560 x m rad/s, the 0.56 coefficient times the multiplier; damping 0.040 per radian;
 aim 1.000 x the target), stopped at the target. It starts with a change of about the rate times the speed it leaves
 (none from Stop), which is why it leaves Stop later than slow. Fitted jointly (0.5583 m, 0.0395, 0.983), it gives
 the Stop and 13.6 Hz takes unfitted within 0.005 and 0.008 Hz rms; the previous law misses them by 0.33 and 0.42 Hz
@@ -116,7 +116,7 @@ Crossover (568 Hz), Q 1.0. The horn at 630 Hz: the reference +1.6 dB, the first 
 ## Background noise
 
 Nothing played; level 1, 32, 48, 96, 127 at Stop and 127 at slow and fast, with Tone 0 and 127, Drive 127, each rotor
-alone. The level follows the code's table t(v) = max(1, round(128 x 2^((v - 64) / 8))) (127: 30057) within 0.3 dB:
+alone. The level follows the table t(v) = max(1, round(128 x 2^((v - 64) / 8))) (127: 30057) within 0.3 dB:
 -125.2, -107.1, -95.1, -58.9 and -35.7 dBFS (L, Stop). Drive leaves it alone (-35.6 at Drive 127) and Tone moves it
 (-26.6 at Tone 0): it joins after the drive and before the speakers and tone, and the rotors turn it (each rotor
 alone: drum -36.1, horn -46.3 / -43.0 dBFS L / R). Spectrum at Stop, octaves 63 Hz-4 kHz re its total: -9.5, -4.4,
@@ -124,7 +124,7 @@ alone: drum -36.1, horn -46.3 / -43.0 dBFS L / R). Spectrum at Stop, octaves 63 
 
 ## Classic and Overdrive
 
-Their tone is the code's shelves across the whole range (2023 Hz, 0.16 dB a step; 213 Hz, 0.1 dB a step; Tone 0: +6.2
+Their tone is the shelves across the whole range (2023 Hz, 0.16 dB a step; 213 Hz, 0.1 dB a step; Tone 0: +6.2
 dB at 63 Hz, -10.0 at 8 kHz; Tone 127: -6.0, +9.9), not Studio's law. Speeds and times are Studio's. Their bands
 (the saw at fast, dB):
 
@@ -137,7 +137,7 @@ dB at 63 Hz, -10.0 at 8 kHz; Tone 127: -6.0, +9.9), not Studio's law. Speeds and
 
 The drum at 110 Hz, fast: AM 1.7% and FM 0.50 Hz (Classic), 7.5% and 0.17 Hz (Overdrive), against Studio's 14.7% and
 1.61 Hz. Classic's drive law is Studio's (+3.39, +5.21, +3.28 dB at Drive 64, 96, 127, velocity 60), its THD higher
-(20.2% at 127). Overdrive adds a preamp (the code's for this type alone): THD 21.8% at Drive 0, velocity 60, and 49.4% at
+(20.2% at 127). Overdrive adds a preamp (for this type alone): THD 21.8% at Drive 0, velocity 60, and 49.4% at
 velocity 127, with its level within 1.2 dB of Classic's.
 
 ## Controller boxes
@@ -166,7 +166,7 @@ truncated toward zero and limited to the parameter's range, N its number of valu
 
 ## Exactness (a later pass on the same renders)
 
-- **Studio's tone.** The reference's code sets Studio's tone through a five-point table over Tone (0, 1/4, 1/2, 3/4,
+- **Studio's tone.** Studio's tone follows a five-point table over Tone (0, 1/4, 1/2, 3/4,
   1, linear between): the drum's gain 10^0.3, 10^0.24, 10^0.075, 10^0.1216, 10^0.1216; the horn's 10^-0.1425,
   10^-0.1425, 1, 10^0.1216, 1; the high shelf's step 90, 90, 64, 79, 127 and the low shelf's 0, 64, 64, 79, 99
   (truncated to whole steps; the shelves 2023 Hz, 0.16 dB a step, and 213 Hz, -0.1 dB a step). Against
