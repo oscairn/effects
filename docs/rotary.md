@@ -101,8 +101,7 @@ Frequencies marked "x Crossover" are ratios to the Crossover parameter; gains in
 | Cabinet.horn_gain_db | f64 | 7.5 | 9.5 | -2.3 | The horn band's gain, before Horn Level. |
 | Cabinet.horn_am | f64 | 1.25 | 1.1 | 1.1 | The AM parameter's scale for the horn. |
 | Cabinet.drum_am | f64 | 0.366 | 0.047 | 0.204 | The AM parameter's scale for the drum. |
-| Cabinet.horn_up_ratio | f64 | 2.21 | 2.21 | 2.21 | Speeding up, the horn runs two lags in cascade, each with Horn Accel's time constant, the first aimed at this times the target; it stops at the target. |
-| Cabinet.horn_up_delay_ms | f64 | 197 | 197 | 197 | How long the horn holds its speed after a switch upward before the cascade starts, ms. |
+| Cabinet.horn_up_delay_ms | f64 | 70 | 70 | 70 | How long the horn holds its speed after a switch upward before it starts to speed up, ms. |
 | Cabinet.horn_aim_down | f64 | 0 | 0 | 0 | How far under its target the horn's lag aims when it slows down, Hz. |
 | Cabinet.drum_aim_up | f64 | 0.84 | 0.84 | 0.84 | The drum's, speeding up. |
 | Cabinet.drum_aim_down | f64 | 0.45 | 0.45 | 0.45 | The drum's, slowing down. |
@@ -138,19 +137,24 @@ A Tone step is 1/127 of the control (0.5 is the reference's 64).
 | VCM_STUDIO_TONE | [[0.3, -0.1425, 26.0, -64.0], [0.24, -0.1425, 26.0, 0.0], [0.075, 0.0, 0.0, 0.0], [0.1216, 0.1216, 15.0, 15.0], [0.1216, 0.0, 63.0, 35.0]] | Studio: at Tone 0, 1/4, 1/2, 3/4 and 1 (linear between) the drum's and the horn's gains as powers of ten and the high and low shelves' steps over 64 (truncated to whole steps); the gains against their value at step 64. |
 | VCM_DRIVE_IN_DB | [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0] | The gain into the drive curve at Drive 0, 0.1 ... 1 (linear between). |
 | VCM_DRIVE_OUT_DB | [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0] | The gain out of it. A quiet signal comes out at the two gains' product. |
+| VCM_HORN_UP_RATE | 0.997 | The horn speeding up (a measured cabinet): a second-order rise to the target, stopped there; its natural frequency times the Horn Accel time, rad. |
+| VCM_HORN_UP_DAMPING | 0.0395 | Its damping: the speed's change lost per radian. |
+| VCM_HORN_UP_KICK | 0.983 | The speed's change when it starts, as a fraction of the rate times the speed it leaves (none from Stop). |
 
 With a measured cabinet each band's drive sits between its crossover filter and its speaker's, always in the path: the
 drum's and the horn's 2x paths run at every Drive (both 15 samples late), so the speaker filters shape what the drive
 adds, and the curve (`u / sqrt(1 + (u / ceiling)^2)`, its ceiling the cabinet's) compresses a loud tone as the
 reference does. The background noise (Noise) joins each band after its drive. The horn is heard from two mouths, each
 with the model's pattern and Doppler at its own angle, the second `horn_second_delay_ms` later. Speeding up, the horn
-holds its speed for `horn_up_delay_ms`, then runs two lags in cascade aimed at `horn_up_ratio` times its target, so its
-rate rises slowly at first and stops at the target. Studio's tone is the reference's own tone law (`VCM_STUDIO_TONE`,
+holds its speed for `horn_up_delay_ms`, then rises as the reference's own speed state does (read while it renders): a
+lightly damped second-order rise whose natural frequency is `VCM_HORN_UP_RATE` over the Horn Accel time, starting with
+a change of `VCM_HORN_UP_KICK` times that rate times the speed it leaves, and stopped at the target. Studio's tone is the reference's own tone law (`VCM_STUDIO_TONE`,
 read from its code). Overdrive's preamp keeps a tone's level while its harmonics grow with the level, as the
 reference's does.
 
-Known differences from the reference (data/measurements/vcm-rotary-gaps/README.md): the horn's speed-up reaches its
-target within 6%; the horn's pattern is the measured one's statistics (its AM harmonics and Doppler averaged over
+Known differences from the reference (data/measurements/vcm-rotary-gaps/README.md): the horn's speed-up follows the
+reference's speed within 0.06 Hz and reaches its target within 2% of the reference's time (its 70 ms start is measured
+from renders, not read); the horn's pattern is the measured one's statistics (its AM harmonics and Doppler averaged over
 frequency), not its shape at each frequency, and Classic's and Overdrive's 2nd-5th AM harmonics are a third under; the
 drive's THD is within a factor of 2.1 of the reference's (Overdrive's preamp at Drive 0 within a factor of 1.25);
 Classic's and Overdrive's band levels are within 3 dB, Studio's within 2.5.

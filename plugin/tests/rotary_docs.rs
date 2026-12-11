@@ -111,7 +111,6 @@ fn cabinet_value(c: &Cabinet, field: &str) -> String {
         "horn_gain_db" => c.horn_gain_db.to_string(),
         "horn_am" => c.horn_am.to_string(),
         "drum_am" => c.drum_am.to_string(),
-        "horn_up_ratio" => c.horn_up_ratio.to_string(),
         "horn_up_delay_ms" => c.horn_up_delay_ms.to_string(),
         "horn_aim_down" => c.horn_aim_down.to_string(),
         "drum_aim_up" => c.drum_aim_up.to_string(),
@@ -168,6 +167,9 @@ fn the_vcm_constants_are_the_code_s() {
         ("VCM_STUDIO_TONE", format!("{:?}", VCM_STUDIO_TONE)),
         ("VCM_DRIVE_IN_DB", format!("{:?}", VCM_DRIVE_IN_DB)),
         ("VCM_DRIVE_OUT_DB", format!("{:?}", VCM_DRIVE_OUT_DB)),
+        ("VCM_HORN_UP_RATE", VCM_HORN_UP_RATE.to_string()),
+        ("VCM_HORN_UP_DAMPING", VCM_HORN_UP_DAMPING.to_string()),
+        ("VCM_HORN_UP_KICK", VCM_HORN_UP_KICK.to_string()),
     ];
     assert_eq!(doc.len(), want.len(), "docs/rotary.md lists {} VCM constants", doc.len());
     for ((name, value), c) in want.iter().zip(&doc) {

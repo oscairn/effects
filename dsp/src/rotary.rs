@@ -12,8 +12,8 @@
 //! its Stop switch. A rotor's speed approaches the target as a first-order lag whose time constant is `accel` when
 //! it speeds up and `brake` when it slows down: after one time constant it has gone 63% of the way. A model with a
 //! measured [`Cabinet`] aims the lag past the target by its `aim` offsets and stops it at the target, as the
-//! reference it was measured from does, so a rotor arrives in a finite time; its horn speeds up through two lags in
-//! cascade aimed at a multiple of the target, so its rate rises slowly at first.
+//! reference it was measured from does, so a rotor arrives in a finite time; its horn speeds up as a lightly damped
+//! second-order rise stopped at the target (the reference's own speed state), so its rate rises slowly at first.
 //!
 //! A model with a [`Cabinet`] (the Yamaha VCM models) replaces the setBfree-style signal path's band split, cabinet
 //! and tone with its measured ones: each band's crossover filter (scaled by the Crossover control), its drive (a gain
@@ -114,10 +114,7 @@ pub struct Cabinet {
     /// The AM control's scale for each rotor.
     pub horn_am: f64,
     pub drum_am: f64,
-    /// Speeding up, the horn runs two lags in cascade, each with the Horn Accel time constant, the first aimed at this
-    /// times the target; it stops at the target.
-    pub horn_up_ratio: f64,
-    /// How long the horn holds its speed after a switch upward before the cascade starts, ms.
+    /// How long the horn holds its speed after a switch upward before it starts to speed up, ms.
     pub horn_up_delay_ms: f64,
     /// How far past the target each rotor's lag aims, in Hz: the horn's when it slows down, the drum's when it speeds
     /// up and when it slows down.
@@ -202,8 +199,7 @@ pub const VCM: Cabinet = Cabinet {
     horn_gain_db: 7.5,
     horn_am: 1.25,
     drum_am: 0.366,
-    horn_up_ratio: 2.21,
-    horn_up_delay_ms: 197.0,
+    horn_up_delay_ms: 70.0,
     horn_aim_down: 0.0,
     drum_aim_up: 0.84,
     drum_aim_down: 0.45,
@@ -244,8 +240,7 @@ pub const VCM_CLASSIC: Cabinet = Cabinet {
     horn_gain_db: 9.5,
     horn_am: 1.1,
     drum_am: 0.047,
-    horn_up_ratio: 2.21,
-    horn_up_delay_ms: 197.0,
+    horn_up_delay_ms: 70.0,
     horn_aim_down: 0.0,
     drum_aim_up: 0.84,
     drum_aim_down: 0.45,
@@ -286,8 +281,7 @@ pub const VCM_OVERDRIVE: Cabinet = Cabinet {
     horn_gain_db: -2.3,
     horn_am: 1.1,
     drum_am: 0.204,
-    horn_up_ratio: 2.21,
-    horn_up_delay_ms: 197.0,
+    horn_up_delay_ms: 70.0,
     horn_aim_down: 0.0,
     drum_aim_up: 0.84,
     drum_aim_down: 0.45,
@@ -327,6 +321,13 @@ pub const VCM_STUDIO_TONE: [[f64; 4]; 5] =
 /// reference's Drive 0-127 in tenths), linear between.
 pub const VCM_DRIVE_IN_DB: [f64; 11] = [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0];
 pub const VCM_DRIVE_OUT_DB: [f64; 11] = [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0];
+/// A measured cabinet's horn speeding up, read from the reference's speed state while it renders: a second-order
+/// rise toward the target, stopped there. Its natural frequency times the Horn Accel time (rad).
+pub const VCM_HORN_UP_RATE: f64 = 0.997;
+/// Its damping: the speed's change lost per radian.
+pub const VCM_HORN_UP_DAMPING: f64 = 0.0395;
+/// The speed's change when it starts, as a fraction of the rate times the speed it leaves (none from Stop).
+pub const VCM_HORN_UP_KICK: f64 = 0.983;
 
 /// The Studio tone at `tone` (0-1): the drum's and the horn's gains (linear) and the high and low shelves' steps over
 /// 64, whole steps (`VCM_STUDIO_TONE`).
@@ -375,9 +376,9 @@ struct Rotor {
     c: f64,
     s: f64,
     speed: f64,
-    /// The first lag of a cascaded speed-up (the speed follows it); the speed itself otherwise.
+    /// A measured cabinet's horn speeding up: its speed's change per sample (while it waits, the speed it leaves).
     pull: f64,
-    /// Samples left before a cascaded speed-up starts.
+    /// Samples left before a measured cabinet's horn starts to speed up.
     wait: usize,
 }
 
@@ -639,11 +640,12 @@ impl Rotary {
             Some(c) => (aim(horn_target, horn_up, (0.0, c.horn_aim_down)), aim(drum_target, drum_up, (c.drum_aim_up, c.drum_aim_down))),
             None => (horn_target, drum_target),
         };
-        // A measured cabinet's horn speeds up through two lags in cascade, the first aimed at a multiple of the target.
-        let horn_pull = match cabinet {
-            Some(c) if horn_up && c.horn_up_ratio > 0.0 => Some(horn_target * c.horn_up_ratio),
-            _ => None,
-        };
+        // A measured cabinet's horn speeds up as the reference's does (its speed state read from the running
+        // reference): a second-order rise whose natural frequency is the reciprocal of the Horn Accel time, lightly
+        // damped, starting with the speed's change at the rate times the speed it leaves (none from Stop) and
+        // stopped at the target. `horn_a` is that rate per sample.
+        let horn_spring = cabinet.is_some() && horn_up;
+        let horn_a = VCM_HORN_UP_RATE / ((p[HORN_ACCEL] as f64).max(1e-3) * self.rate);
         let horn_wait = cabinet.map_or(0, |c| (c.horn_up_delay_ms * 1e-3 * self.rate) as usize);
         self.r_h = model.horn_radius * self.cur[DOPPLER];
         self.r_d = model.drum_radius * self.cur[DOPPLER];
@@ -748,17 +750,19 @@ impl Rotary {
                     gliding |= self.cur[k] != target[k];
                 }
             }
-            match horn_pull {
-                Some(_) if self.horn.wait > 0 => self.horn.wait -= 1,
-                Some(pull) => {
-                    self.horn.pull += horn_k * (pull - self.horn.pull);
-                    self.horn.speed = (self.horn.speed + horn_k * (self.horn.pull - self.horn.speed)).min(horn_target);
+            if horn_spring && self.horn.wait > 0 {
+                // Waiting, `pull` holds the speed it leaves; when the wait ends it becomes the first change.
+                self.horn.wait -= 1;
+                if self.horn.wait == 0 {
+                    self.horn.pull *= VCM_HORN_UP_KICK * horn_a;
                 }
-                None => {
-                    self.horn.speed = approach(self.horn.speed, horn_target, horn_aim, horn_k);
-                    self.horn.pull = self.horn.speed;
-                    self.horn.wait = horn_wait;
-                }
+            } else if horn_spring {
+                self.horn.pull += horn_a * (horn_a * (horn_target - self.horn.speed) - VCM_HORN_UP_DAMPING * self.horn.pull);
+                self.horn.speed = (self.horn.speed + self.horn.pull).min(horn_target);
+            } else {
+                self.horn.speed = approach(self.horn.speed, horn_target, horn_aim, horn_k);
+                self.horn.pull = self.horn.speed;
+                self.horn.wait = horn_wait + 1;
             }
             self.drum.speed = approach(self.drum.speed, drum_target, drum_aim, drum_k);
             self.horn.turn(self.horn.speed * turn);
