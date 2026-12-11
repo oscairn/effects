@@ -32,6 +32,40 @@ lag aimed past the target, the first model's, misses by 0.35-1.35 Hz rms):
 A speed-up after a reversal (hrev_a, hrev_b) also starts from rest. Slowing down is the first model's single lag
 (1 / (0.919 m)). Classic and Overdrive speed up alike (2.79 and 2.84 s at x1.00).
 
+## The horn's speed-up, read from the running reference (2026-12-10)
+
+The reference's horn speed is a state it keeps between blocks; a debugger stopped its processing at every block of
+a render and read it (and its targets) directly: horn alone, slow to fast at Horn Acceleration 14, 40, 64, 83 and
+127, from Stop at 127, and to 13.6 Hz at 83. The state is Hz / 16 against the targets' Hz x 2048 / 32768. The rise
+is not two lags: its second difference is a lightly damped second-order law aimed at the target itself, in every take
+(natural frequency 0.560 x m rad/s, the code's 0.56 coefficient times the multiplier; damping 0.040 per radian;
+aim 1.000 x the target), stopped at the target. It starts with a change of about the rate times the speed it leaves
+(none from Stop), which is why it leaves Stop later than slow. Fitted jointly (0.5583 m, 0.0395, 0.983), it gives
+the Stop and 13.6 Hz takes unfitted within 0.005 and 0.008 Hz rms; the previous law misses them by 0.33 and 0.42 Hz
+rms (up to 0.96 Hz). The reference's speed 0.5-2 s into the rise and its arrival:
+
+| Multiplier | 0.5 s | 1 s | 1.5 s | 2 s | Arrives (s) |
+| --- | --- | --- | --- | --- | --- |
+| x0.21 | 0.811 | 0.887 | 0.983 | 1.099 | |
+| x0.62 | 0.976 | 1.372 | 1.930 | 2.633 | |
+| x1.00 | 1.196 | 2.072 | 3.313 | 4.816 | |
+| x1.30 | 1.413 | 2.774 | 4.652 | 6.793 | 2.029 |
+| x2.00 | 2.057 | 4.789 | 6.896 | 6.896 | 1.324 |
+| x2.00 from Stop | 1.030 | 3.812 | 6.896 | 6.896 | 1.431 |
+| x1.30 to 13.6 Hz | 1.845 | 4.452 | 8.217 | 12.625 | |
+
+The rise starts after the switch reaches it: fresh renders of five speed-up takes, tracked as above against the
+model's renders of the same takes, put the start 50-105 ms after the switch (70 ms used). Arrival (first window within
+0.03 Hz) and the tracked rate's rms difference over the first 3.5 s, the previous law and this one:
+
+| Take | Reference arrives | Previous | Now | Rate rms, previous | Now |
+| --- | --- | --- | --- | --- | --- |
+| hacc_64 | 2.79 | 2.84 | 2.84 | 0.16 | 0.19 |
+| hacc_127 | 1.46 | 1.60 | 1.51 | 0.31 | 0.24 |
+| hstop_83 | 2.39 | 2.39 | 2.39 | 0.35 | 0.23 |
+| hfast_127 | 2.34 | 2.39 | 2.34 | 0.37 | 0.41 |
+| hslow_127 | 2.00 | 2.15 | 2.00 | 0.36 | 0.09 |
+
 ## The horn's modulation
 
 The horn alone at slow with the 55 Hz saw (hpat_saw_m30, m0): each harmonic's complex gain over one revolution is

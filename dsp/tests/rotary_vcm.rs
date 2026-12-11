@@ -475,28 +475,29 @@ fn horn_rise(start: f64, target: f64, m: f64) -> Vec<(f64, f64)> {
 
 #[test]
 fn the_horn_speeds_up_as_the_reference_s() {
-    // hacc_*, hstop_*, hfast_*, hslow_127 in data/measurements/vcm-rotary-gaps: the horn alone at 3520 Hz, the wheel
-    // switching to fast through the stored box; its rate read window by window (0.4 s) against its pattern over one
-    // revolution. The rise is convex up to the target and stops there: the time it gets there within 6%, and its
-    // rate a third and two thirds of the way there within 0.9 Hz. (start Hz, target Hz, multiplier, arrival s,
-    // [(s after the switch, Hz)]); start 0 is Stop.
+    // The reference's own horn speed, read from its state while it renders the horn speeding up (data/measurements/
+    // vcm-rotary-gaps, "The horn's speed-up, read from the running reference"): its speed 0.5, 1, 1.5 and 2 s after the
+    // rise starts within 0.06 Hz, and the time it gets to the target within 2%. The rise starts 70 ms after the switch
+    // (the takes' tracked rate against the model's). (start Hz, target Hz, multiplier, arrival s or 0 when past the
+    // capture, [(s after the rise starts, Hz)]); start 0 is Stop.
+    const DELAY: f64 = 0.070;
     for (take, start, target, m, arrive, points) in [
-        ("hacc_14", 0.7563, 6.8967, 0.21, 12.56, [(4.19, 1.82), (8.37, 4.04)]),
-        ("hacc_40", 0.7563, 6.8967, 0.62, 4.37, [(1.46, 1.83), (2.91, 4.06)]),
-        ("hacc_64", 0.7563, 6.8967, 1.0, 2.74, [(0.91, 1.79), (1.83, 4.02)]),
-        ("hacc_83", 0.7563, 6.8967, 1.3, 2.30, [(0.77, 1.83), (1.53, 4.28)]),
-        ("hacc_127", 0.7563, 6.8967, 2.0, 1.51, [(0.5, 2.31), (1.0, 4.25)]),
-        ("hstop_83", 0.0, 6.8967, 1.3, 2.34, [(0.78, 1.41), (1.56, 3.85)]),
-        ("hfast_1", 0.7563, 3.49, 1.3, 2.00, [(0.67, 1.44), (1.33, 2.44)]),
-        ("hfast_127", 0.7563, 13.627, 1.3, 2.34, [(0.78, 2.87), (1.56, 8.61)]),
-        ("hslow_127", 1.4933, 6.8967, 1.3, 2.00, [(0.67, 2.68), (1.33, 4.75)]),
+        ("x0.21", 0.7563, 6.8967, 0.21, 0.0, [(0.5, 0.811), (1.0, 0.887), (1.5, 0.983), (2.0, 1.099)]),
+        ("x0.62", 0.7563, 6.8967, 0.62, 0.0, [(0.5, 0.976), (1.0, 1.372), (1.5, 1.93), (2.0, 2.633)]),
+        ("x1.00", 0.7563, 6.8967, 1.0, 0.0, [(0.5, 1.196), (1.0, 2.072), (1.5, 3.313), (2.0, 4.816)]),
+        ("x1.30", 0.7563, 6.8967, 1.3, 2.029, [(0.5, 1.413), (1.0, 2.774), (1.5, 4.652), (2.0, 6.793)]),
+        ("x2.00", 0.7563, 6.8967, 2.0, 1.324, [(0.5, 2.057), (1.0, 4.789), (1.5, 6.896), (2.0, 6.896)]),
+        ("from Stop, x2.00", 0.0, 6.8967, 2.0, 1.431, [(0.5, 1.03), (1.0, 3.812), (1.5, 6.896), (2.0, 6.896)]),
+        ("to 13.6 Hz, x1.30", 0.7563, 13.627, 1.3, 0.0, [(0.5, 1.845), (1.0, 4.452), (1.5, 8.217), (2.0, 12.625)]),
     ] {
         let track = horn_rise(start, target, m);
-        let got = track.iter().find(|s| s.1 >= target - 0.03).unwrap().0;
-        assert!((got / arrive - 1.0).abs() <= 0.06, "{take}: the horn reaches {target} Hz {got:.2} s after the switch, the reference {arrive} s");
+        if arrive > 0.0 {
+            let got = track.iter().find(|s| s.1 >= target - 1e-3).unwrap().0 - DELAY;
+            assert!((got / arrive - 1.0).abs() <= 0.02, "{take}: the horn reaches {target} Hz {got:.3} s into its rise, the reference {arrive} s");
+        }
         for (u, want) in points {
-            let got = at(&track.iter().map(|&(t, v)| (t, v, 0.0)).collect::<Vec<_>>(), u).0;
-            assert!((got - want).abs() <= 0.9, "{take}: {got:.2} Hz {u} s after the switch, the reference {want} Hz");
+            let got = at(&track.iter().map(|&(t, v)| (t, v, 0.0)).collect::<Vec<_>>(), u + DELAY).0;
+            assert!((got - want).abs() <= 0.06, "{take}: {got:.3} Hz {u} s into the rise, the reference {want} Hz");
         }
     }
 }
