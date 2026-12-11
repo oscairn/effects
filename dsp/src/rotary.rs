@@ -321,7 +321,7 @@ pub const VCM_STUDIO_TONE: [[f64; 4]; 5] =
 /// reference's Drive 0-127 in tenths), linear between.
 pub const VCM_DRIVE_IN_DB: [f64; 11] = [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0];
 pub const VCM_DRIVE_OUT_DB: [f64; 11] = [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0];
-/// A measured cabinet's horn speeding up, read from the reference's speed state while it renders: a second-order
+/// A measured cabinet's horn speeding up, measured through a render: a second-order
 /// rise toward the target, stopped there. Its natural frequency times the Horn Accel time (rad).
 pub const VCM_HORN_UP_RATE: f64 = 0.997;
 /// Its damping: the speed's change lost per radian.
@@ -640,8 +640,8 @@ impl Rotary {
             Some(c) => (aim(horn_target, horn_up, (0.0, c.horn_aim_down)), aim(drum_target, drum_up, (c.drum_aim_up, c.drum_aim_down))),
             None => (horn_target, drum_target),
         };
-        // A measured cabinet's horn speeds up as the reference's does (its speed state read from the running
-        // reference): a second-order rise whose natural frequency is the reciprocal of the Horn Accel time, lightly
+        // A measured cabinet's horn speeds up as the reference's does (measured through a
+        // render): a second-order rise whose natural frequency is the reciprocal of the Horn Accel time, lightly
         // damped, starting with the speed's change at the rate times the speed it leaves (none from Stop) and
         // stopped at the target. `horn_a` is that rate per sample.
         let horn_spring = cabinet.is_some() && horn_up;
