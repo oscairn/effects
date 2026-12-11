@@ -146,10 +146,9 @@ drum's and the horn's 2x paths run at every Drive (both 15 samples late), so the
 adds, and the curve (`u / sqrt(1 + (u / ceiling)^2)`, its ceiling the cabinet's) compresses a loud tone as the
 reference does. The background noise (Noise) joins each band after its drive. The horn is heard from two mouths, each
 with the model's pattern and Doppler at its own angle, the second `horn_second_delay_ms` later. Speeding up, the horn
-holds its speed for `horn_up_delay_ms`, then rises as the reference's own speed state does (read while it renders): a
+holds its speed for `horn_up_delay_ms`, then rises as the reference's own speed does (measured through a render): a
 lightly damped second-order rise whose natural frequency is `VCM_HORN_UP_RATE` over the Horn Accel time, starting with
-a change of `VCM_HORN_UP_KICK` times that rate times the speed it leaves, and stopped at the target. Studio's tone is the reference's own tone law (`VCM_STUDIO_TONE`,
-read from its code). Overdrive's preamp keeps a tone's level while its harmonics grow with the level, as the
+a change of `VCM_HORN_UP_KICK` times that rate times the speed it leaves, and stopped at the target. Studio's tone is the measured tone law (`VCM_STUDIO_TONE`). Overdrive's preamp keeps a tone's level while its harmonics grow with the level, as the
 reference's does.
 
 Known differences from the reference (data/measurements/vcm-rotary-gaps/README.md): the horn's speed-up follows the

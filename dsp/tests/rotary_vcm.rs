@@ -180,7 +180,7 @@ fn each_band_s_response_is_the_reference_s() {
 
 #[test]
 fn the_crossover_is_the_reference_s() {
-    // Where the drum's and the horn's levels meet: the reference's band tables cross at 451 Hz (drum -7.5 and horn
+    // Where the drum's and the horn's levels meet: the reference's bands cross at 451 Hz (drum -7.5 and horn
     // -14.2 dB at 400 Hz, -11.8 and -5.4 at 500 Hz). Within 10%.
     let diff = |hz: f64| level(&fast("drum"), hz, 2.0, 1.0) - level(&fast("horn"), hz, 2.0, 1.0);
     let (mut lo, mut hi) = (250.0, 800.0);
@@ -475,8 +475,8 @@ fn horn_rise(start: f64, target: f64, m: f64) -> Vec<(f64, f64)> {
 
 #[test]
 fn the_horn_speeds_up_as_the_reference_s() {
-    // The reference's own horn speed, read from its state while it renders the horn speeding up (data/measurements/
-    // vcm-rotary-gaps, "The horn's speed-up, read from the running reference"): its speed 0.5, 1, 1.5 and 2 s after the
+    // The reference's own horn speed, measured through a render of the horn speeding up (data/measurements/
+    // vcm-rotary-gaps, "The horn's speed-up, measured through a render"): its speed 0.5, 1, 1.5 and 2 s after the
     // rise starts within 0.06 Hz, and the time it gets to the target within 2%. The rise starts 70 ms after the switch
     // (the takes' tracked rate against the model's). (start Hz, target Hz, multiplier, arrival s or 0 when past the
     // capture, [(s after the rise starts, Hz)]); start 0 is Stop.
