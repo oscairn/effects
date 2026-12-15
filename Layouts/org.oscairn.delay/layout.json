@@ -1,0 +1,37 @@
+{
+  "format": "oscairn.layout",
+  "version": 1,
+  "screen": {
+    "mode": "full",
+    "min": {
+      "width": 640,
+      "height": 340
+    }
+  },
+  "pages": [
+    {
+      "id": "delay",
+      "title": "Delay",
+      "elements": [
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3
+          }
+        }
+      ]
+    }
+  ]
+}
