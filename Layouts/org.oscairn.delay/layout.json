@@ -2,7 +2,7 @@
   "format": "oscairn.layout",
   "version": 1,
   "screen": {
-    "mode": "compact",
+    "mode": "full",
     "min": {
       "width": 640,
       "height": 340

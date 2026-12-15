@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The host layout files in Layouts/ (oscairn/effects#29): each is a version 1 layout that fits the FANTOM's Part
 //! Edit area, names only parameters its plugin declares, and shows every parameter that is not hidden. The host
-//! reads every file in Layouts/ for every plugin of this library, and a plugin takes the first file (by name)
-//! whose parameters all exist in it, full before compact; the last test checks each plugin gets its own.
+//! applies a file in Layouts/<plugin id>/ to that plugin only, so each folder is named by a real plugin id.
 
 use oscairn_effects::{DelayFx, OscairnDelay, OscairnRotary, ReverbFx};
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
@@ -11,18 +10,18 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-/// The layout file of each plugin, with the plugin's parameters.
+/// The folder of each plugin's layout (its plugin id), with the plugin's parameters.
 fn plugins() -> [(&'static str, &'static [Param]); 4] {
     [
-        ("01-reverb.json", <ReverbFx as Plugin>::PARAMS),
-        ("02-delay.json", <DelayFx as Plugin>::PARAMS),
-        ("03-rotary.json", <OscairnRotary as Plugin>::PARAMS),
-        ("04-oscairn-delay.json", <OscairnDelay as Plugin>::PARAMS),
+        ("org.oscairn.effects.reverb", <ReverbFx as Plugin>::PARAMS),
+        ("org.oscairn.effects.delay", <DelayFx as Plugin>::PARAMS),
+        ("org.oscairn.rotary", <OscairnRotary as Plugin>::PARAMS),
+        ("org.oscairn.delay", <OscairnDelay as Plugin>::PARAMS),
     ]
 }
 
 fn read(name: &str) -> Value {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Layouts").join(name);
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Layouts").join(name).join("layout.json");
     serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{name}: {e}"))).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
@@ -80,15 +79,21 @@ fn no_page_shows_a_parameter_twice() {
 }
 
 #[test]
-fn each_plugin_takes_its_own_file() {
-    for (own, params) in plugins() {
-        let first = plugins()
-            .iter()
-            .map(|(n, _)| (*n, read(n)))
-            .filter(|(_, l)| ids(l).iter().all(|id| params.iter().any(|p| p.id as u64 == *id)))
-            .min_by_key(|(n, l)| (l["screen"]["mode"] != "full", *n))
-            .unwrap()
-            .0;
-        assert_eq!(first, own, "the host would draw {first} for {own}'s plugin");
+fn every_folder_is_a_plugin_id_and_holds_only_json_files() {
+    let ids = [
+        <ReverbFx as Plugin>::DESCRIPTOR.id,
+        <DelayFx as Plugin>::DESCRIPTOR.id,
+        <OscairnRotary as Plugin>::DESCRIPTOR.id,
+        <OscairnDelay as Plugin>::DESCRIPTOR.id,
+    ]
+    .map(|c| c.to_str().unwrap());
+    assert_eq!(plugins().map(|(n, _)| n), ids, "the folders are the plugins' ids, in order");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Layouts");
+    for entry in std::fs::read_dir(root).unwrap().map(|e| e.unwrap()) {
+        let name = entry.file_name().into_string().unwrap();
+        assert!(ids.contains(&name.as_str()), "Layouts/{name} is not a plugin id");
+        for f in std::fs::read_dir(entry.path()).unwrap().map(|e| e.unwrap().path()) {
+            assert_eq!(f.extension().and_then(|x| x.to_str()), Some("json"), "{f:?}");
+        }
     }
 }
