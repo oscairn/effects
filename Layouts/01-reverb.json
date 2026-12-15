@@ -1,0 +1,646 @@
+{
+  "format": "oscairn.layout",
+  "version": 1,
+  "screen": {
+    "mode": "full",
+    "min": {
+      "width": 640,
+      "height": 340
+    }
+  },
+  "pages": [
+    {
+      "id": "reverb-1",
+      "title": "Rev 1",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 256
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 257
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 258
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 259
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 260
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 261
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 262
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 263
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 264
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 265
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 266
+          }
+        }
+      ]
+    },
+    {
+      "id": "reverb-2",
+      "title": "Rev 2",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 512
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 513
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 514
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 515
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 516
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 517
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 518
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 519
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 520
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 521
+          }
+        }
+      ]
+    },
+    {
+      "id": "hall-a",
+      "title": "Hall A",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 768
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 769
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 770
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 771
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 772
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 773
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 774
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 775
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 776
+          }
+        }
+      ]
+    },
+    {
+      "id": "hall-b",
+      "title": "Hall B",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1024
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1025
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1026
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1027
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1028
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1029
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1030
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1031
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1032
+          },
+          "label": "Hi Damp"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1033
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-a",
+      "title": "Stage",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1280
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1281
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1282
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1283
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1284
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1285
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1286
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1287
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1288
+          },
+          "label": "Hi Damp"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1289
+          }
+        }
+      ]
+    },
+    {
+      "id": "hall-c",
+      "title": "Hall C",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1536
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1537
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1538
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1539
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1540
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1541
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1542
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1543
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1544
+          },
+          "label": "Hi Damp"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1545
+          }
+        }
+      ]
+    },
+    {
+      "id": "hall-d",
+      "title": "Hall D",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1792
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1793
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1794
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1795
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1796
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1797
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1798
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1799
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1800
+          }
+        }
+      ]
+    },
+    {
+      "id": "room-a",
+      "title": "Room",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2048
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2049
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2050
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2051
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2052
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2053
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2054
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2055
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2056
+          }
+        }
+      ]
+    },
+    {
+      "id": "plate-a",
+      "title": "Plate",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2304
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2305
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2306
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2307
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2308
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2309
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2310
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2311
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2312
+          }
+        }
+      ]
+    }
+  ]
+}
