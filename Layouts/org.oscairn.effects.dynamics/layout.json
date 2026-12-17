@@ -1,0 +1,173 @@
+{
+  "format": "oscairn.layout",
+  "version": 1,
+  "screen": {
+    "mode": "full",
+    "min": {
+      "width": 640,
+      "height": 340
+    },
+    "grid": {
+      "columns": 4,
+      "rows": 4
+    }
+  },
+  "pages": [
+    {
+      "id": "circuit-compressor",
+      "title": "Circuit Compressor",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 256
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 257
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 258
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 259
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 260
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "compressor-a",
+      "title": "Compressor A",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 512
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 513
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 514
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 515
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 516
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    }
+  ]
+}

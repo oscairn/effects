@@ -18,6 +18,12 @@ const PORTED: &[(&str, u32)] = &[
     ("org.oscairn.effects.delay", 4),
     ("org.oscairn.effects.delay", 5),
     ("org.oscairn.effects.delay", 6),
+    ("org.oscairn.effects.dynamics", 1),
+    ("org.oscairn.effects.dynamics", 2),
+    ("org.oscairn.effects.eq", 1),
+    ("org.oscairn.effects.eq", 2),
+    ("org.oscairn.effects.eq", 3),
+    ("org.oscairn.effects.eq", 4),
     ("org.oscairn.effects.reverb", 3),
     ("org.oscairn.effects.reverb", 4),
     ("org.oscairn.effects.reverb", 5),
@@ -25,6 +31,9 @@ const PORTED: &[(&str, u32)] = &[
     ("org.oscairn.effects.reverb", 7),
     ("org.oscairn.effects.reverb", 8),
     ("org.oscairn.effects.reverb", 9),
+    ("org.oscairn.effects.tremolo-rotary", 1),
+    ("org.oscairn.effects.tremolo-rotary", 2),
+    ("org.oscairn.effects.tremolo-rotary", 3),
 ];
 
 fn signal(n: usize) -> Vec<Vec<f32>> {
@@ -114,5 +123,5 @@ fn states_saved_by_published_versions_open_in_this_build() {
     }
     eprintln!("{opened} states opened, {rendered} renders matched");
     assert!(opened > 0);
-    assert_eq!(rendered, 10); // delay/default, delay/tweak-mode-1, delay/mode-6, reverb/mode-3..9 of 0.3.8
+    assert_eq!(rendered, 19); // delay (3), reverb (7), eq (3), dynamics (3), tremolo-rotary (3) of 0.3.8
 }

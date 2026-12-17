@@ -7,7 +7,7 @@
 //! the rotary's `MODEL_DEFAULTS` and `ROTOR_FIRST`, read from `plugin/src/rotary.rs`); the models in docs/models.md
 //! against the Model parameter's labels and the same constants. Not checked: the "What it does" column.
 
-use oscairn_effects::{DelayFx, OscairnDelay, OscairnRotary, ReverbFx};
+use oscairn_effects::{DelayFx, DynamicsFx, EqFx, OscairnDelay, OscairnRotary, ReverbFx, TremoloRotaryFx};
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
 use oscairn_plugin::{Param, Plugin};
 use std::collections::BTreeSet;
@@ -76,10 +76,13 @@ fn rotary_model() -> (u32, usize, usize) {
     (first, count, models)
 }
 
-fn plugins() -> [(&'static str, &'static [Param]); 4] {
+fn plugins() -> [(&'static str, &'static [Param]); 7] {
     [
         ("org.oscairn.effects.reverb", <ReverbFx as Plugin>::PARAMS),
+        ("org.oscairn.effects.eq", <EqFx as Plugin>::PARAMS),
         ("org.oscairn.effects.delay", <DelayFx as Plugin>::PARAMS),
+        ("org.oscairn.effects.dynamics", <DynamicsFx as Plugin>::PARAMS),
+        ("org.oscairn.effects.tremolo-rotary", <TremoloRotaryFx as Plugin>::PARAMS),
         ("org.oscairn.delay", <OscairnDelay as Plugin>::PARAMS),
         ("org.oscairn.rotary", <OscairnRotary as Plugin>::PARAMS),
     ]
@@ -88,7 +91,10 @@ fn plugins() -> [(&'static str, &'static [Param]); 4] {
 fn shown_for(id: &str, p: &Param) -> String {
     match id {
         "org.oscairn.effects.reverb" => shown::<ReverbFx>(p),
+        "org.oscairn.effects.eq" => shown::<EqFx>(p),
         "org.oscairn.effects.delay" => shown::<DelayFx>(p),
+        "org.oscairn.effects.dynamics" => shown::<DynamicsFx>(p),
+        "org.oscairn.effects.tremolo-rotary" => shown::<TremoloRotaryFx>(p),
         "org.oscairn.delay" => shown::<OscairnDelay>(p),
         _ => shown::<OscairnRotary>(p),
     }

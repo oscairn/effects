@@ -12,7 +12,7 @@ macro_rules! unary {
         pub fn $name(x: f64) -> f64 { libm::$f(x) }
     )*};
 }
-unary!(sin sin, cos cos, tan tan, exp exp, log10 log10, floor floor, ceil ceil, round round, sqrt sqrt, exp2 exp2, ln log);
+unary!(sin sin, cos cos, tan tan, sinh sinh, asinh asinh, tanh tanh, exp exp, log10 log10, floor floor, ceil ceil, round round, trunc trunc, sqrt sqrt, exp2 exp2, ln log);
 
 #[cfg(feature = "std")]
 #[inline]
@@ -76,6 +76,42 @@ pub fn powff(x: f32, y: f32) -> f32 {
 }
 
 pub const PI: f64 = core::f64::consts::PI;
+pub const SQRT_2: f64 = core::f64::consts::SQRT_2;
+
+/// Splits `x` into a normalized fraction `m` with `0.5 <= |m| < 1.0` and an integer exponent `e` so `x = m * 2^e`.
+#[inline]
+pub fn frexp(mut x: f64) -> (f64, i32) {
+    if x == 0.0 || !x.is_finite() {
+        return (x, 0);
+    }
+    let mut bias = 1022i32;
+    let mut bits = x.to_bits();
+    if (bits >> 52) & 0x7ff == 0 {
+        x *= 18014398509481984.0; // 2^54
+        bits = x.to_bits();
+        bias += 54;
+    }
+    let exp = ((bits >> 52) & 0x7ff) as i32 - bias;
+    let mant = f64::from_bits((bits & 0x800f_ffff_ffff_ffff) | (1022u64 << 52));
+    (mant, exp)
+}
+
+/// Computes `x * 2^exp` exactly without depending on `libm` when `std` is enabled.
+#[inline]
+pub fn ldexp(mut x: f64, mut exp: i32) -> f64 {
+    if x == 0.0 || !x.is_finite() || exp == 0 {
+        return x;
+    }
+    while exp > 1023 {
+        x *= f64::from_bits(2046u64 << 52); // 2^1023
+        exp -= 1023;
+    }
+    while exp < -1022 {
+        x *= f64::from_bits(1u64 << 52); // 2^-1022
+        exp += 1022;
+    }
+    x * f64::from_bits(((exp + 1023) as u64) << 52)
+}
 
 #[cfg(feature = "std")]
 #[inline]
