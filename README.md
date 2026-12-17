@@ -18,8 +18,8 @@ release/   the release manifest and its RFC 0043 claims
 
 | Plugin | Id | Ported | Not yet |
 | --- | --- | --- | --- |
-| Oscairn FX Delay | `org.oscairn.effects.delay` | mode 1, Tempo Cross Delay | modes 2-6 |
-| Oscairn FX Reverb | `org.oscairn.effects.reverb` | mode 3, Hall A | Hall B, Stage A, Hall C (tank), Hall D, Room A, Plate A (mono tank); modes 1 and 2, the stock SST reverbs, get our own replacements instead of a port |
+| Oscairn FX Delay | `org.oscairn.effects.delay` | all (modes 1-6: Tempo Cross, Cross, Tempo Stereo, L/R, L/C/R, Tempo Mono) | |
+| Oscairn FX Reverb | `org.oscairn.effects.reverb` | modes 3-9: Hall A, Hall B, Stage A, Hall C (tank), Hall D, Room A, Plate A (mono tank) | modes 1 and 2, the stock SST reverbs, get our own replacements instead of a port |
 | Oscairn Delay | `org.oscairn.delay` | all (moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441) | |
 | EQ, Dynamics, Tremolo & Rotary, Chorus, Amp Chain | `org.oscairn.effects.*` | the rate matcher every fitted EQ uses (`dsp/src/ratematch.rs`) | the plugins |
 

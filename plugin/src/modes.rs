@@ -7,7 +7,7 @@ use crate::denormals::Ftz;
 use crate::tables;
 use crate::text::Fmt;
 use oscairn_effects_dsp::block::Framed;
-use oscairn_effects_dsp::{cross, hall, Kernel, MAX_PARAMS};
+use oscairn_effects_dsp::{cross, delays, hall, monotank, tank, Kernel, MAX_PARAMS};
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
 use std::cell::Cell;
@@ -93,12 +93,12 @@ impl Category for Reverb {
         unported(1, true),  // Reverb 1 (stock SST, to be replaced by our own)
         unported(2, false), // Reverb 2 (stock SST, to be replaced by our own)
         ported::<hall::HallReverb>(3, true),
-        unported(4, true), // Hall B
-        unported(5, true), // Stage A
-        unported(6, true), // Hall C
-        unported(7, true), // Hall D
-        unported(8, true), // Room A
-        unported(9, true), // Plate A
+        ported::<tank::HallB>(4, true),
+        ported::<tank::StageA>(5, true),
+        ported::<tank::HallC>(6, true),
+        ported::<monotank::HallD>(7, true),
+        ported::<monotank::RoomA>(8, true),
+        ported::<monotank::PlateA>(9, true),
     ];
 }
 
@@ -117,11 +117,11 @@ impl Category for Delay {
     const TEXT: &'static [Fmt] = tables::DELAY_TEXT;
     const MODES: &'static [Mode] = &[
         ported::<cross::TempoCrossDelay>(1, true),
-        unported(2, true), // Cross Delay
-        unported(3, true), // Tempo Stereo Delay
-        unported(4, true), // L/R Delay
-        unported(5, true), // L/C/R Delay
-        unported(6, true), // Tempo Mono Delay
+        ported::<cross::CrossDelay>(2, true),
+        ported::<cross::TempoStereoDelay>(3, true),
+        ported::<delays::LrDelay>(4, true),
+        ported::<delays::LcrDelay>(5, true),
+        ported::<delays::TempoMonoDelay>(6, true),
     ];
 }
 
