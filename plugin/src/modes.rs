@@ -7,7 +7,7 @@ use crate::denormals::Ftz;
 use crate::tables;
 use crate::text::Fmt;
 use oscairn_effects_dsp::block::Framed;
-use oscairn_effects_dsp::{cross, delays, dynamics, eqs, hall, monotank, tank, tremolo_rotary, Kernel, MAX_PARAMS};
+use oscairn_effects_dsp::{amp_chain, chorus, cross, delays, dynamics, eqs, hall, monotank, tank, tremolo_rotary, Kernel, MAX_PARAMS};
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
 use std::cell::Cell;
@@ -175,11 +175,51 @@ impl Category for TremoloRotary {
         &[ported::<tremolo_rotary::RotarySpeaker>(1, false), ported::<tremolo_rotary::AutoPan>(2, false), ported::<tremolo_rotary::Tremolo>(3, false)];
 }
 
+pub struct Chorus;
+impl Category for Chorus {
+    const DESCRIPTOR: Descriptor = Descriptor {
+        id: c"org.oscairn.effects.chorus",
+        name: c"Oscairn FX Chorus",
+        vendor: c"Oscairn",
+        url: c"https://github.com/oscairn/effects",
+        version: c"0.3.0",
+        description: c"Choruses and modulators, one mode per design",
+        features: &[c"audio-effect", c"chorus", c"stereo"],
+    };
+    const PARAMS: &'static [Param] = tables::CHORUS;
+    const TEXT: &'static [Fmt] = tables::CHORUS_TEXT;
+    const MODES: &'static [Mode] = &[
+        ported::<chorus::ChorusA>(1, false),
+        ported::<chorus::ChorusB>(2, false),
+        ported::<chorus::DualModulator>(3, false),
+        ported::<chorus::ChorusC>(4, false),
+        ported::<chorus::DualDetune>(5, false),
+    ];
+}
+
+pub struct AmpChain;
+impl Category for AmpChain {
+    const DESCRIPTOR: Descriptor = Descriptor {
+        id: c"org.oscairn.effects.amp-chain",
+        name: c"Oscairn FX Amp Chain",
+        vendor: c"Oscairn",
+        url: c"https://github.com/oscairn/effects",
+        version: c"0.3.0",
+        description: c"Amp and effects chains, one mode per design",
+        features: &[c"audio-effect", c"distortion", c"stereo"],
+    };
+    const PARAMS: &'static [Param] = tables::AMP_CHAIN;
+    const TEXT: &'static [Fmt] = tables::AMP_CHAIN_TEXT;
+    const MODES: &'static [Mode] = &[ported::<amp_chain::AmpChain>(1, false)];
+}
+
 pub type ReverbFx = ModeFx<Reverb>;
 pub type DelayFx = ModeFx<Delay>;
 pub type EqFx = ModeFx<Eq>;
 pub type DynamicsFx = ModeFx<Dynamics>;
 pub type TremoloRotaryFx = ModeFx<TremoloRotary>;
+pub type ChorusFx = ModeFx<Chorus>;
+pub type AmpChainFx = ModeFx<AmpChain>;
 
 pub struct ModeFx<C: Category> {
     host: Host,

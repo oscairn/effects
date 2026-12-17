@@ -364,6 +364,89 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | 778 | LFO Phase Difference | -180.0 | 180.0 | 0.0 | no | -180 deg to 180 deg | Tremolo | no | no | Tremolo LFO Phase Difference control. |
 | 779 | Input Mode | 0.0 | 1.0 | 1.0 | yes | Mono, Stereo | Tremolo | no | no | Tremolo Input Mode control. |
 
+## Oscairn FX Chorus (`org.oscairn.effects.chorus`)
+
+| Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Mode | 1.0 | 5.0 | 1.0 | yes | Chorus A, Chorus B, Dual Modulator, Chorus C, Dual Detune | none | no | no | Selects the active mode. |
+| 256 | LFO Speed | 0.0 | 39.709999084472656 | 0.21028518676757812 | no | 0.00 Hz to 39.71 Hz | Chorus A | no | no | Chorus A LFO Speed control. |
+| 257 | PM Depth | 0.0 | 127.0 | 54.0 | yes | 0 to 127 | Chorus A | no | no | Chorus A PM Depth control. |
+| 258 | Feedback | -63.0 | 63.0 | 9.0 | yes | -63 to 63 | Chorus A | no | no | Chorus A Feedback control. |
+| 259 | Delay Offset | 0.0 | 50.0 | 9.899999618530273 | no | 0.0 ms to 50.0 ms | Chorus A | no | no | Chorus A Delay Offset control. |
+| 260 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Chorus A | no | no | Chorus A Low Shelf Frequency control. |
+| 261 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Chorus A | no | no | Chorus A Low Shelf Gain control. |
+| 262 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Chorus A | no | no | Chorus A High Shelf Frequency control. |
+| 263 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Chorus A | no | no | Chorus A High Shelf Gain control. |
+| 264 | Mid Frequency | 100.0 | 10000.0 | 1600.0 | no | 100.00 Hz to 10000.00 Hz | Chorus A | no | no | Chorus A Mid Frequency control. |
+| 265 | Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Chorus A | no | no | Chorus A Mid Gain control. |
+| 266 | Mid Width | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Chorus A | no | no | Chorus A Mid Width control. |
+| 267 | Mix | -63.0 | 63.0 | -63.0 | yes | -63 to 63 | Chorus A | no | no | Chorus A Mix control. |
+| 268 | Input Mode | 0.0 | 1.0 | 1.0 | yes | Mono, Stereo | Chorus A | no | no | Chorus A Input Mode control. |
+| 512 | LFO Speed | 0.0 | 39.709999084472656 | 0.5046844482421875 | no | 0.00 Hz to 39.71 Hz | Chorus B | no | no | Chorus B LFO Speed control. |
+| 513 | LFO Depth | 0.0 | 127.0 | 23.0 | yes | 0 to 127 | Chorus B | no | no | Chorus B LFO Depth control. |
+| 514 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Chorus B | no | no | Chorus B Feedback control. |
+| 515 | Delay Offset | 0.0 | 50.0 | 0.10000000149011612 | no | 0.0 ms to 50.0 ms | Chorus B | no | no | Chorus B Delay Offset control. |
+| 516 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Chorus B | no | no | Chorus B Low Shelf Frequency control. |
+| 517 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Chorus B | no | no | Chorus B Low Shelf Gain control. |
+| 518 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Chorus B | no | no | Chorus B High Shelf Frequency control. |
+| 519 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Chorus B | no | no | Chorus B High Shelf Gain control. |
+| 520 | Mid Frequency | 100.0 | 10000.0 | 1600.0 | no | 100.00 Hz to 10000.00 Hz | Chorus B | no | no | Chorus B Mid Frequency control. |
+| 521 | Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Chorus B | no | no | Chorus B Mid Gain control. |
+| 522 | Mid Width | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Chorus B | no | no | Chorus B Mid Width control. |
+| 523 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Chorus B | no | no | Chorus B Mix control. |
+| 524 | Input Mode | 0.0 | 1.0 | 1.0 | yes | Mono, Stereo | Chorus B | no | no | Chorus B Input Mode control. |
+| 768 | LFO Speed | 0.0 | 39.709999084472656 | 0.25234222412109375 | no | 0.00 Hz to 39.71 Hz | Dual Modulator | no | no | Dual Modulator LFO Speed control. |
+| 769 | AM Depth | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Dual Modulator | no | no | Dual Modulator AM Depth control. |
+| 770 | PM Depth | 0.0 | 127.0 | 54.0 | yes | 0 to 127 | Dual Modulator | no | no | Dual Modulator PM Depth control. |
+| 771 | Feedback | -63.0 | 63.0 | 13.0 | yes | -63 to 63 | Dual Modulator | no | no | Dual Modulator Feedback control. |
+| 772 | Delay Offset | 0.0 | 50.0 | 17.100000381469727 | no | 0.0 ms to 50.0 ms | Dual Modulator | no | no | Dual Modulator Delay Offset control. |
+| 773 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Dual Modulator | no | no | Dual Modulator Low Shelf Frequency control. |
+| 774 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dual Modulator | no | no | Dual Modulator Low Shelf Gain control. |
+| 775 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Dual Modulator | no | no | Dual Modulator High Shelf Frequency control. |
+| 776 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dual Modulator | no | no | Dual Modulator High Shelf Gain control. |
+| 777 | Mid Frequency | 100.0 | 10000.0 | 1600.0 | no | 100.00 Hz to 10000.00 Hz | Dual Modulator | no | no | Dual Modulator Mid Frequency control. |
+| 778 | Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dual Modulator | no | no | Dual Modulator Mid Gain control. |
+| 779 | Mid Width | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Dual Modulator | no | no | Dual Modulator Mid Width control. |
+| 780 | Mix | -63.0 | 63.0 | -63.0 | yes | -63 to 63 | Dual Modulator | no | no | Dual Modulator Mix control. |
+| 781 | Input Mode | 0.0 | 1.0 | 0.0 | yes | Mono, Stereo | Dual Modulator | no | no | Dual Modulator Input Mode control. |
+| 1024 | LFO Speed | 0.0 | 39.709999084472656 | 0.4626274108886719 | no | 0.00 Hz to 39.71 Hz | Chorus C | no | no | Chorus C LFO Speed control. |
+| 1025 | LFO Depth | 0.0 | 127.0 | 25.0 | yes | 0 to 127 | Chorus C | no | no | Chorus C LFO Depth control. |
+| 1026 | Delay Offset | 0.0 | 50.0 | 0.10000000149011612 | no | 0.0 ms to 50.0 ms | Chorus C | no | no | Chorus C Delay Offset control. |
+| 1027 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Chorus C | no | no | Chorus C Low Shelf Frequency control. |
+| 1028 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Chorus C | no | no | Chorus C Low Shelf Gain control. |
+| 1029 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Chorus C | no | no | Chorus C High Shelf Frequency control. |
+| 1030 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Chorus C | no | no | Chorus C High Shelf Gain control. |
+| 1031 | Mid Frequency | 100.0 | 10000.0 | 1600.0 | no | 100.00 Hz to 10000.00 Hz | Chorus C | no | no | Chorus C Mid Frequency control. |
+| 1032 | Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Chorus C | no | no | Chorus C Mid Gain control. |
+| 1033 | Mid Width | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Chorus C | no | no | Chorus C Mid Width control. |
+| 1034 | Mix | -63.0 | 63.0 | -63.0 | yes | -63 to 63 | Chorus C | no | no | Chorus C Mix control. |
+| 1280 | Detune | -50.0 | 50.0 | 10.0 | yes | -50 cents to 50 cents | Dual Detune | no | no | Dual Detune Detune control. |
+| 1281 | Initial Delay L | 0.0 | 50.0 | 0.0 | no | 0.0 ms to 50.0 ms | Dual Detune | no | no | Dual Detune Initial Delay L control. |
+| 1282 | Initial Delay R | 0.0 | 50.0 | 0.0 | no | 0.0 ms to 50.0 ms | Dual Detune | no | no | Dual Detune Initial Delay R control. |
+| 1283 | Spread | 0.0 | 63.0 | 32.0 | yes | 0 to 63 | Dual Detune | no | no | Dual Detune Spread control. |
+| 1284 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Dual Detune | no | no | Dual Detune Low Shelf Frequency control. |
+| 1285 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dual Detune | no | no | Dual Detune Low Shelf Gain control. |
+| 1286 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Dual Detune | no | no | Dual Detune High Shelf Frequency control. |
+| 1287 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dual Detune | no | no | Dual Detune High Shelf Gain control. |
+| 1288 | Mix | -63.0 | 63.0 | -63.0 | yes | -63 to 63 | Dual Detune | no | no | Dual Detune Mix control. |
+
+## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
+
+| Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Mode | 1.0 | 1.0 | 1.0 | yes | Amp Chain A | none | no | no | Selects the active mode. |
+| 256 | Compressor Sustain | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Amp Chain A | no | no | Amp Chain A Compressor Sustain control. |
+| 257 | Distortion | 0.0 | 2.0 | 1.0 | yes | Off, Clean 1, Crunch 1 | Amp Chain A | no | no | Amp Chain A Distortion control. |
+| 258 | Drive | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Amp Chain A | no | no | Amp Chain A Drive control. |
+| 259 | Pre-EQ | 0.0 | 1.0 | 0.0 | yes | Pre-EQ A, Pre-EQ B | Amp Chain A | no | no | Amp Chain A Pre-EQ control. |
+| 260 | Tone | 0.0 | 10.0 | 1.5 | no | 0.0 to 10.0 | Amp Chain A | no | no | Amp Chain A Tone control. |
+| 261 | Presence | 0.0 | 10.0 | 5.0 | no | 0.0 to 10.0 | Amp Chain A | no | no | Amp Chain A Presence control. |
+| 262 | Speaker | 0.0 | 2.0 | 1.0 | yes | Off, Speaker A, Speaker B | Amp Chain A | no | no | Amp Chain A Speaker control. |
+| 263 | Delay | 0.0 | 2.0 | 1.0 | yes | Off, Stereo Echo A, Mono Delay A | Amp Chain A | no | no | Amp Chain A Delay control. |
+| 264 | Delay Control | 0.0 | 127.0 | 40.0 | yes | 0 to 127 | Amp Chain A | no | no | Amp Chain A Delay Control control. |
+| 265 | Delay Time | 0.0 | 127.0 | 48.0 | yes | 0 to 127 | Amp Chain A | no | no | Amp Chain A Delay Time control. |
+| 266 | Output Level | 0.0 | 127.0 | 109.0 | yes | 0 to 127 | Amp Chain A | no | no | Amp Chain A Output Level control. |
+
 ## Overdrive (no plugin yet)
 
 `dsp/src/overdrive.rs` is a kernel (Drive, Output, Mix; `PARAMS` is 3) with no CLAP plugin, so it has no
