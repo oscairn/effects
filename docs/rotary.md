@@ -12,7 +12,7 @@ each model's value, and the VCM tone and drive constants.
 
 | Id | Name | Min | Max | Default | Unit / labels | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Model | 0 | 4 | 0 | setBfree, Custom, Yamaha VCM Studio, Yamaha VCM Classic, Yamaha VCM Overdrive | no | The fixed voicing ([Models](#models)). Loading one sets ids 5-13 to its values and reports them as their defaults. |
+| 1 | Model | 0 | 255 | 0 | | no | The fixed voicing ([Models](#models)). At runtime `get_info` caps `max_value` to the installed count minus one and `value_to_text` shows each model's name. Loading one sets ids 5-13 to its values and reports them as their defaults. |
 | 2 | Speed (Stop/Slow/Fast) | 0 | 2 | 1 | Stop, Slow, Fast | yes | The speed control before state version 3; it still plays, and sets Speed and Stop. |
 | 3 | Horn Level | 0 | 1 | 0.8 | | no | The horn's gain into the mix. |
 | 4 | Drum Level | 0 | 1 | 0.8 | | no | The drum's gain into the mix. |
@@ -41,9 +41,10 @@ each model's value, and the VCM tone and drive constants.
 
 ## Models
 
-A model is fixed data in the kernel (`MODELS` in `dsp/src/rotary.rs`) plus the defaults it sets (`MODEL_DEFAULTS` in
-`plugin/src/rotary.rs`). There is no model file yet: to make your own, add an entry to both arrays and a label to the
-Model parameter, and list it here.
+Models are JSON data files of kind `org.oscairn.rotary/model`, version 1 ([schema](rotary-model.schema.json),
+`plugin/src/rotary_model.rs`). Each file is validated strictly (64 KiB cap, no unknown fields, finite in-range
+values, no symlinks or path traversal) before its `Model` and `Cabinet` values are handed to the `no_std` kernel.
+See [models.md](models.md) for asset library discovery, user-installed models, and the built-in fallback.
 
 - **setBfree**: setBfree's default geometry (`b_whirl/whirl.c`, `initValues`: horn radius 19.2 cm, drum 22 cm) and its
   speeds and times (from Herrera, Hanson and Abel, AES 127th Convention, 2009).

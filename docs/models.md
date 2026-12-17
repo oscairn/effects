@@ -1,44 +1,44 @@
 # Models
 
 A model is the part of a plugin's sound that belongs to an instrument rather than to the panel. In this
-repository the only models are the rotary's (`MODELS` in `dsp/src/rotary.rs`, `MODEL_DEFAULTS` in
-`plugin/src/rotary.rs`): five, chosen by the Model parameter (id 1). Nothing else in the repository is a
-model, a preset or a hidden setting:
+repository the only models are the rotary's (`org.oscairn.rotary`): JSON files of kind
+`org.oscairn.rotary/model`, version 1, validated strictly by `plugin/src/rotary_model.rs` against
+[rotary-model.schema.json](rotary-model.schema.json) before being passed as plain structs into the `no_std`,
+zero-allocation kernel (`dsp/src/rotary.rs`). Nothing else in the repository is a model, a preset or a hidden
+setting:
 
-- the reverb and the delay list every mode's parameters, but a mode is not a model: no mode sets a parameter's
-  default, and the port implements only one mode of each (`modes.rs`);
+- the reverb, EQ, delay, dynamics, tremolo/rotary, chorus and amp-chain plugins list every mode's parameters,
+  but a mode is not a model: no mode sets a parameter's default;
 - the overdrive is a kernel with no plugin (`dsp/src/overdrive.rs`), so it has no parameters and no model;
 - the rotary's old three-state speed control (id 2) is hidden from the host, but it is a parameter, listed in
-  [parameters.md](parameters.md), not a model;
-- there is no model file format, no asset type and no host selector: a model is compiled Rust, and the shipped
-  models are the only ones.
+  [parameters.md](parameters.md), not a model.
 
 Everything about the rotary's models is in [rotary.md](rotary.md): what each model is and its source, every
 field of `Model` and `Cabinet` with its type, each model's value and what it does, the Yamaha VCM tone and drive
-constants, how to make your own model, and the known differences from the reference. `plugin/tests/rotary_docs.rs`
-fails when that page and the code disagree. This page lists what a model sets in the host's parameters.
+constants, and the known differences from the reference. `plugin/tests/rotary_docs.rs` fails when that page,
+the schema, the shipped files in `Models/` and the code disagree.
 
-`plugin/tests/docs.rs` fails when the models or the fields below disagree with the code: the model names
-against the Model parameter's labels, and the fields against the ids the plugin reports a default for
-(`ROTOR_FIRST` and the length of a row of `MODEL_DEFAULTS`, read from `plugin/src/rotary.rs`).
+`plugin/tests/docs.rs` fails when the shipped models or the fields below disagree with `Models/*.json`,
+`SHIPPED_IDS`, `ROTOR_FIRST` and `ROTOR_COUNT`.
 
-## The models
+## Shipped models
 
-| Model | Name | Source |
-| --- | --- | --- |
-| 0 | setBfree | setBfree's `b_whirl/whirl.c`, `initValues`, geometry, speeds and times (the speeds from Herrera, Hanson and Abel, AES 127th Convention, 2009) |
-| 1 | Custom | the neutral voicing the panel starts from: setBfree's rotor values, a different geometry; not a sourced one |
-| 2 | Yamaha VCM Studio | measured from renders of Yamaha's VCM Rotary Speaker, type Studio (`data/measurements/vcm-rotary`, `data/measurements/vcm-rotary-gaps`) |
-| 3 | Yamaha VCM Classic | the same reference, type Classic (`data/measurements/vcm-rotary-gaps`) |
-| 4 | Yamaha VCM Overdrive | the same reference, type Overdrive (`data/measurements/vcm-rotary-gaps`) |
+| Model | Name | Id | File | Source |
+| --- | --- | --- | --- | --- |
+| 0 | setBfree | `org.oscairn.rotary.setbfree` | `Models/setbfree.json` | setBfree's `b_whirl/whirl.c`, `initValues`, geometry, speeds and times (the speeds from Herrera, Hanson and Abel, AES 127th Convention, 2009) |
+| 1 | Custom | `org.oscairn.rotary.custom` | `Models/custom.json` | the neutral voicing the panel starts from: setBfree's rotor values, a different geometry; not a sourced one |
+| 2 | Yamaha VCM Studio | `org.oscairn.rotary.yamaha-vcm-studio` | `Models/yamaha-vcm-studio.json` | measured from renders of Yamaha's VCM Rotary Speaker, type Studio (`data/measurements/vcm-rotary`, `data/measurements/vcm-rotary-gaps`) |
+| 3 | Yamaha VCM Classic | `org.oscairn.rotary.yamaha-vcm-classic` | `Models/yamaha-vcm-classic.json` | the same reference, type Classic (`data/measurements/vcm-rotary-gaps`) |
+| 4 | Yamaha VCM Overdrive | `org.oscairn.rotary.yamaha-vcm-overdrive` | `Models/yamaha-vcm-overdrive.json` | the same reference, type Overdrive (`data/measurements/vcm-rotary-gaps`) |
 
 ## The fields
 
-Each field a model sets in the host is one rotor parameter (ids 5-13): loading a model sets it to the model's
-value and reports that value as the parameter's default (`param_default`); a saved state keeps its edited
-values. The type is `f64` in `MODEL_DEFAULTS`; the range and the unit are the parameter's; the values per model
-are in [rotary.md](rotary.md#what-a-model-sets-ids-5-13). The fields of `Model` and `Cabinet` a model also holds
-in the kernel have no parameter and are in [rotary.md](rotary.md#model-fields).
+Each field a model sets in the host (under `"defaults"` in the JSON file) is one rotor parameter (ids 5-13):
+loading a model sets it to the model's value and reports that value as the parameter's default (`param_default`);
+a saved state keeps its edited values. The type is `f64`; the range and the unit are the parameter's; the values
+per model are in [rotary.md](rotary.md#what-a-model-sets-ids-5-13). The fields of `Model` and `Cabinet` a model
+also holds in the kernel have no parameter and are in [rotary.md](rotary.md#model-fields) and
+[rotary-model.schema.json](rotary-model.schema.json).
 
 | Model field | Parameter | Type | Range | Effect |
 | --- | --- | --- | --- | --- |
@@ -52,20 +52,39 @@ in the kernel have no parameter and are in [rotary.md](rotary.md#model-fields).
 | Model field 12 | Drum Brake | f64 | 0.05 to 40.0 s | The drum rotor's slow-down time constant. |
 | Model field 13 | Crossover | f64 | 200 to 2000 Hz | The band split between the drum and the horn. |
 
+## Discovery, installing, and fallback
+
+When an instance initializes:
+
+- Under a host with Oscairn's `oscairn.assets` extension (drafts 2-4, `library_root`), it scans `Models/` inside
+  `org.oscairn.rotary.models` (version `1.0.0`, shipped as a Format 4 `assets` part of `org.oscairn.effects`)
+  and then `Models/` inside `org.oscairn.rotary.user-models` (any version, for user-installed models).
+- Under a host without `oscairn.assets`, it scans `Oscairn Rotary/Models` beside the plugin binary.
+- If no valid model files are found in any folder, the plugin uses a single built-in fallback model
+  (`org.oscairn.rotary.default`, matching `setBfree`'s geometry and defaults) so standalone loading and
+  `plugin-check` work cleanly without installed assets.
+- Shipped models are ordered canonically (`0..=4`) so existing saved states (versions 1-3) keep the exact same
+  model indices. User models follow in filename order, up to 256 models total. Invalid files, symlinks, files
+  over 64 KiB, and duplicate ids are refused (with a warning via `clap.log` when available); the first model
+  with a given id is kept.
+- State version 4 records the active model's string `id` in the state body so saved states remain valid even if
+  user models are added or reordered; older states (versions 1-3, empty body) select by the `Model` parameter
+  index.
+
 ## What a model does when it loads
 
-The Model parameter's value is the model's index (`model_index` clamps it to the table). A change of model:
+The Model parameter's value is the model's index (clamped to the loaded list). A change of model:
 
-1. sets ids 5-13 to the model's nine values (`event`, `MODEL` arm);
-2. reports those values as the parameters' defaults (`param_default`), so the host shows them as the defaults;
-3. asks the host for a callback and rescan (`CLAP_PARAM_RESCAN_INFO | CLAP_PARAM_RESCAN_VALUES`), sent from
+1. swaps the active `Model` in `dsp::rotary::Rotary` (`set_model`);
+2. sets ids 5-13 to the model's nine values (`event`, `MODEL` arm);
+3. reports those values as the parameters' defaults (`param_default`), so the host shows them as the defaults;
+4. asks the host for a callback and rescan (`CLAP_PARAM_RESCAN_INFO | CLAP_PARAM_RESCAN_VALUES`), sent from
    `on_main_thread`.
 
 ## Making your own model
 
-What works today: add an entry to `MODELS` (`dsp/src/rotary.rs`, with a `Cabinet` for a measured one), a row to
-`MODEL_DEFAULTS` (`plugin/src/rotary.rs`) and a label to the Model parameter, with a source named in a comment
-next to the numbers; rebuild (`cargo build --release`; the model is compiled in, there is no file to install);
-validate with `cargo test --release --workspace`; then document it in [rotary.md](rotary.md) and the tables
-above. Not possible today: packaging a model as an asset, installing it into a running host and selecting it
-from anything but the Model parameter.
+Create a `.json` file with `"kind": "org.oscairn.rotary/model"`, `"version": 1`, a unique reverse-DNS `"id"`,
+and a `"name"` (see [rotary-model.schema.json](rotary-model.schema.json) for every field and range). Omitted
+top-level and `"defaults"` fields inherit the built-in default (`setBfree`'s values). Place the file in your
+`org.oscairn.rotary.user-models` library's `Models/` folder (or `Oscairn Rotary/Models` beside the plugin in a
+host without `oscairn.assets`). No rebuild is required.

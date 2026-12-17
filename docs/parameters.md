@@ -207,15 +207,16 @@ A tempo-synced stereo ping-pong delay with three parameters and no mode paramete
 
 ## Oscairn Rotary (`org.oscairn.rotary`)
 
-A rotary speaker with 26 parameters. The Model parameter (1) chooses the voicing (setBfree, Custom or one of
-three Yamaha VCM types) and which model's rotor values are the defaults; ids 5-13 are the nine values a model
-sets (`MODEL_DEFAULTS`, `param_default`), and the old three-state speed control (2) is hidden. Version 3 of the
-state split the speed control into Speed (24) and Stop (25). The same parameters, with the models' fields,
-are in [rotary.md](rotary.md).
+A rotary speaker with 26 parameters. The Model parameter (1) chooses the loaded voicing model (up to 256, shipped
+in `Models/` plus any user-installed models; at runtime CLAP `get_info` reports the installed count as `max_value`
+and `value_to_text` reports each model's name) and which model's rotor values are the defaults; ids 5-13 are the
+nine values a model sets (`ROTOR_COUNT`, `param_default`), and the old three-state speed control (2) is hidden.
+Version 3 of the state split the speed control into Speed (24) and Stop (25); version 4 records the active model id.
+The same parameters, with the models' fields and JSON schema, are in [rotary.md](rotary.md).
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Model | 0.0 | 4.0 | 0.0 | yes | setBfree, Custom, Yamaha VCM Studio, Yamaha VCM Classic, Yamaha VCM Overdrive | Model | no | no | The fixed voicing ([Models](#models)). Loading one sets ids 5-13 to its values and reports them as their defaults. |
+| 1 | Model | 0.0 | 255.0 | 0.0 | yes | 0 to 255 | Model | no | no | The fixed voicing ([Models](models.md)). Loading one sets ids 5-13 to its values and reports them as their defaults. |
 | 2 | Speed (Stop/Slow/Fast) | 0.0 | 2.0 | 1.0 | yes | Stop, Slow, Fast | Speed | no | yes | The speed control before state version 3; it still plays, and sets Speed and Stop. |
 | 3 | Horn Level | 0.0 | 1.0 | 0.8 | no | 0.00 to 1.00 | Horn | no | no | The horn's gain into the mix. |
 | 4 | Drum Level | 0.0 | 1.0 | 0.8 | no | 0.00 to 1.00 | Drum | no | no | The drum's gain into the mix. |

@@ -81,6 +81,7 @@ const GLIDING: [usize; 13] = [HORN_LEVEL, DRUM_LEVEL, CROSSOVER, DOPPLER, AM, MI
 /// rotor's amplitude pattern (the number of squarings of the cosine, so 0 is a cardioid and 4 a narrow opening),
 /// the Q of the cabinet's low-pass, and a measured cabinet that replaces the band split, cabinet, tone and drive
 /// laws (None: the setBfree-style ones).
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Model {
     pub horn_radius: f64,
     pub drum_radius: f64,
@@ -93,6 +94,7 @@ pub struct Model {
 /// A cabinet measured from a reference: each band's filters and gain, the AM scale per rotor, how far past its
 /// target each rotor's lag aims, and whether the drum reaches both microphones alike. Frequencies marked "x
 /// Crossover" scale with the Crossover control; the rest are fixed. Gains in dB.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cabinet {
     /// The drum band's second-order low-pass: its corner (x Crossover) and Q.
     pub drum_lp: f64,
@@ -165,145 +167,17 @@ pub enum VcmTone {
     Classic,
 }
 
-/// The stock models, each named in the panel after its source. Model 0 is setBfree's default geometry
-/// (`plugins/legacy/setBfree/b_whirl/whirl.c`, `initValues`: `hornRadiusCm = 19.2` and `drumRadiusCm = 22.0`
-/// at lines 94-95; `micDistCm = 42.0` at line 91 is the Mic Distance default). Model 1, Custom, is the neutral
-/// voicing the panel starts from, not a sourced one; the panel controls are live in every model.
-/// setBfree's `cfg/whirl-mellow.cfg` and `cfg/whirl-sharp.cfg` (and `whirl-x100.cfg`, which reads mellow and adds
-/// comb delays) set only the horn's directivity filter -- `type`, `hz`, `q`, `gain` -- none of which this model
-/// has, so they source no model here and models 1 and 2 are gone.
-/// Model 2, Yamaha VCM, is Yamaha's VCM Rotary Speaker (type Studio, the MONTAGE M and MODX M Rotary Speaker block)
-/// as renders of Yamaha's Expanded Softsynth Plugin measure it (data/measurements/vcm-rotary in this repository):
-/// at Doppler 0.7 and AM 0.7, the panel defaults, the depths are the measured ones.
-pub const MODELS: [Model; 5] = [
-    Model { horn_radius: 0.192, drum_radius: 0.22, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None },
-    Model { horn_radius: 0.20, drum_radius: 0.15, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None },
-    Model { horn_radius: 0.131, drum_radius: 0.1829, horn_squarings: 2, drum_squarings: 0, cabinet_q: 0.7, cabinet: Some(VCM) },
-    Model { horn_radius: 0.01, drum_radius: 0.0568, horn_squarings: 2, drum_squarings: 0, cabinet_q: 0.7, cabinet: Some(VCM_CLASSIC) },
-    Model { horn_radius: 0.0095, drum_radius: 0.0193, horn_squarings: 2, drum_squarings: 0, cabinet_q: 0.7, cabinet: Some(VCM_OVERDRIVE) },
-];
+impl Model {
+    /// The built-in fallback model used when no model file is loaded (setBfree's default geometry,
+    /// `b_whirl/whirl.c` `initValues`: horn radius 19.2 cm, drum radius 22.0 cm).
+    pub const DEFAULT: Model = Model { horn_radius: 0.192, drum_radius: 0.22, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None };
+}
 
-/// The Yamaha VCM model's cabinet (data/measurements/vcm-rotary/README.md has each number's take and fit).
-pub const VCM: Cabinet = Cabinet {
-    drum_lp: 0.588,
-    drum_lp_q: 0.651,
-    drum_lp1: 0.887,
-    horn_hp: 1.42,
-    horn_hp_q: 1.0,
-    horn_peak_hz: 1727.0,
-    horn_peak_q: 0.829,
-    horn_peak_db: 12.6,
-    horn_lp_hz: 3595.0,
-    horn_lp_q: 1.205,
-    drum_gain_db: 18.1,
-    horn_gain_db: 7.5,
-    horn_am: 1.25,
-    drum_am: 0.366,
-    horn_up_delay_ms: 70.0,
-    horn_aim_down: 0.0,
-    drum_aim_up: 0.84,
-    drum_aim_down: 0.45,
-    drum_mono: true,
-    drum_dips: [(0.0, 1.0, 0.0), (0.0, 1.0, 0.0)],
-    horn_dip: (0.0, 1.0, 0.0),
-    horn_second_gain: 0.96,
-    horn_second_delay_ms: 1.5,
-    horn_second_angle: 211.6,
-    drum_drive_ceiling: 0.427,
-    horn_drive_ceiling: 0.62,
-    drive_asymmetry: 0.947,
-    noise_lp_hz: 700.0,
-    noise_lp_q: 0.707,
-    noise_drum_rms: 0.0902,
-    noise_horn_rms: 0.0356,
-    tone: VcmTone::Studio,
-    pre_drive_db: 0.0,
-    pre_drive_power: 0.0,
-    pre_drive_out_db: 0.0,
-    pre_drive_expand: 0.0,
-};
-
-/// Type Classic (data/measurements/vcm-rotary-gaps/README.md): its own band filters, depths and noise; Studio's
-/// speeds, times, drive law and horn mouths; the tone law the plugin's code gives (shelves across the whole range).
-pub const VCM_CLASSIC: Cabinet = Cabinet {
-    drum_lp: 0.5022,
-    drum_lp_q: 0.8389,
-    drum_lp1: 1.7585,
-    horn_hp: 1.75,
-    horn_hp_q: 1.4,
-    horn_peak_hz: 1526.0,
-    horn_peak_q: 5.93,
-    horn_peak_db: 13.87,
-    horn_lp_hz: 3215.0,
-    horn_lp_q: 1.807,
-    drum_gain_db: 13.6,
-    horn_gain_db: 9.5,
-    horn_am: 1.1,
-    drum_am: 0.047,
-    horn_up_delay_ms: 70.0,
-    horn_aim_down: 0.0,
-    drum_aim_up: 0.84,
-    drum_aim_down: 0.45,
-    drum_mono: true,
-    drum_dips: [(605.0, 8.0, -12.0), (165.0, 4.0, -5.0)],
-    horn_dip: (1000.0, 4.0, -4.0),
-    horn_second_gain: 0.982,
-    horn_second_delay_ms: 0.078,
-    horn_second_angle: 188.9,
-    drum_drive_ceiling: 0.467,
-    horn_drive_ceiling: 0.62,
-    drive_asymmetry: 0.947,
-    noise_lp_hz: 700.0,
-    noise_lp_q: 0.707,
-    noise_drum_rms: 0.0902,
-    noise_horn_rms: 0.0356,
-    tone: VcmTone::Classic,
-    pre_drive_db: 0.0,
-    pre_drive_power: 0.0,
-    pre_drive_out_db: 0.0,
-    pre_drive_expand: 0.0,
-};
-
-/// Type Overdrive: Classic's laws with its own band filters, depths and noise, and a fixed drive before the band
-/// filters (the plugin's code adds a preamp stage for this type alone).
-pub const VCM_OVERDRIVE: Cabinet = Cabinet {
-    drum_lp: 0.537,
-    drum_lp_q: 1.1112,
-    drum_lp1: 2.4363,
-    horn_hp: 1.0573,
-    horn_hp_q: 0.9845,
-    horn_peak_hz: 1797.5,
-    horn_peak_q: 0.2795,
-    horn_peak_db: 22.81,
-    horn_lp_hz: 4637.6,
-    horn_lp_q: 1.2,
-    drum_gain_db: 9.6,
-    horn_gain_db: -2.3,
-    horn_am: 1.1,
-    drum_am: 0.204,
-    horn_up_delay_ms: 70.0,
-    horn_aim_down: 0.0,
-    drum_aim_up: 0.84,
-    drum_aim_down: 0.45,
-    drum_mono: true,
-    drum_dips: [(605.0, 8.0, -12.0), (165.0, 4.0, -5.0)],
-    horn_dip: (1000.0, 4.0, -8.0),
-    horn_second_gain: 0.888,
-    horn_second_delay_ms: 0.078,
-    horn_second_angle: 186.0,
-    drum_drive_ceiling: 0.467,
-    horn_drive_ceiling: 0.62,
-    drive_asymmetry: 0.947,
-    noise_lp_hz: 700.0,
-    noise_lp_q: 0.707,
-    noise_drum_rms: 0.17,
-    noise_horn_rms: 0.067,
-    tone: VcmTone::Classic,
-    pre_drive_db: 2.0,
-    pre_drive_power: 0.5,
-    pre_drive_out_db: 2.0,
-    pre_drive_expand: 0.1,
-};
+impl Default for Model {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
 
 /// The VCM tone's shelves: a first-order high shelf at `VCM_TONE_HIGH_HZ`, `VCM_TONE_HIGH_DB` dB a step over 64, and a
 /// first-order low shelf at `VCM_TONE_LOW_HZ`, `-VCM_TONE_LOW_DB` dB a step over 64. A step is 1/127 of the control
@@ -448,8 +322,10 @@ pub struct Rotary {
     /// The Studio tone's drum and horn gains against step 64, set with the tone's shelves.
     tone_gains: (f64, f64),
     tone_bq: [Biquad; 2],
-    /// The model the coefficients were last built for.
-    coeff_model: usize,
+    /// The active model and generation counters (so swapping to a new model rebuilds coefficients).
+    model: Model,
+    model_gen: u64,
+    coeff_gen: u64,
     /// The gliding controls; the output entry is a linear gain.
     cur: [f64; PARAMS],
     /// The values the coefficients were last built for; -1 when they are not built.
@@ -503,7 +379,9 @@ impl Rotary {
             dips: false,
             tone_gains: (1.0, 1.0),
             tone_bq: [Biquad::default(); 2],
-            coeff_model: usize::MAX,
+            model: Model::DEFAULT,
+            model_gen: 0,
+            coeff_gen: u64::MAX,
             cur: [0.0; PARAMS],
             coeff_crossover: -1.0,
             coeff_cabinet: -1.0,
@@ -537,7 +415,7 @@ impl Rotary {
         for b in self.drum_bq.iter_mut().chain(self.horn_bq.iter_mut()).chain(self.tone_bq.iter_mut()).chain(self.dip_bq.iter_mut()) {
             b.reset();
         }
-        self.coeff_model = usize::MAX;
+        self.coeff_gen = u64::MAX;
         self.coeff_crossover = -1.0;
         self.coeff_cabinet = -1.0;
         self.started = false;
@@ -549,6 +427,14 @@ impl Rotary {
         self.noise_bq.reset();
         self.pre_drive = Drive::new();
         self.pre_env = 0.0;
+    }
+    /// Replaces the active voicing model. Filter coefficients rebuild on the next [`run`](Self::run).
+    pub fn set_model(&mut self, model: Model) {
+        self.model = model;
+        self.model_gen = self.model_gen.wrapping_add(1);
+        if self.model_gen == self.coeff_gen {
+            self.model_gen = self.model_gen.wrapping_add(1);
+        }
     }
     /// The horn rotor's angle, in radians (tests).
     pub fn horn_angle(&self) -> f64 {
@@ -586,9 +472,8 @@ impl Rotary {
         let size = self.size;
         let (horn_line, rest) = memory.split_at_mut(size);
         let drum_line = &mut rest[..size];
-        // An index past the end takes the last model, as the plugin's parameter clamp does to a stored value.
-        let index = (math::round(p[MODEL] as f64).max(0.0) as usize).min(MODELS.len() - 1);
-        let model = &MODELS[index];
+        let model_copy = self.model;
+        let model = &model_copy;
         let cabinet = model.cabinet.as_ref();
         let (horn_target, drum_target) = match math::round(p[SPEED] as f64) as i32 {
             0 => (0.0, 0.0),
@@ -607,8 +492,8 @@ impl Rotary {
             self.cur = target;
             self.started = true;
         }
-        if index != self.coeff_model {
-            self.coeff_model = index;
+        if self.model_gen != self.coeff_gen {
+            self.coeff_gen = self.model_gen;
             self.coeff_crossover = -1.0;
             self.coeff_cabinet = -1.0;
         }
@@ -690,7 +575,7 @@ impl Rotary {
         let pre_release = math::exp(-1.0 / (PRE_RELEASE * self.rate)) as f32;
         // The background noise's peak (a uniform source: its rms times sqrt 3) and each band's share, or none.
         let (noise, noise_drum, noise_horn) = match cabinet {
-            Some(c) if p[NOISE] > NOISE_OFF_DB => {
+            Some(c) if p[NOISE] > NOISE_OFF_DB && c.noise_horn_rms > 0.0 => {
                 let peak = math::sqrt(3.0) * math::powf(10.0, p[NOISE] as f64 / 20.0);
                 (peak as f32, (c.noise_drum_rms / c.noise_horn_rms) as f32, (c.noise_horn_rms * peak) as f32)
             }

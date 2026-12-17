@@ -13,6 +13,4 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 oscairn-effects-dsp = { path = "../dsp" }
 oscairn-plugin.workspace = true
-
-[dev-dependencies]
 serde_json = "1"
