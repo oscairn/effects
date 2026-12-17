@@ -1,0 +1,167 @@
+{
+  "format": "oscairn.layout",
+  "version": 1,
+  "screen": {
+    "mode": "full",
+    "min": {
+      "width": 640,
+      "height": 340
+    },
+    "grid": {
+      "columns": 4,
+      "rows": 4
+    }
+  },
+  "pages": [
+    {
+      "id": "amp-chain-a",
+      "title": "Amp Chain A",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 256
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 257
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 258
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 259
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 260
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 261
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 262
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 263
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 264
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 265
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 266
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    }
+  ]
+}

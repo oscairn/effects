@@ -10,7 +10,9 @@
 #[cfg(not(any(feature = "std", feature = "libm")))]
 compile_error!("oscairn-effects-dsp needs the `std` feature or the `libm` feature for its float functions");
 
+pub mod amp_chain;
 pub mod block;
+pub mod chorus;
 pub mod cross;
 pub mod delay;
 pub mod delays;
