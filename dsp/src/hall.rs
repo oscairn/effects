@@ -77,7 +77,7 @@ const OUT_FRAC_1B: f64 = 0.61;
 const MAX_INITIAL_S: f64 = 0.2;
 const MAX_SHIFT_S: f64 = 0.0345;
 
-fn interp(x: &[f64], y: &[f64], v: f64) -> f64 {
+pub(crate) fn interp(x: &[f64], y: &[f64], v: f64) -> f64 {
     if v <= x[0] {
         return y[0];
     }
@@ -94,19 +94,19 @@ fn max_of(v: &[f64]) -> f64 {
 
 /// A delay line in the kernel's memory; read(d) is the sample pushed d pushes ago.
 #[derive(Clone, Copy, Debug, Default)]
-struct Line {
-    off: usize,
-    len: usize,
-    w: usize,
+pub(crate) struct Line {
+    pub(crate) off: usize,
+    pub(crate) len: usize,
+    pub(crate) w: usize,
 }
 impl Line {
     #[inline]
-    fn read(&self, m: &[f32], d: usize) -> f64 {
+    pub(crate) fn read(&self, m: &[f32], d: usize) -> f64 {
         let r = if self.w >= d { self.w - d } else { self.w + self.len - d };
         m[self.off + r] as f64
     }
     #[inline]
-    fn push(&mut self, m: &mut [f32], x: f64) {
+    pub(crate) fn push(&mut self, m: &mut [f32], x: f64) {
         m[self.off + self.w] = x as f32;
         self.w += 1;
         if self.w == self.len {
@@ -114,20 +114,20 @@ impl Line {
         }
     }
     /// The longest delay it holds.
-    fn cap(&self) -> usize {
+    pub(crate) fn cap(&self) -> usize {
         self.len - 1
     }
 }
 
 /// A gain or coefficient that ramps linearly to a new target over a fixed number of samples.
 #[derive(Clone, Copy, Debug, Default)]
-struct Ramp {
-    v: f64,
+pub(crate) struct Ramp {
+    pub(crate) v: f64,
     step: f64,
     left: i32,
 }
 impl Ramp {
-    fn to(&mut self, t: f64, n: i32, now: bool) {
+    pub(crate) fn to(&mut self, t: f64, n: i32, now: bool) {
         if now {
             self.v = t;
             self.left = 0;
@@ -137,7 +137,7 @@ impl Ramp {
         }
     }
     #[inline]
-    fn next(&mut self) -> f64 {
+    pub(crate) fn next(&mut self) -> f64 {
         if self.left > 0 {
             self.v += self.step;
             self.left -= 1;
@@ -148,7 +148,7 @@ impl Ramp {
 
 /// First-order sections (bilinear at the running rate); coefficients ramp, states persist.
 #[derive(Clone, Copy, Debug, Default)]
-struct FirstOrder {
+pub(crate) struct FirstOrder {
     b0: Ramp,
     b1: Ramp,
     a1: Ramp,
@@ -157,7 +157,7 @@ struct FirstOrder {
 }
 impl FirstOrder {
     #[inline]
-    fn run<const RAMP: bool>(&mut self, x: f64) -> f64 {
+    pub(crate) fn run<const RAMP: bool>(&mut self, x: f64) -> f64 {
         let y = if RAMP {
             self.b0.next() * x + self.b1.next() * self.x1 - self.a1.next() * self.y1
         } else {
@@ -174,7 +174,7 @@ impl FirstOrder {
     }
     // At other rates the low-pass keeps the 44.1 kHz design's response at 6.5 kHz: its bilinear warping there is
     // part of the reference's high-band decay and level.
-    fn low_pass(&mut self, hz: f64, rate: f64, n: i32, now: bool) {
+    pub(crate) fn low_pass(&mut self, hz: f64, rate: f64, n: i32, now: bool) {
         if hz <= 0.0 || hz >= 0.49 * 44100.0 {
             return self.set(1.0, 0.0, 0.0, n, now);
         }
@@ -182,18 +182,18 @@ impl FirstOrder {
         let k = math::tan(PI * hz / 44100.0) * math::tan(PI * f0 / rate) / math::tan(PI * f0 / 44100.0);
         self.set(k / (1.0 + k), k / (1.0 + k), (k - 1.0) / (k + 1.0), n, now);
     }
-    fn high_pass(&mut self, hz: f64, rate: f64, n: i32, now: bool) {
+    pub(crate) fn high_pass(&mut self, hz: f64, rate: f64, n: i32, now: bool) {
         let k = math::tan(PI * hz.min(0.45 * rate) / rate);
         self.set(1.0 / (1.0 + k), -1.0 / (1.0 + k), (k - 1.0) / (k + 1.0), n, now);
     }
     // Low shelf: gain g (dB) at DC, 1 at high frequencies, centred (geometrically) at hz.
-    fn low_shelf(&mut self, hz: f64, g_db: f64, rate: f64, n: i32, now: bool) {
+    pub(crate) fn low_shelf(&mut self, hz: f64, g_db: f64, rate: f64, n: i32, now: bool) {
         let k = math::tan(PI * hz.min(0.45 * rate) / rate);
         let s = math::powf(10.0, g_db / 40.0);
         let d = k / s + 1.0;
         self.set((k * s + 1.0) / d, (k * s - 1.0) / d, (k / s - 1.0) / d, n, now);
     }
-    fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.x1 = 0.0;
         self.y1 = 0.0;
     }
@@ -303,7 +303,7 @@ pub struct Core {
 
 /// A Schroeder all-pass whose delayed sample z the caller read.
 #[inline]
-fn allpass(l: &mut Line, m: &mut [f32], g: f64, x: f64, z: f64) -> f64 {
+pub(crate) fn allpass(l: &mut Line, m: &mut [f32], g: f64, x: f64, z: f64) -> f64 {
     let v = x + g * z;
     l.push(m, v);
     z - g * v
@@ -596,7 +596,7 @@ impl HallReverb {
 }
 
 /// C's roundf: halves away from zero.
-fn round_f32(x: f32) -> f32 {
+pub(crate) fn round_f32(x: f32) -> f32 {
     math::round(x as f64) as f32
 }
 

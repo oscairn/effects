@@ -11,7 +11,21 @@ use std::ffi::CString;
 use std::path::{Path, PathBuf};
 
 /// The modes this build runs, by plugin (the others pass their input through).
-const PORTED: &[(&str, u32)] = &[("org.oscairn.effects.delay", 1), ("org.oscairn.effects.reverb", 3)];
+const PORTED: &[(&str, u32)] = &[
+    ("org.oscairn.effects.delay", 1),
+    ("org.oscairn.effects.delay", 2),
+    ("org.oscairn.effects.delay", 3),
+    ("org.oscairn.effects.delay", 4),
+    ("org.oscairn.effects.delay", 5),
+    ("org.oscairn.effects.delay", 6),
+    ("org.oscairn.effects.reverb", 3),
+    ("org.oscairn.effects.reverb", 4),
+    ("org.oscairn.effects.reverb", 5),
+    ("org.oscairn.effects.reverb", 6),
+    ("org.oscairn.effects.reverb", 7),
+    ("org.oscairn.effects.reverb", 8),
+    ("org.oscairn.effects.reverb", 9),
+];
 
 fn signal(n: usize) -> Vec<Vec<f32>> {
     let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
@@ -100,5 +114,5 @@ fn states_saved_by_published_versions_open_in_this_build() {
     }
     eprintln!("{opened} states opened, {rendered} renders matched");
     assert!(opened > 0);
-    assert_eq!(rendered, 3); // delay/default, delay/tweak-mode-1, reverb/mode-3 of 0.3.8
+    assert_eq!(rendered, 10); // delay/default, delay/tweak-mode-1, delay/mode-6, reverb/mode-3..9 of 0.3.8
 }

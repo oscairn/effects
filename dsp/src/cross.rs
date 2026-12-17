@@ -33,6 +33,11 @@ pub fn tenths_samples(tenths: i64) -> i64 {
     }
 }
 
+/// A line's length in seconds from a time in ms (0.1 to 1638.3, steps of 0.1).
+pub fn ms_line_seconds(ms: f64) -> f64 {
+    tenths_samples(math::lround(ms.clamp(0.1, MAX_LINE_MS) * 10.0)) as f64 / DESIGN_RATE
+}
+
 /// A note value at the tempo in tenths of a millisecond, cut to 0.1 ms.
 pub fn note_tenths(note: i64, tempo: f64) -> i64 {
     math::floor(NOTE_BEATS[note.clamp(0, 19) as usize] * 600000.0 / tempo.clamp(20.0, 999.0) + 1e-6) as i64
@@ -70,10 +75,28 @@ pub struct Balance {
     pub dry: f64,
     pub wet: f64,
 }
+/// The ms types' dry/wet: the side being turned down falls with the square of its distance to the end, and the
+/// other stays at unity.
+pub fn ms_balance(v: f64) -> Balance {
+    let d = if v > 0.0 { (63.0 - v) / 63.0 } else { 1.0 };
+    let w = if v < 0.0 { (63.0 + v) / 63.0 } else { 1.0 };
+    Balance { dry: d * d, wet: w * w }
+}
+
 /// The tempo types' dry/wet: cosine and sine of (pi / 2)(v + 63) / 126, an equal-power pair.
 pub fn tempo_balance(v: f64) -> Balance {
     let x = ((v + 63.0) / 126.0).clamp(0.0, 1.0);
     Balance { dry: math::cos(PI / 2.0 * x), wet: math::sin(PI / 2.0 * x) }
+}
+
+/// A stereo/mono tempo line's length in 44.1 kHz samples.
+pub fn stereo_line_samples(note_tenths: i64, offset_ms: f64) -> i64 {
+    tenths_samples(note_tenths + math::lround(offset_ms * 10.0))
+}
+
+/// A tempo stereo note in tenths of a millisecond, halved while the longest offset would reach [`LINE_LIMIT`].
+pub fn stereo_note(note: i64, tempo: f64, longest_offset_ms: f64) -> i64 {
+    halved_note(note_tenths(note, tempo), math::lround(longest_offset_ms * 10.0), LINE_LIMIT)
 }
 
 /// A tempo cross line's length in seconds: the note at the tempo, halved while the line would reach
@@ -122,13 +145,13 @@ impl Tap {
 /// A delay line in the kernel's memory (from `off`, `len` frames), with its own reader.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Line {
-    off: usize,
-    len: usize,
-    w: usize,
+    pub(crate) off: usize,
+    pub(crate) len: usize,
+    pub(crate) w: usize,
     pub tap: Tap,
 }
 impl Line {
-    fn clear(&mut self, memory: &mut [f32]) {
+    pub(crate) fn clear(&mut self, memory: &mut [f32]) {
         memory[self.off..self.off + self.len].fill(0.0);
         self.tap.clear();
     }
@@ -138,7 +161,7 @@ impl Line {
         memory[self.off + r]
     }
     #[inline]
-    fn out_with(&self, memory: &[f32], t: &mut Tap) -> f64 {
+    pub(crate) fn out_with(&self, memory: &[f32], t: &mut Tap) -> f64 {
         let x = self.read(memory, t) as f64;
         if !t.frac {
             return x;
@@ -149,14 +172,14 @@ impl Line {
         y
     }
     #[inline]
-    fn out(&mut self, memory: &[f32]) -> f64 {
+    pub(crate) fn out(&mut self, memory: &[f32]) -> f64 {
         let mut t = self.tap;
         let y = self.out_with(memory, &mut t);
         self.tap = t;
         y
     }
     #[inline]
-    fn write(&mut self, memory: &mut [f32], v: f32) {
+    pub(crate) fn write(&mut self, memory: &mut [f32], v: f32) {
         memory[self.off + self.w] = v;
         self.w += 1;
         if self.w == self.len {
@@ -171,9 +194,9 @@ impl Line {
 pub struct Damping {
     h: [f64; MAX_K + 1],
     hist: [f64; 2 * MAX_K + 1],
-    k: usize,
+    pub(crate) k: usize,
     at: usize,
-    g: f64,
+    pub(crate) g: f64,
     two_tap: bool,
 }
 pub const MAX_K: usize = 32;
@@ -183,11 +206,11 @@ impl Default for Damping {
     }
 }
 impl Damping {
-    fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.hist = [0.0; 2 * MAX_K + 1];
         self.at = 0;
     }
-    fn design(&mut self, coefficient: f64, rate: f64) {
+    pub(crate) fn design(&mut self, coefficient: f64, rate: f64) {
         self.g = coefficient;
         self.two_tap = rate == DESIGN_RATE;
         if self.two_tap {
@@ -244,7 +267,7 @@ impl Damping {
         }
     }
     #[inline]
-    fn run(&mut self, x: f64) -> f64 {
+    pub(crate) fn run(&mut self, x: f64) -> f64 {
         if self.two_tap {
             let y = (1.0 - self.g) * x + self.g * self.hist[0];
             self.hist[0] = x;
@@ -273,16 +296,16 @@ pub struct OutputEq {
     cascade: MatchedCascade<2>,
 }
 impl OutputEq {
-    fn prepare(&mut self, rate: f64) {
+    pub(crate) fn prepare(&mut self, rate: f64) {
         self.cascade.prepare(rate);
     }
-    fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         for b in &mut self.bands {
             b.reset();
         }
         self.cascade.reset();
     }
-    fn set(&mut self, low_hz: f64, low_db: f64, high_hz: f64, high_db: f64, rate: f64) {
+    pub(crate) fn set(&mut self, low_hz: f64, low_db: f64, high_hz: f64, high_db: f64, rate: f64) {
         eq::first_order_shelf(&mut self.bands[0], low_hz, low_db, false);
         eq::first_order_shelf(&mut self.bands[1], high_hz, high_db, true);
         for k in 0..2 {
@@ -298,7 +321,7 @@ impl OutputEq {
             self.cascade.set([self.on[0].then_some(b0), self.on[1].then_some(b1)]);
         }
     }
-    fn process(&mut self, l: &mut [f32; BLOCK], r: &mut [f32; BLOCK]) {
+    pub(crate) fn process(&mut self, l: &mut [f32; BLOCK], r: &mut [f32; BLOCK]) {
         if self.matched {
             return self.cascade.process(l, r, BLOCK, 1.0);
         }
@@ -320,6 +343,15 @@ pub const IN_LR: i64 = 2;
 pub const IN_L_MODE2: i64 = 3;
 pub const IN_R_MODE2: i64 = 4;
 
+/// The loop and optional separate output tap lengths in seconds returned by [`CrossMode::lines`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LineTimes {
+    pub a: f64,
+    pub b: f64,
+    pub out_a: f64,
+    pub out_b: f64,
+}
+
 /// What a mode of the cross delay family supplies.
 pub trait CrossMode {
     const PARAMS: usize;
@@ -330,9 +362,13 @@ pub trait CrossMode {
     const EQ: usize;
     /// The input-select parameter, or the fixed feed (`Err`) of a mode without one.
     const INPUT: Result<usize, i64>;
+    /// When true, the two lines run side by side (A loops into itself and plays left, B right).
+    const PARALLEL: bool = false;
+    /// When true, each line is read for the output at its own tap (`out_a`, `out_b`).
+    const OUTPUT_TAPS: bool = false;
     fn buffer_samples(rate: f64) -> usize;
-    /// The two lines' lengths in seconds.
-    fn lines(last: &[f32; MAX_PARAMS], tempo: f64, rate: f64) -> (f64, f64);
+    /// The two lines' lengths in seconds (and optional output tap lengths when `OUTPUT_TAPS` is true).
+    fn lines(last: &[f32; MAX_PARAMS], tempo: f64, rate: f64) -> LineTimes;
     fn balance(v: f64) -> Balance;
 }
 
@@ -341,7 +377,9 @@ pub struct CrossCore<M: CrossMode> {
     rate: f64,
     a: Line,
     b: Line,
-    damp_a: Damping, // filters A's output on its way back into B
+    tap_a: Tap,
+    tap_b: Tap,
+    damp_a: Damping, // filters A's output on its way back into B (or A when parallel)
     damp_b: Damping,
     eq_out: OutputEq,
     in_delay: [[f64; 2]; MAX_K + 1],
@@ -355,6 +393,8 @@ pub struct CrossCore<M: CrossMode> {
     wet: f64,
     sec_a: f64,
     sec_b: f64,
+    out_sec_a: f64,
+    out_sec_b: f64,
     _mode: core::marker::PhantomData<M>,
 }
 
@@ -391,10 +431,18 @@ impl<M: CrossMode> CrossCore<M> {
         }
         let e = M::EQ;
         self.eq_out.set(last[e] as f64, last[e + 1] as f64, last[e + 2] as f64, last[e + 3] as f64, rate);
-        (self.sec_a, self.sec_b) = M::lines(&self.last, tempo, rate);
+        let times = M::lines(&self.last, tempo, rate);
+        self.sec_a = times.a;
+        self.sec_b = times.b;
+        self.out_sec_a = times.out_a;
+        self.out_sec_b = times.out_b;
         let k = self.damp_a.k as f64;
         self.a.tap.set_length(self.sec_a * rate - k);
         self.b.tap.set_length(self.sec_b * rate - k);
+        if M::OUTPUT_TAPS {
+            self.tap_a.set_length(self.out_sec_a * rate - k);
+            self.tap_b.set_length(self.out_sec_b * rate - k);
+        }
     }
 }
 
@@ -409,6 +457,8 @@ impl<M: CrossMode> Kernel for CrossCore<M> {
             rate,
             a: Line { off: 0, len: n, ..Line::default() },
             b: Line { off: n, len: n, ..Line::default() },
+            tap_a: Tap::default(),
+            tap_b: Tap::default(),
             damp_a: Damping::default(),
             damp_b: Damping::default(),
             eq_out: OutputEq::default(),
@@ -423,6 +473,8 @@ impl<M: CrossMode> Kernel for CrossCore<M> {
             wet: 0.0,
             sec_a: 0.0,
             sec_b: 0.0,
+            out_sec_a: 0.0,
+            out_sec_b: 0.0,
             _mode: core::marker::PhantomData,
         };
         s.eq_out.prepare(rate);
@@ -433,6 +485,8 @@ impl<M: CrossMode> Kernel for CrossCore<M> {
         self.a.w = 0;
         self.b.clear(memory);
         self.b.w = 0;
+        self.tap_a.clear();
+        self.tap_b.clear();
         self.damp_a.clear();
         self.damp_b.clear();
         self.eq_out.reset();
@@ -448,11 +502,10 @@ impl<M: CrossMode> Kernel for CrossCore<M> {
         let k_n = self.damp_a.k;
         for i in 0..BLOCK {
             let (l, r) = (left[i] as f64, right[i] as f64);
-            let o_a = self.a.out(memory); // A plays right, B left
+            let o_a = self.a.out(memory); // A plays right (or left when parallel), B left (or right)
             let o_b = self.b.out(memory);
-            let (p_a, p_b) = (o_a, o_b);
-            let f_a = self.damp_b.run(o_b);
-            let f_b = self.damp_a.run(o_a);
+            let (p_a, p_b) = if M::OUTPUT_TAPS { (self.a.out_with(memory, &mut self.tap_a), self.b.out_with(memory, &mut self.tap_b)) } else { (o_a, o_b) };
+            let (f_a, f_b) = if M::PARALLEL { (self.damp_a.run(o_a), self.damp_b.run(o_b)) } else { (self.damp_b.run(o_b), self.damp_a.run(o_a)) };
             let left_in = mode != IN_R && mode != IN_R_MODE2;
             let right_in = mode == IN_R || mode == IN_LR || mode == IN_R_MODE2;
             let (mut g_a, mut g_b) = (self.fb, self.fb);
@@ -473,13 +526,13 @@ impl<M: CrossMode> Kernel for CrossCore<M> {
             }
             self.a.write(memory, (x_a + g_a * f_a) as f32);
             self.b.write(memory, (x_b + g_b * f_b) as f32);
-            left[i] = (self.dry * l + self.wet * p_b) as f32;
-            right[i] = (self.dry * r + self.wet * p_a) as f32;
+            left[i] = (self.dry * l + self.wet * if M::PARALLEL { p_a } else { p_b }) as f32;
+            right[i] = (self.dry * r + self.wet * if M::PARALLEL { p_b } else { p_a }) as f32;
         }
         self.eq_out.process(left, right);
     }
     fn quiet_seconds(&self) -> f64 {
-        self.sec_a.max(self.sec_b) + 0.1
+        self.sec_a.max(self.sec_b).max(self.out_sec_a).max(self.out_sec_b) + 0.1
     }
 }
 
@@ -506,9 +559,14 @@ impl CrossMode for TempoCross {
     fn buffer_samples(rate: f64) -> usize {
         math::ceil(LINE_LIMIT as f64 / DESIGN_RATE * rate) as usize + 2 * MAX_K + 8
     }
-    fn lines(last: &[f32; MAX_PARAMS], tempo: f64, _rate: f64) -> (f64, f64) {
+    fn lines(last: &[f32; MAX_PARAMS], tempo: f64, _rate: f64) -> LineTimes {
         let lag = last[tempo_cross::LAG] as f64;
-        (line_seconds(math::lround(last[tempo_cross::TIME_LR] as f64), tempo, lag), line_seconds(math::lround(last[tempo_cross::TIME_RL] as f64), tempo, lag))
+        LineTimes {
+            a: line_seconds(math::lround(last[tempo_cross::TIME_LR] as f64), tempo, lag),
+            b: line_seconds(math::lround(last[tempo_cross::TIME_RL] as f64), tempo, lag),
+            out_a: 0.0,
+            out_b: 0.0,
+        }
     }
     fn balance(v: f64) -> Balance {
         tempo_balance(v)
@@ -516,3 +574,78 @@ impl CrossMode for TempoCross {
 }
 
 pub type TempoCrossDelay = CrossCore<TempoCross>;
+
+/// The cross delay without tempo sync (C++ CrossDelay, Delay mode 2).
+pub struct Cross;
+pub mod cross_delay {
+    pub const TIME_LR: usize = 0;
+    pub const TIME_RL: usize = 1;
+    pub const FEEDBACK: usize = 2;
+    pub const INPUT: usize = 3;
+    pub const DAMPING: usize = 4;
+    pub const MIX: usize = 5;
+    pub const EQ_LOW_FREQ: usize = 6;
+    pub const PARAMS: usize = 10;
+}
+impl CrossMode for Cross {
+    const PARAMS: usize = cross_delay::PARAMS;
+    const FEEDBACK: usize = cross_delay::FEEDBACK;
+    const MIX: usize = cross_delay::MIX;
+    const DAMPING: usize = cross_delay::DAMPING;
+    const EQ: usize = cross_delay::EQ_LOW_FREQ;
+    const INPUT: Result<usize, i64> = Ok(cross_delay::INPUT);
+    fn buffer_samples(rate: f64) -> usize {
+        math::ceil(MAX_LINE_MS / 1000.0 * rate) as usize + 2 * MAX_K + 8
+    }
+    fn lines(last: &[f32; MAX_PARAMS], _tempo: f64, _rate: f64) -> LineTimes {
+        LineTimes { a: ms_line_seconds(last[cross_delay::TIME_LR] as f64), b: ms_line_seconds(last[cross_delay::TIME_RL] as f64), out_a: 0.0, out_b: 0.0 }
+    }
+    fn balance(v: f64) -> Balance {
+        ms_balance(v)
+    }
+}
+
+pub type CrossDelay = CrossCore<Cross>;
+
+/// The tempo-synced stereo delay (C++ TempoStereoDelay, Delay mode 3).
+pub struct TempoStereo;
+pub mod tempo_stereo {
+    pub const DELAY_TIME: usize = 0;
+    pub const FEEDBACK: usize = 1;
+    pub const DAMPING: usize = 2;
+    pub const DIFFUSION: usize = 3;
+    pub const LAG: usize = 4;
+    pub const MIX: usize = 5;
+    pub const EQ_LOW_FREQ: usize = 6;
+    pub const PARAMS: usize = 10;
+}
+impl CrossMode for TempoStereo {
+    const PARAMS: usize = tempo_stereo::PARAMS;
+    const FEEDBACK: usize = tempo_stereo::FEEDBACK;
+    const MIX: usize = tempo_stereo::MIX;
+    const DAMPING: usize = tempo_stereo::DAMPING;
+    const EQ: usize = tempo_stereo::EQ_LOW_FREQ;
+    const INPUT: Result<usize, i64> = Err(IN_LR);
+    const PARALLEL: bool = true;
+    const OUTPUT_TAPS: bool = true;
+    fn buffer_samples(rate: f64) -> usize {
+        math::ceil(LINE_LIMIT as f64 / DESIGN_RATE * rate) as usize + 2 * MAX_K + 8
+    }
+    fn lines(last: &[f32; MAX_PARAMS], tempo: f64, _rate: f64) -> LineTimes {
+        let lag_ms = last[tempo_stereo::LAG] as f64;
+        let diff_ms = last[tempo_stereo::DIFFUSION] as f64;
+        let note = stereo_note(math::lround(last[tempo_stereo::DELAY_TIME] as f64), tempo, lag_ms + diff_ms.abs());
+        let sec = stereo_line_samples(note, lag_ms) as f64 / DESIGN_RATE;
+        LineTimes {
+            a: sec,
+            b: sec,
+            out_a: stereo_line_samples(note, lag_ms + diff_ms) as f64 / DESIGN_RATE,
+            out_b: stereo_line_samples(note, lag_ms - diff_ms) as f64 / DESIGN_RATE,
+        }
+    }
+    fn balance(v: f64) -> Balance {
+        tempo_balance(v)
+    }
+}
+
+pub type TempoStereoDelay = CrossCore<TempoStereo>;
