@@ -92,30 +92,72 @@ fn max_of(v: &[f64]) -> f64 {
     v.iter().copied().fold(v[0], f64::max)
 }
 
-/// A delay line in the kernel's memory; read(d) is the sample pushed d pushes ago.
+/// Fused multiply-add when the target has a hardware FMA instruction (matching C++ `-ffp-contract=fast`),
+/// avoiding slow `libm::fma` calls on targets without it.
+#[inline(always)]
+pub(crate) fn madd(a: f64, b: f64, c: f64) -> f64 {
+    #[cfg(all(feature = "std", any(target_arch = "aarch64", target_feature = "fma")))]
+    {
+        a.mul_add(b, c)
+    }
+    #[cfg(not(all(feature = "std", any(target_arch = "aarch64", target_feature = "fma"))))]
+    {
+        a * b + c
+    }
+}
+/// A delay line in the kernel's memory; lines are laid out contiguously from offset 0 in `Core::new`.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Line {
-    pub(crate) off: usize,
     pub(crate) len: usize,
     pub(crate) w: usize,
 }
 impl Line {
-    #[inline]
-    pub(crate) fn read(&self, m: &[f32], d: usize) -> f64 {
-        let r = if self.w >= d { self.w - d } else { self.w + self.len - d };
-        m[self.off + r] as f64
-    }
-    #[inline]
-    pub(crate) fn push(&mut self, m: &mut [f32], x: f64) {
-        m[self.off + self.w] = x as f32;
-        self.w += 1;
-        if self.w == self.len {
-            self.w = 0;
-        }
-    }
     /// The longest delay it holds.
     pub(crate) fn cap(&self) -> usize {
         self.len - 1
+    }
+}
+
+/// A delay line bound to its own backing slice for a block (`w < buf.len()` is maintained as an invariant).
+pub(crate) struct LineBuf<'a> {
+    pub(crate) buf: &'a mut [f32],
+    pub(crate) w: usize,
+}
+impl<'a> LineBuf<'a> {
+    #[inline(always)]
+    pub(crate) fn take(line: Line, rest: &mut &'a mut [f32]) -> Self {
+        assert!(line.w < line.len);
+        let full = core::mem::take(rest);
+        let (buf, tail) = full.split_at_mut(line.len);
+        *rest = tail;
+        LineBuf { buf, w: line.w }
+    }
+    /// Reads the sample pushed `d` pushes ago.
+    ///
+    /// # Safety
+    /// Caller must ensure `1 <= d && d <= self.buf.len()`.
+    #[inline(always)]
+    pub(crate) unsafe fn read_unchecked(&self, d: usize) -> f64 {
+        let len = self.buf.len();
+        let r = if self.w >= d { self.w - d } else { self.w + len - d };
+        unsafe { *self.buf.get_unchecked(r) as f64 }
+    }
+    #[inline(always)]
+    pub(crate) fn push(&mut self, x: f64) {
+        let len = self.buf.len();
+        // SAFETY: `take` asserts `w < len` (so `len >= 1`), and the wrap below preserves `w < len`.
+        unsafe {
+            *self.buf.get_unchecked_mut(self.w) = x as f32;
+        }
+        let next = self.w + 1;
+        self.w = if next == len { 0 } else { next };
+    }
+    /// A Schroeder all-pass whose delayed sample z the caller read.
+    #[inline(always)]
+    pub(crate) fn allpass(&mut self, g: f64, x: f64, z: f64) -> f64 {
+        let v = madd(g, z, x);
+        self.push(v);
+        madd(-g, v, z)
     }
 }
 
@@ -156,13 +198,10 @@ pub(crate) struct FirstOrder {
     y1: f64,
 }
 impl FirstOrder {
-    #[inline]
+    #[inline(always)]
     pub(crate) fn run<const RAMP: bool>(&mut self, x: f64) -> f64 {
-        let y = if RAMP {
-            self.b0.next() * x + self.b1.next() * self.x1 - self.a1.next() * self.y1
-        } else {
-            self.b0.v * x + self.b1.v * self.x1 - self.a1.v * self.y1
-        };
+        let (b0, b1, a1) = if RAMP { (self.b0.next(), self.b1.next(), self.a1.next()) } else { (self.b0.v, self.b1.v, self.a1.v) };
+        let y = madd(-a1, self.y1, madd(b1, self.x1, b0 * x));
         self.x1 = x;
         self.y1 = y;
         y
@@ -268,6 +307,22 @@ struct Side {
     inner: Line,
     line2: Line,
 }
+impl Side {
+    #[allow(clippy::type_complexity)]
+    #[inline(always)]
+    fn take<'a>(&self, m: &mut &'a mut [f32]) -> (LineBuf<'a>, [LineBuf<'a>; 3], LineBuf<'a>, LineBuf<'a>, LineBuf<'a>, LineBuf<'a>, LineBuf<'a>, LineBuf<'a>) {
+        (
+            LineBuf::take(self.input, m),
+            [LineBuf::take(self.diff[0], m), LineBuf::take(self.diff[1], m), LineBuf::take(self.diff[2], m)],
+            LineBuf::take(self.er_ap, m),
+            LineBuf::take(self.tank_ap, m),
+            LineBuf::take(self.line1, m),
+            LineBuf::take(self.outer, m),
+            LineBuf::take(self.inner, m),
+            LineBuf::take(self.line2, m),
+        )
+    }
+}
 
 /// The reverb itself.
 pub struct Core {
@@ -301,14 +356,6 @@ pub struct Core {
     ramping: i32,
 }
 
-/// A Schroeder all-pass whose delayed sample z the caller read.
-#[inline]
-pub(crate) fn allpass(l: &mut Line, m: &mut [f32], g: f64, x: f64, z: f64) -> f64 {
-    let v = x + g * z;
-    l.push(m, v);
-    z - g * v
-}
-
 impl Core {
     /// f32 of memory at a rate: every line, each one longer than its capacity.
     pub fn memory(rate: f64) -> usize {
@@ -316,13 +363,7 @@ impl Core {
     }
     pub fn new(rate: f64) -> Core {
         let c = capacities(&FITTED, rate);
-        let mut at = 0;
-        let mut next = |i: usize| {
-            let len = 2.max(c[i] + 1);
-            let l = Line { off: at, len, w: 0 };
-            at += len;
-            l
-        };
+        let next = |i: usize| Line { len: 2.max(c[i] + 1), w: 0 };
         let mut side = [Side::default(); 2];
         let mut i = 0;
         for s in &mut side {
@@ -463,7 +504,10 @@ impl Core {
         if k > 0 {
             self.run::<true>(m, l, r, 0, k as usize);
         }
-        self.run::<false>(m, l, r, k.max(0) as usize, frames as usize);
+        let from = k.max(0) as usize;
+        if from < l.len() {
+            self.run::<false>(m, l, r, from, frames as usize);
+        }
         self.ramping -= k;
     }
 
@@ -476,81 +520,121 @@ impl Core {
         }
     }
 
-    fn run<const RAMP: bool>(&mut self, m: &mut [f32], left: &mut [f32], right: &mut [f32], from: usize, to: usize) {
+    fn run<const RAMP: bool>(&mut self, mut m: &mut [f32], left: &mut [f32], right: &mut [f32], from: usize, to: usize) {
         let ap = FITTED.ap_gain;
-        for i in from..to {
-            let input = [left[i] as f64, right[i] as f64];
-            let fb = Self::at::<RAMP>(&mut self.loop_gain);
-            let lv = Self::at::<RAMP>(&mut self.level);
-            let mx = Self::at::<RAMP>(&mut self.mix);
-            let mut eg = [[0.0; 4]; 2];
-            for s in 0..2 {
-                for k in 0..4 {
-                    eg[s][k] = Self::at::<RAMP>(&mut self.er_gain[s][k]);
+        let (in0, d0, era0, ta0, l10, o0, i0, l20) = self.side[0].take(&mut m);
+        let (in1, d1, era1, ta1, l11, o1, i1, l21) = self.side[1].take(&mut m);
+        let mut s_input = [in0, in1];
+        let mut s_diff = [d0, d1];
+        let mut s_er_ap = [era0, era1];
+        let mut s_tank_ap = [ta0, ta1];
+        let mut s_line1 = [l10, l11];
+        let mut s_outer = [o0, o1];
+        let mut s_inner = [i0, i1];
+        let mut s_line2 = [l20, l21];
+        let (d_diff, d_er, d_feed, d_er_ap, d_tank_ap, d_line1, d_outer, d_inner, d_line2, d_out) =
+            (self.d_diff, self.d_er, self.d_feed, self.d_er_ap, self.d_tank_ap, self.d_line1, self.d_outer, self.d_inner, self.d_line2, self.d_out);
+        for s in 0..2 {
+            let in_len = s_input[s].buf.len();
+            for k in 0..4 {
+                assert!(d_er[s][k] >= 1 && d_er[s][k] < in_len);
+            }
+            for k in 0..3 {
+                assert!(d_feed[s][k] >= 1 && d_feed[s][k] < in_len);
+                assert!(d_diff[s][k] >= 1 && d_diff[s][k] < s_diff[s][k].buf.len());
+            }
+            assert!(d_er_ap[s] >= 1 && d_er_ap[s] < s_er_ap[s].buf.len());
+            assert!(d_tank_ap[s] >= 1 && d_tank_ap[s] < s_tank_ap[s].buf.len());
+            assert!(d_line1[s] >= 1 && d_line1[s] < s_line1[s].buf.len());
+            assert!(d_outer[s] >= 1 && d_outer[s] < s_outer[s].buf.len());
+            assert!(d_inner[s] >= 1 && d_inner[s] < s_inner[s].buf.len());
+            assert!(d_line2[s] >= 1 && d_line2[s] < s_line2[s].buf.len());
+            assert!(d_out[s][0] >= 1 && d_out[s][0] < s_line1[s].buf.len());
+            assert!(d_out[s][1] >= 1 && d_out[s][1] < s_line1[s].buf.len());
+            assert!(d_out[s][2] >= 1 && d_out[s][2] < s_line2[s].buf.len());
+            assert!(d_out[s][3] >= 1 && d_out[s][3] < s_line2[1 - s].buf.len());
+        }
+        let (hp_on, lp_on) = (self.hp_on, self.lp_on);
+        // SAFETY: Every delay `d` used below was just asserted to satisfy `1 <= d < buf.len()` for its line.
+        unsafe {
+            for (l_slot, r_slot) in left[from..to].iter_mut().zip(&mut right[from..to]) {
+                let input = [*l_slot as f64, *r_slot as f64];
+                let fb = Self::at::<RAMP>(&mut self.loop_gain);
+                let lv = Self::at::<RAMP>(&mut self.level);
+                let mx = Self::at::<RAMP>(&mut self.mix);
+                let mut eg = [[0.0; 4]; 2];
+                for s in 0..2 {
+                    for k in 0..4 {
+                        eg[s][k] = Self::at::<RAMP>(&mut self.er_gain[s][k]);
+                    }
+                }
+                let back = [s_line2[0].read_unchecked(d_line2[0]), s_line2[1].read_unchecked(d_line2[1])];
+                let mut out = [0.0; 2];
+                for s in 0..2 {
+                    let mut x = input[s];
+                    x = self.hp[s].run::<RAMP>(x);
+                    if !hp_on {
+                        x = input[s];
+                    }
+                    let y = self.shelf[s].run::<RAMP>(x);
+                    x = self.pre[s].run::<RAMP>(y);
+                    let mut u = x;
+                    for k in 0..3 {
+                        let z = s_diff[s][k].read_unchecked(d_diff[s][k]);
+                        u = s_diff[s][k].allpass(ap[0], u, z);
+                    }
+                    let v = madd(mx, u, (1.0 - mx) * x);
+                    let mut er = 0.0;
+                    let mut feed = 0.0;
+                    for k in 0..4 {
+                        er = madd(eg[s][k], s_input[s].read_unchecked(d_er[s][k]), er);
+                    }
+                    for k in 0..3 {
+                        feed = madd(FEED_SHAPE[k], s_input[s].read_unchecked(d_feed[s][k]), feed);
+                    }
+                    s_input[s].push(v);
+                    let z = s_er_ap[s].read_unchecked(d_er_ap[s]);
+                    er = s_er_ap[s].allpass(0.5, er, z);
+                    // the tank: this side's half of the loop; its filters act on what recirculates only
+                    let shelved = self.loop_shelf[s].run::<RAMP>(back[1 - s]);
+                    let mut a = madd(fb, self.lp1[s].run::<RAMP>(shelved), feed);
+                    let z = s_tank_ap[s].read_unchecked(d_tank_ap[s]);
+                    a = s_tank_ap[s].allpass(ap[1], a, z);
+                    let b = s_line1[s].read_unchecked(d_line1[s]);
+                    s_line1[s].push(a);
+                    let zi = s_inner[s].read_unchecked(d_inner[s]);
+                    let xo = s_outer[s].read_unchecked(d_outer[s]);
+                    let zo = s_inner[s].allpass(ap[3], xo, zi);
+                    let c = s_outer[s].allpass(ap[2], b, zo);
+                    s_line2[s].push(c);
+                    out[s] = er
+                        + OUT_SIGN[0] * s_line1[s].read_unchecked(d_out[s][0])
+                        + OUT_SIGN[1] * s_line1[s].read_unchecked(d_out[s][1])
+                        + OUT_SIGN[2] * s_line2[s].read_unchecked(d_out[s][2])
+                        + OUT_SIGN[3] * s_line2[1 - s].read_unchecked(d_out[s][3]);
+                }
+                for (s, slot) in [(0, l_slot), (1, r_slot)] {
+                    let mut y = out[s];
+                    let lo = self.out_lp[s].run::<RAMP>(y);
+                    if lp_on {
+                        y = madd(0.4, y, 0.6 * lo);
+                    }
+                    *slot = (lv * y) as f32;
                 }
             }
-            let back = [self.side[0].line2.read(m, self.d_line2[0]), self.side[1].line2.read(m, self.d_line2[1])];
-            let mut out = [0.0; 2];
-            for s in 0..2 {
-                let mut x = input[s];
-                x = self.hp[s].run::<RAMP>(x);
-                if !self.hp_on {
-                    x = input[s];
-                }
-                let y = self.shelf[s].run::<RAMP>(x);
-                x = self.pre[s].run::<RAMP>(y);
-                let sd = &mut self.side[s];
-                let mut u = x;
-                for k in 0..3 {
-                    let z = sd.diff[k].read(m, self.d_diff[s][k]);
-                    u = allpass(&mut sd.diff[k], m, ap[0], u, z);
-                }
-                let v = mx * u + (1.0 - mx) * x;
-                let mut er = 0.0;
-                let mut feed = 0.0;
-                for k in 0..4 {
-                    er += eg[s][k] * sd.input.read(m, self.d_er[s][k]);
-                }
-                for k in 0..3 {
-                    feed += FEED_SHAPE[k] * sd.input.read(m, self.d_feed[s][k]);
-                }
-                sd.input.push(m, v);
-                let z = sd.er_ap.read(m, self.d_er_ap[s]);
-                er = allpass(&mut sd.er_ap, m, 0.5, er, z);
-                // the tank: this side's half of the loop; its filters act on what recirculates only
-                let shelved = self.loop_shelf[s].run::<RAMP>(back[1 - s]);
-                let mut a = feed + fb * self.lp1[s].run::<RAMP>(shelved);
-                let sd = &mut self.side[s];
-                let z = sd.tank_ap.read(m, self.d_tank_ap[s]);
-                a = allpass(&mut sd.tank_ap, m, ap[1], a, z);
-                let b = sd.line1.read(m, self.d_line1[s]);
-                sd.line1.push(m, a);
-                let zi = sd.inner.read(m, self.d_inner[s]);
-                let xo = sd.outer.read(m, self.d_outer[s]);
-                let zo = allpass(&mut sd.inner, m, ap[3], xo, zi);
-                let c = allpass(&mut sd.outer, m, ap[2], b, zo);
-                sd.line2.push(m, c);
-                let other = self.side[1 - s].line2;
-                let sd = &self.side[s];
-                out[s] = er
-                    + OUT_SIGN[0] * sd.line1.read(m, self.d_out[s][0])
-                    + OUT_SIGN[1] * sd.line1.read(m, self.d_out[s][1])
-                    + OUT_SIGN[2] * sd.line2.read(m, self.d_out[s][2])
-                    + OUT_SIGN[3] * other.read(m, self.d_out[s][3]);
+        }
+        for s in 0..2 {
+            let sd = &mut self.side[s];
+            sd.input.w = s_input[s].w;
+            for k in 0..3 {
+                sd.diff[k].w = s_diff[s][k].w;
             }
-            for s in 0..2 {
-                let mut y = out[s];
-                let lo = self.out_lp[s].run::<RAMP>(y);
-                if self.lp_on {
-                    y = 0.4 * y + 0.6 * lo;
-                }
-                let o = (lv * y) as f32;
-                if s == 1 {
-                    right[i] = o
-                } else {
-                    left[i] = o
-                }
-            }
+            sd.er_ap.w = s_er_ap[s].w;
+            sd.tank_ap.w = s_tank_ap[s].w;
+            sd.line1.w = s_line1[s].w;
+            sd.outer.w = s_outer[s].w;
+            sd.inner.w = s_inner[s].w;
+            sd.line2.w = s_line2[s].w;
         }
     }
 }

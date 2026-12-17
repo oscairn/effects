@@ -193,21 +193,23 @@ impl Line {
 #[derive(Clone, Copy, Debug)]
 pub struct Damping {
     h: [f64; MAX_K + 1],
-    hist: [f64; 2 * MAX_K + 1],
+    // Mirrored ring buffer of length DAMP_LEN so the symmetric FIR reads a contiguous slice without modulo.
+    hist: [f64; 2 * DAMP_LEN],
     pub(crate) k: usize,
     at: usize,
     pub(crate) g: f64,
     two_tap: bool,
 }
 pub const MAX_K: usize = 32;
+const DAMP_LEN: usize = 2 * MAX_K + 1;
 impl Default for Damping {
     fn default() -> Self {
-        Damping { h: [0.0; MAX_K + 1], hist: [0.0; 2 * MAX_K + 1], k: 0, at: 0, g: 0.0, two_tap: true }
+        Damping { h: [0.0; MAX_K + 1], hist: [0.0; 2 * DAMP_LEN], k: 0, at: 0, g: 0.0, two_tap: true }
     }
 }
 impl Damping {
     pub(crate) fn clear(&mut self) {
-        self.hist = [0.0; 2 * MAX_K + 1];
+        self.hist = [0.0; 2 * DAMP_LEN];
         self.at = 0;
     }
     pub(crate) fn design(&mut self, coefficient: f64, rate: f64) {
@@ -273,15 +275,18 @@ impl Damping {
             self.hist[0] = x;
             return y;
         }
-        let k_n = self.k;
-        let n = 2 * k_n + 1;
         let at = self.at;
+        assert!(at < DAMP_LEN);
         self.hist[at] = x;
-        let mut y = self.h[0] * self.hist[(at + n - k_n) % n];
-        for k in 1..=k_n {
-            y += self.h[k] * (self.hist[(at + n - k_n - k) % n] + self.hist[(at + n - k_n + k) % n]);
+        self.hist[at + DAMP_LEN] = x;
+        let center = at + DAMP_LEN - MAX_K;
+        let lo = &self.hist[center - MAX_K..center];
+        let hi = &self.hist[center + 1..center + 1 + MAX_K];
+        let mut y = self.h[0] * self.hist[center];
+        for ((&hk, &a), &b) in self.h[1..].iter().zip(lo.iter().rev()).zip(hi.iter()) {
+            y += hk * (a + b);
         }
-        self.at = if at + 1 == n { 0 } else { at + 1 };
+        self.at = if at + 1 == DAMP_LEN { 0 } else { at + 1 };
         y
     }
 }
@@ -499,30 +504,32 @@ impl<M: CrossMode> Kernel for CrossCore<M> {
     fn process(&mut self, params: &[f32; MAX_PARAMS], tempo: f64, memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) {
         self.update(params, tempo);
         let mode = self.input_mode();
-        let k_n = self.damp_a.k;
+        let delay_in = self.damp_a.k != 0;
+        let left_in = mode != IN_R && mode != IN_R_MODE2;
+        let right_in = mode == IN_R || mode == IN_LR || mode == IN_R_MODE2;
+        let (mut g_a, mut g_b) = (self.fb, self.fb);
+        if mode == IN_L_MODE2 {
+            (g_a, g_b) = (self.fb2, MODE2_UNITY);
+        } else if mode == IN_R_MODE2 {
+            (g_a, g_b) = (MODE2_UNITY, self.fb2);
+        }
         for i in 0..BLOCK {
             let (l, r) = (left[i] as f64, right[i] as f64);
             let o_a = self.a.out(memory); // A plays right (or left when parallel), B left (or right)
             let o_b = self.b.out(memory);
             let (p_a, p_b) = if M::OUTPUT_TAPS { (self.a.out_with(memory, &mut self.tap_a), self.b.out_with(memory, &mut self.tap_b)) } else { (o_a, o_b) };
             let (f_a, f_b) = if M::PARALLEL { (self.damp_a.run(o_a), self.damp_b.run(o_b)) } else { (self.damp_b.run(o_b), self.damp_a.run(o_a)) };
-            let left_in = mode != IN_R && mode != IN_R_MODE2;
-            let right_in = mode == IN_R || mode == IN_LR || mode == IN_R_MODE2;
-            let (mut g_a, mut g_b) = (self.fb, self.fb);
-            if mode == IN_L_MODE2 {
-                (g_a, g_b) = (self.fb2, MODE2_UNITY);
-            } else if mode == IN_R_MODE2 {
-                (g_a, g_b) = (MODE2_UNITY, self.fb2);
-            }
             let mut x_a = if left_in { l } else { 0.0 };
             let mut x_b = if right_in { r } else { 0.0 };
-            if k_n != 0 {
+            if delay_in {
                 // the damping filter delays the feedback by K samples and the lines are K shorter; the input is
                 // delayed by K too, so the first echo keeps its time
-                self.in_delay[self.in_at] = [x_a, x_b];
-                let old = self.in_delay[(self.in_at + 1) % (k_n + 1)];
+                let at = self.in_at;
+                self.in_delay[at] = [x_a, x_b];
+                let next = if at == MAX_K { 0 } else { at + 1 };
+                let old = self.in_delay[next];
                 (x_a, x_b) = (old[0], old[1]);
-                self.in_at = (self.in_at + 1) % (k_n + 1);
+                self.in_at = next;
             }
             self.a.write(memory, (x_a + g_a * f_a) as f32);
             self.b.write(memory, (x_b + g_b * f_b) as f32);
