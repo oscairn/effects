@@ -7,6 +7,7 @@
 //! the rotary's `MODEL_DEFAULTS` and `ROTOR_FIRST`, read from `plugin/src/rotary.rs`); the models in docs/models.md
 //! against the Model parameter's labels and the same constants. Not checked: the "What it does" column.
 
+use oscairn_effects::rotary_model::{self, SHIPPED_IDS};
 use oscairn_effects::{AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx, OscairnDelay, OscairnRotary, ReverbFx, TremoloRotaryFx};
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
 use oscairn_plugin::{Param, Plugin};
@@ -54,8 +55,8 @@ fn shown<P: Plugin>(p: &Param) -> String {
     }
 }
 
-/// The rotary's model fields: the first id (`ROTOR_FIRST`), how many there are (the length of a row of
-/// `MODEL_DEFAULTS`) and how many models (its rows), read from `plugin/src/rotary.rs`.
+/// The rotary's model fields: the first id (`ROTOR_FIRST`), how many there are (`ROTOR_COUNT`)
+/// and how many shipped models (`SHIPPED_IDS`).
 fn rotary_model() -> (u32, usize, usize) {
     let source = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/rotary.rs")).unwrap();
     let first = source
@@ -68,12 +69,17 @@ fn rotary_model() -> (u32, usize, usize) {
         .trim()
         .parse()
         .unwrap();
-    let decl = source.split("const MODEL_DEFAULTS: ").nth(1).unwrap_or_else(|| panic!("plugin/src/rotary.rs has no `MODEL_DEFAULTS`"));
-    // `[[f64; 9]; 5]`: the row's length is the number after the first `; `.
-    let ty = decl.split('=').next().unwrap();
-    let count: usize = ty.split("; ").nth(1).unwrap().trim_end_matches(']').parse().unwrap();
-    let models: usize = ty.split("; ").nth(2).unwrap().trim().trim_end_matches(']').parse().unwrap();
-    (first, count, models)
+    let count = source
+        .split("pub const ROTOR_COUNT: usize = ")
+        .nth(1)
+        .unwrap_or_else(|| panic!("plugin/src/rotary.rs has no `ROTOR_COUNT`"))
+        .split(';')
+        .next()
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    (first, count, SHIPPED_IDS.len())
 }
 
 fn plugins() -> [(&'static str, &'static [Param]); 9] {
@@ -133,21 +139,24 @@ fn parameters_md_matches_the_parameter_lists() {
 
 #[test]
 fn models_md_matches_the_model() {
-    let (first, count, models) = rotary_model();
-    // The models are the Model parameter's labels, in order.
-    let model = <OscairnRotary as Plugin>::PARAMS.iter().find(|p| p.id == 1).unwrap();
-    assert_eq!(model.labels.len(), models, "the Model parameter must have one label per row of MODEL_DEFAULTS");
+    let (first, count, _) = rotary_model();
+    let models_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models");
+    let mut refused = Vec::new();
+    let shipped = rotary_model::list(&[models_dir], &mut refused);
+    assert!(refused.is_empty(), "shipped Models/ had refused files: {refused:?}");
+    assert_eq!(shipped.len(), SHIPPED_IDS.len());
     let doc = rows("../docs/models.md", |c| c.parse::<u32>().is_ok());
-    let doc_names: BTreeSet<&str> = doc.iter().map(|c| c[1].as_str()).collect();
-    assert_eq!(doc.len(), model.labels.len(), "docs/models.md must list each model once");
-    assert_eq!(
-        doc_names,
-        model.labels.iter().copied().collect::<BTreeSet<_>>(),
-        "docs/models.md's models and the Model parameter's labels differ (left: the docs, right: the code)"
-    );
+    assert_eq!(doc.len(), shipped.len(), "docs/models.md must list each shipped model once");
+    for (i, (row, m)) in doc.iter().zip(&shipped).enumerate() {
+        assert_eq!(row[0], i.to_string(), "docs/models.md row order");
+        assert_eq!(row[1], m.name, "docs/models.md name for model {i}");
+        assert_eq!(row[2], m.id, "docs/models.md id for model {i}");
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(&row[3]);
+        assert!(file.is_file(), "docs/models.md file {} does not exist", row[3]);
+    }
     // The model's fields are the `count` ids from `first`.
     let fields: BTreeSet<u32> = (first..first + count as u32).collect();
     let listed: BTreeSet<u32> =
         rows("../docs/models.md", |c| c.starts_with("Model field ")).iter().map(|c| c[0]["Model field ".len()..].parse().unwrap()).collect();
-    assert_eq!(listed, fields, "docs/models.md's model fields and the rotary's MODEL_DEFAULTS differ (left: the docs, right: the code)");
+    assert_eq!(listed, fields, "docs/models.md's model fields and the rotary's ROTOR_COUNT differ (left: the docs, right: the code)");
 }

@@ -1,24 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Oscairn Rotary: a rotary speaker for the organ chain (organ -> drive -> rotary). The kernel is
-//! `oscairn-effects-dsp`'s `rotary`; this is the CLAP glue: the parameter table, the block's values into the
-//! kernel's table, and the memory declaration.
+//! `oscairn-effects-dsp`'s `rotary`; this is the CLAP glue: loading validated model files from
+//! `org.oscairn.rotary.models` / `org.oscairn.rotary.user-models` (or `Oscairn Rotary/Models` beside
+//! the plugin, falling back to the built-in default when none exist), the parameter table, the block's
+//! values into the kernel's table, and the memory declaration.
 //!
-//! The model parameter is the stock preset: model 0 is setBfree's voicing (the rotor radii, the shape of each
-//! rotor's pattern and the cabinet's resonance), model 1 Custom the neutral one, models 2-4 the measured Yamaha VCM
-//! Rotary Speaker's types Studio, Classic and Overdrive. The panel controls are live in every model. A model also sets the defaults of the
-//! rotor speeds and times and the Crossover (`MODEL_DEFAULTS`): loading one sets those nine parameters to its
-//! values, reports them as their defaults (`param_default`) and asks the host to read the parameters again; a saved
-//! state keeps its edited values.
+//! A model sets the kernel's voicing (`Model` / `Cabinet`) and the defaults of the rotor speeds and times
+//! and the Crossover (ids 5-13): loading one sets those nine parameters to its values, reports them as
+//! their defaults (`param_default`) and asks the host to read the parameters again; a saved state keeps
+//! its edited values.
 //!
 //! Speed is two states, Slow and Fast, as the organ's half-moon switch has it, so a pedal or the mod wheel can
 //! drive it; Stop is its own switch. Before version 3 one stepped control held all three (0 Stop, 1 Slow, 2 Fast):
 //! it stays, hidden, so an assignment made to it still plays, and it sets the two new ones.
 use crate::denormals::Ftz;
+use crate::rotary_model::{self, RotaryModel, MAX_MODELS};
 use oscairn_effects_dsp::rotary::Rotary;
 use oscairn_effects_dsp::MAX_PARAMS;
-use oscairn_plugin::clap_sys::ext::params::{CLAP_PARAM_RESCAN_INFO, CLAP_PARAM_RESCAN_VALUES};
+use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
+use oscairn_plugin::clap_sys::ext::params::{
+    CLAP_PARAM_IS_AUTOMATABLE, CLAP_PARAM_IS_ENUM, CLAP_PARAM_IS_STEPPED, CLAP_PARAM_RESCAN_INFO, CLAP_PARAM_RESCAN_VALUES,
+};
+use oscairn_plugin::clap_sys::host::clap_host;
 use oscairn_plugin::sys::oscairn_role::OSCAIRN_ROLE_MIX;
 use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
+use std::ffi::CString;
 
 const MODEL: u32 = 1;
 /// The old three-state speed control (0 Stop, 1 Slow, 2 Fast), hidden since version 3.
@@ -26,42 +32,58 @@ const OLD_SPEED: u32 = 2;
 /// The first of the nine parameters a model sets: Horn Slow, Horn Fast, Horn Accel, Horn Brake, Drum Slow, Drum
 /// Fast, Drum Accel, Drum Brake, Crossover (ids 5-13).
 const ROTOR_FIRST: u32 = 5;
+/// Number of parameters a model provides defaults for (ids 5-13); read by `plugin/tests/docs.rs`.
+#[allow(dead_code)]
+pub const ROTOR_COUNT: usize = 9;
 const SPEED: u32 = 24;
 const STOP: u32 = 25;
-
-/// Each model's rotor speeds (Hz), time constants (s) and Crossover (Hz), in the order of ids 5-13. setBfree and
-/// Custom have setBfree's speeds and times (b_whirl/whirl.c, initValues), taken from Herrera, Hanson and Abel,
-/// "Discrete Time Emulation of the Leslie Speaker" (AES 127th Convention, 2009); its drum slow 0.6 Hz replaces the
-/// paper's doubtful 0.101 Hz. HammondWiki's LeslieRotationSpeed gives 400/48 RPM (horn) and 342/40 RPM (drum), near
-/// them. Their Crossover is the panel's 800 Hz.
-const SETBFREE: [f64; 9] = [0.672, 7.056, 0.161, 0.321, 0.6, 5.955, 4.127, 1.371, 800.0];
-/// Yamaha VCM: the reference's type Studio defaults (Rotor and Horn Speed Slow and Fast 64: 44.8, 45.4, 373.5 and
-/// 413.8 rpm, measured within 0.2% in its renders), the time constants measured at its acceleration and
-/// deceleration multipliers (horn x1.30 at its default 83, drum x1.00 at 64): horn 1 / (0.56 x 1.30) and
-/// 1 / (0.919 x 1.30) s, drum 1 / 0.12 and 1 / 0.228 s; Crossover 400 Hz, the corner its band filters are scaled
-/// from (data/measurements/vcm-rotary/README.md). Types Classic and Overdrive have the same speeds and times
-/// (data/measurements/vcm-rotary-gaps/README.md).
-const VCM: [f64; 9] = [45.4 / 60.0, 413.8 / 60.0, 1.0 / (0.56 * 1.3), 1.0 / (0.919 * 1.3), 44.8 / 60.0, 373.5 / 60.0, 1.0 / 0.12, 1.0 / 0.228, 400.0];
-const MODEL_DEFAULTS: [[f64; 9]; 5] = [SETBFREE, SETBFREE, VCM, VCM, VCM];
+/// Magic prefix for the active model id in state version 4's body.
+const STATE_MODEL_MAGIC: &[u8; 4] = b"MDL1";
 
 pub struct OscairnRotary {
     rotary: Option<Rotary>,
     memory: Vec<f32>,
     host: Host,
-    /// The model whose rotor values are the defaults.
+    /// Loaded models (always non-empty; falls back to the built-in default if no asset directory exists).
+    models: Vec<RotaryModel>,
+    /// Index into `models` of the active model.
     model: usize,
     /// The rescan flags owed to the host, sent from the main thread.
     rescan: u32,
 }
 
-fn model_index(value: f64) -> usize {
-    (value.round().max(0.0) as usize).min(MODEL_DEFAULTS.len() - 1)
+fn model_index(value: f64, count: usize) -> usize {
+    (value.round().max(0.0) as usize).min(count.saturating_sub(1))
 }
 
 /// The old three-state speed into Speed and Stop.
 fn set_from_old_speed(params: &Params, old: f64) {
     params.set(SPEED, if old.round() >= 2.0 { 1.0 } else { 0.0 });
     params.set(STOP, if old.round() <= 0.0 { 1.0 } else { 0.0 });
+}
+
+fn log_warning(host: *const clap_host, msg: &str) {
+    // SAFETY: `host` is the host pointer passed to `create_plugin` (or null in unit tests), on the main thread.
+    let Some(get) = (unsafe { host.as_ref() }).and_then(|h| h.get_extension) else { return };
+    // SAFETY: querying standard CLAP log extension on the main thread.
+    let log = unsafe { get(host, CLAP_EXT_LOG.as_ptr()) } as *const clap_host_log;
+    // SAFETY: `log` is non-null and points to the host's `clap_host_log` table.
+    let Some(func) = (unsafe { log.as_ref() }).and_then(|l| l.log) else { return };
+    if let Ok(cmsg) = CString::new(msg) {
+        // SAFETY: `func` takes a valid host pointer and NUL-terminated message string.
+        unsafe { func(host, CLAP_LOG_WARNING, cmsg.as_ptr()) };
+    }
+}
+
+fn decode_model_id(body: &[u8]) -> Option<&str> {
+    if body.len() < 6 || &body[..4] != STATE_MODEL_MAGIC {
+        return None;
+    }
+    let len = u16::from_le_bytes([body[4], body[5]]) as usize;
+    if body.len() < 6 + len {
+        return None;
+    }
+    std::str::from_utf8(&body[6..6 + len]).ok()
 }
 
 impl Plugin for OscairnRotary {
@@ -75,15 +97,15 @@ impl Plugin for OscairnRotary {
         features: &[c"audio-effect", c"rotary", c"stereo"],
     };
     const PARAMS: &'static [Param] = &[
-        Param::new(1, "Model", 0.0, 4.0, 0.0)
-            .labels(&["setBfree", "Custom", "Yamaha VCM Studio", "Yamaha VCM Classic", "Yamaha VCM Overdrive"])
+        Param::new(1, "Model", 0.0, (MAX_MODELS - 1) as f64, 0.0)
+            .flags(CLAP_PARAM_IS_AUTOMATABLE | CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_ENUM)
             .module("Model")
             .priority(1),
         Param::new(OLD_SPEED, "Speed (Stop/Slow/Fast)", 0.0, 2.0, 1.0).labels(&["Stop", "Slow", "Fast"]).module("Speed").hidden(),
         Param::new(3, "Horn Level", 0.0, 1.0, 0.8).module("Horn").priority(3),
         Param::new(4, "Drum Level", 0.0, 1.0, 0.8).module("Drum").priority(4),
-        // The rotor speeds (Hz), time constants (s) and Crossover: these defaults are model 0's (`MODEL_DEFAULTS`);
-        // the loaded model's are reported through `param_default`.
+        // The rotor speeds (Hz), time constants (s) and Crossover: static table defaults match the built-in
+        // fallback; the loaded model's defaults are reported through `param_default`.
         Param::new(5, "Horn Slow", 0.2, 4.0, 0.672).unit("Hz").module("Horn").priority(5),
         Param::new(6, "Horn Fast", 2.0, 14.0, 7.056).unit("Hz").module("Horn").priority(6),
         Param::new(7, "Horn Accel", 0.05, 40.0, 0.161).unit("s").module("Horn").priority(7),
@@ -112,25 +134,42 @@ impl Plugin for OscairnRotary {
     const AUDIO_INPUTS: &'static [AudioPort] = &[AudioPort { name: "Input", channels: 2 }];
     const AUDIO_OUTPUTS: &'static [AudioPort] = &[AudioPort { name: "Output", channels: 2 }];
     const DECLARES_MEMORY: bool = true;
-    /// Version 2 adds the drive parameters (ids 21-23); a version 1 state, which does not name them, loads
-    /// with the drive at 0 (their defaults). Version 3 splits the speed control into Speed (Slow/Fast, id 24) and
-    /// Stop (id 25); an older state's speed control sets them.
-    const STATE_VERSION: u32 = 3;
+    /// Version 2 adds the drive parameters (ids 21-23). Version 3 splits the speed control into Speed (24) and
+    /// Stop (25). Version 4 records the active model's string id in the state body so user models survive
+    /// reordering; older states (empty body) select by Model parameter index.
+    const STATE_VERSION: u32 = 4;
 
     fn new(host: Host) -> Self {
-        OscairnRotary { rotary: None, memory: Vec::new(), host, model: 0, rescan: 0 }
+        let raw_host = crate::current_host();
+        let folders = rotary_model::model_folders(raw_host, crate::plugin_path());
+        let mut refused = Vec::new();
+        let models = rotary_model::list(&folders, &mut refused);
+        for reason in refused {
+            log_warning(raw_host, &format!("rotary model refused: {reason}"));
+        }
+        crate::report_rotary_model_names(models.iter().map(|m| m.name.clone()).collect());
+        OscairnRotary { rotary: None, memory: Vec::new(), host, models, model: 0, rescan: 0 }
     }
     fn event(&mut self, event: &Event, block: &mut Block) {
         let Event::Param { id, value, .. } = *event else { return };
         match id {
-            // A model load: its rotor values, as values and as defaults.
-            MODEL if model_index(value) != self.model => {
-                self.model = model_index(value);
-                for (i, &v) in MODEL_DEFAULTS[self.model].iter().enumerate() {
-                    block.params().set(ROTOR_FIRST + i as u32, v);
+            // A model load: its voicing and rotor values, as values and as defaults.
+            MODEL => {
+                let next = model_index(value, self.models.len());
+                if (next as f64 - value).abs() > 1e-9 {
+                    block.params().set(MODEL, next as f64);
                 }
-                self.rescan |= CLAP_PARAM_RESCAN_INFO | CLAP_PARAM_RESCAN_VALUES;
-                self.host.request_callback();
+                if next != self.model {
+                    self.model = next;
+                    if let Some(rotary) = self.rotary.as_mut() {
+                        rotary.set_model(self.models[next].model);
+                    }
+                    for (i, &v) in self.models[next].defaults.iter().enumerate() {
+                        block.params().set(ROTOR_FIRST + i as u32, v);
+                    }
+                    self.rescan |= CLAP_PARAM_RESCAN_INFO | CLAP_PARAM_RESCAN_VALUES;
+                    self.host.request_callback();
+                }
             }
             OLD_SPEED => {
                 let params = block.params();
@@ -152,14 +191,26 @@ impl Plugin for OscairnRotary {
     }
     fn param_default(&self, id: u32) -> Option<f64> {
         let i = id.checked_sub(ROTOR_FIRST)? as usize;
-        MODEL_DEFAULTS[self.model].get(i).copied()
+        self.models[self.model].defaults.get(i).copied()
     }
-    fn load(&mut self, version: u32, _body: &[u8], params: &Params) -> Result<(), String> {
+    fn save(&self, body: &mut Vec<u8>) {
+        let id = self.models[self.model].id.as_bytes();
+        body.extend_from_slice(STATE_MODEL_MAGIC);
+        body.extend_from_slice(&(id.len() as u16).to_le_bytes());
+        body.extend_from_slice(id);
+    }
+    fn load(&mut self, version: u32, body: &[u8], params: &Params) -> Result<(), String> {
         if version < 3 {
             set_from_old_speed(params, params.get(OLD_SPEED));
         }
+        let model = decode_model_id(body)
+            .and_then(|id| self.models.iter().position(|m| m.id == id))
+            .unwrap_or_else(|| model_index(params.get(MODEL), self.models.len()));
+        params.set(MODEL, model as f64);
+        if let Some(rotary) = self.rotary.as_mut() {
+            rotary.set_model(self.models[model].model);
+        }
         // The state's own rotor values stay; the defaults are its model's.
-        let model = model_index(params.get(MODEL));
         if model != self.model {
             self.model = model;
             self.host.rescan_params(CLAP_PARAM_RESCAN_INFO);
@@ -168,6 +219,7 @@ impl Plugin for OscairnRotary {
     }
     fn activate(&mut self, rate: f64, _max_frames: u32) {
         let mut rotary = Rotary::new(rate);
+        rotary.set_model(self.models[self.model].model);
         self.memory = vec![0.0; Rotary::memory(rate)];
         rotary.clear(&mut self.memory);
         self.rotary = Some(rotary);
