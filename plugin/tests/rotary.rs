@@ -4,10 +4,34 @@
 //! Stop were split (version 2) sets them from its speed control. A model load sets the rotor values and defaults.
 use oscairn_effects::clap_entry;
 use oscairn_plugin::testing::{Harness, Send};
+use std::ffi::CString;
+use std::path::Path;
+use std::sync::OnceLock;
+
+/// Stages the shipped `Models/` into `Oscairn Rotary/Models` beside a dummy plugin path once so
+/// `Harness::new` (which has no `oscairn.assets` extension) discovers the five shipped models.
+fn harness() -> Harness {
+    static INIT: OnceLock<()> = OnceLock::new();
+    INIT.get_or_init(|| {
+        let dir = std::env::temp_dir().join(format!("oscairn-rotary-test-{}", std::process::id()));
+        let models = dir.join("Oscairn Rotary").join("Models");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&models).unwrap();
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models");
+        for entry in std::fs::read_dir(&src).unwrap() {
+            let entry = entry.unwrap();
+            std::fs::copy(entry.path(), models.join(entry.file_name())).unwrap();
+        }
+        let fake_plugin = dir.join("oscairn-effects.clap");
+        let cpath = CString::new(fake_plugin.to_str().unwrap()).unwrap();
+        assert!(unsafe { clap_entry.init.unwrap()(cpath.as_ptr()) });
+    });
+    Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap()
+}
 
 #[test]
 fn the_state_round_trips() {
-    let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let mut h = harness();
     let mut input = vec![vec![0.0f32; 512]; 2];
     let mut output = vec![vec![0.0f32; 512]; 2];
     h.process(
@@ -29,7 +53,7 @@ fn the_state_round_trips() {
     for (id, value) in [(1, 1.0), (2, 2.0), (13, 1200.0), (19, 0.5), (21, 1.0), (22, 0.5), (23, 1.5)] {
         assert_eq!(values.iter().find(|(i, _)| *i == id), Some(&(id, value)));
     }
-    let mut fresh = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let mut fresh = harness();
     assert!(fresh.load(&saved));
     assert_eq!(fresh.save().unwrap(), saved);
     // A state saved by the plugin loads into a fresh instance and renders the same.
@@ -75,12 +99,12 @@ fn a_state_from_before_the_drive_loads_with_the_drive_off() {
         old.extend_from_slice(&value.to_le_bytes());
     }
     old.extend_from_slice(&0u32.to_le_bytes());
-    let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let mut h = harness();
     assert!(h.load(&old), "the version 1 state loads");
-    // The drive parameters are at their defaults (0, 1, 1), and the state saves as version 3 with them.
+    // The drive parameters are at their defaults (0, 1, 1), and the state saves as version 4 with them.
     let saved = h.save().unwrap();
     let state = oscairn_plugin::read_state(&saved).unwrap().unwrap();
-    assert_eq!(state.version, 3);
+    assert_eq!(state.version, 4);
     for (id, value) in [(21, 0.0), (22, 1.0), (23, 1.0)] {
         assert_eq!(state.values.iter().find(|(i, _)| *i == id), Some(&(id, value)), "parameter {id}");
     }
@@ -134,7 +158,7 @@ fn a_state_with_a_model_past_the_end_loads() {
         old.extend_from_slice(&value.to_le_bytes());
     }
     old.extend_from_slice(&0u32.to_le_bytes());
-    let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let mut h = harness();
     assert!(h.load(&old), "the state with model 7 loads");
     let values = oscairn_plugin::read_state(&h.save().unwrap()).unwrap().unwrap().values;
     assert_eq!(values.iter().find(|(i, _)| *i == 1), Some(&(1, 4.0)), "model 7 loads as 4, the last");
@@ -181,7 +205,7 @@ fn render(h: &mut Harness, events: &[Send]) -> Vec<f32> {
 fn speed_is_slow_or_fast_and_stop_is_its_own_switch() {
     // Speed (id 24) is two states for a pedal or the mod wheel; the old three-state control (id 2) still plays,
     // through the same two: Fast on either sounds the same, as does Stop.
-    let new = |events: &[Send]| render(&mut Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap(), events);
+    let new = |events: &[Send]| render(&mut harness(), events);
     let fast = new(&[Send::Param { time: 0, id: 24, value: 1.0 }]);
     assert_eq!(fast, new(&[Send::Param { time: 0, id: 2, value: 2.0 }]));
     assert_ne!(fast, new(&[]), "Fast sounds like Slow");
@@ -195,13 +219,13 @@ fn speed_is_slow_or_fast_and_stop_is_its_own_switch() {
 #[test]
 fn a_version_2_state_sets_speed_and_stop_from_its_speed_control() {
     for (old, speed, stop) in [(0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (2.0, 1.0, 0.0)] {
-        let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+        let mut h = harness();
         assert!(h.load(&state(2, &[(1, 0.0), (2, old), (5, 1.5)])));
         assert_eq!((value(&h, 24), value(&h, 25)), (speed, stop), "old speed {old}");
         assert_eq!(value(&h, 5), 1.5, "the state's Horn Slow is kept");
     }
     // A version 3 state's Speed and Stop are its own, whatever its old control says.
-    let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let mut h = harness();
     assert!(h.load(&state(3, &[(2, 0.0), (24, 1.0), (25, 0.0)])));
     assert_eq!((value(&h, 24), value(&h, 25)), (1.0, 0.0));
 }
@@ -210,7 +234,7 @@ fn a_version_2_state_sets_speed_and_stop_from_its_speed_control() {
 fn a_model_sets_the_rotor_values_and_their_defaults() {
     // Every model's rotor values are setBfree's today.
     let setbfree = [0.672, 7.056, 0.161, 0.321, 0.6, 5.955, 4.127, 1.371];
-    let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let mut h = harness();
     for (i, &v) in setbfree.iter().enumerate() {
         assert_eq!(h.param_default(5 + i as u32), Some(v));
     }
@@ -227,7 +251,7 @@ fn a_model_sets_the_rotor_values_and_their_defaults() {
     let rescan = h.main_thread();
     assert_eq!(rescan, (1 << 2) | 1, "CLAP_PARAM_RESCAN_INFO | CLAP_PARAM_RESCAN_VALUES");
     // A saved state keeps its edited values with its model.
-    let mut fresh = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let mut fresh = harness();
     assert!(fresh.load(&state(3, &[(1, 1.0), (5, 1.5), (10, 3.0)])));
     assert_eq!((value(&fresh, 5), value(&fresh, 10)), (1.5, 3.0));
     assert_eq!(fresh.param_default(5), Some(setbfree[0]));
@@ -240,7 +264,7 @@ fn the_yamaha_vcm_model_sets_the_reference_s_speeds_and_times() {
     // acceleration against the time constants fitted to its renders (acc_64 at x1.00: drum 8.365 s up and 4.411 s
     // down, horn 1.088 s down; the horn's at the default x1.30), within 5%; the Crossover its band filters are
     // scaled from.
-    let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let mut h = harness();
     let mut input = vec![vec![0.0f32; 512]; 2];
     let mut output = vec![vec![0.0f32; 512]; 2];
     h.process(&mut input, &mut output, &[Send::Param { time: 0, id: 1, value: 2.0 }]);

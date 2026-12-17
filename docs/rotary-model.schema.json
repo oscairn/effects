@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "oscairn:org.oscairn.rotary/model:1",
+  "title": "An Oscairn Rotary speaker model",
+  "description": "One rotary speaker model for Oscairn Rotary (docs/rotary.md, docs/models.md): kind org.oscairn.rotary/model, version 1. The schema is strict: unknown fields are refused. Fields omitted at the top level or inside defaults take the built-in default model's values. The plugin reader (plugin/src/rotary_model.rs) applies the same rules, enforces the 64 KiB file size cap, refuses control characters in name, refuses '.'/'..' segments in id, and refuses noise_drum_rms > 0 when noise_horn_rms is 0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "id", "name"],
+  "properties": {
+    "kind": { "const": "org.oscairn.rotary/model" },
+    "version": { "type": "integer", "const": 1 },
+    "id": {
+      "description": "Unique reverse-DNS identifier: letters, digits, '.', '-' and '_'. No '..' path traversal segments. Saved states identify the model by it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "name": {
+      "description": "Display name shown by the Model parameter. No control characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "notes": {
+      "description": "Free text describing the source of the values. Ignored by the engine.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "horn_radius": {
+      "description": "Horn rotor radius in metres, scaled by Doppler.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "drum_radius": {
+      "description": "Drum rotor radius in metres, scaled by Doppler.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "horn_squarings": {
+      "description": "Horn amplitude pattern: number of squarings of the cosine (0 cardioid, 4 narrow).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "drum_squarings": {
+      "description": "Drum amplitude pattern: number of squarings of the cosine (0 cardioid, 4 narrow).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "cabinet_q": {
+      "description": "Q of the cabinet low-pass when cabinet is null.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 20
+    },
+    "defaults": {
+      "description": "Default values applied to rotor and crossover parameters (ids 5-13) when the model is loaded.",
+      "$ref": "#/$defs/defaults"
+    },
+    "cabinet": {
+      "description": "Optional measured cabinet replacing the simple crossover, cabinet low-pass, tone and drive laws, and adding the second horn mouth, preamp and background noise. Null selects the simple path.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/cabinet" }
+      ]
+    }
+  },
+  "$defs": {
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "horn_slow": { "description": "Horn Slow default, Hz (param 5).", "type": "number", "minimum": 0.2, "maximum": 4 },
+        "horn_fast": { "description": "Horn Fast default, Hz (param 6).", "type": "number", "minimum": 2, "maximum": 14 },
+        "horn_accel": { "description": "Horn Accel default, s (param 7).", "type": "number", "minimum": 0.05, "maximum": 40 },
+        "horn_brake": { "description": "Horn Brake default, s (param 8).", "type": "number", "minimum": 0.05, "maximum": 40 },
+        "drum_slow": { "description": "Drum Slow default, Hz (param 9).", "type": "number", "minimum": 0.1, "maximum": 2 },
+        "drum_fast": { "description": "Drum Fast default, Hz (param 10).", "type": "number", "minimum": 0.5, "maximum": 13 },
+        "drum_accel": { "description": "Drum Accel default, s (param 11).", "type": "number", "minimum": 0.05, "maximum": 40 },
+        "drum_brake": { "description": "Drum Brake default, s (param 12).", "type": "number", "minimum": 0.05, "maximum": 40 },
+        "crossover": { "description": "Crossover default, Hz (param 13).", "type": "number", "minimum": 200, "maximum": 2000 }
+      }
+    },
+    "dip": {
+      "description": "Peak filter [hz, q, db] after a band's speaker filters; 0 dB disables the dip.",
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "prefixItems": [
+        { "type": "number", "minimum": 0, "maximum": 20000 },
+        { "type": "number", "minimum": 0.05, "maximum": 50 },
+        { "type": "number", "minimum": -48, "maximum": 48 }
+      ],
+      "items": false
+    },
+    "cabinet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "drum_lp",
+        "drum_lp_q",
+        "drum_lp1",
+        "horn_hp",
+        "horn_hp_q",
+        "horn_peak_hz",
+        "horn_peak_q",
+        "horn_peak_db",
+        "horn_lp_hz",
+        "horn_lp_q",
+        "drum_gain_db",
+        "horn_gain_db",
+        "horn_am",
+        "drum_am",
+        "horn_up_delay_ms",
+        "horn_aim_down",
+        "drum_aim_up",
+        "drum_aim_down",
+        "drum_mono",
+        "drum_dips",
+        "horn_dip",
+        "horn_second_gain",
+        "horn_second_delay_ms",
+        "horn_second_angle",
+        "drum_drive_ceiling",
+        "horn_drive_ceiling",
+        "drive_asymmetry",
+        "noise_lp_hz",
+        "noise_lp_q",
+        "noise_drum_rms",
+        "noise_horn_rms",
+        "tone",
+        "pre_drive_db",
+        "pre_drive_power",
+        "pre_drive_out_db",
+        "pre_drive_expand"
+      ],
+      "properties": {
+        "drum_lp": { "description": "Drum band crossover second-order low-pass corner, ratio to Crossover.", "type": "number", "minimum": 0.05, "maximum": 10 },
+        "drum_lp_q": { "description": "Drum band crossover low-pass Q.", "type": "number", "minimum": 0.1, "maximum": 20 },
+        "drum_lp1": { "description": "Drum speaker first-order low-pass corner, ratio to Crossover.", "type": "number", "minimum": 0.05, "maximum": 20 },
+        "horn_hp": { "description": "Horn band crossover high-pass corner (two second-order sections), ratio to Crossover.", "type": "number", "minimum": 0.05, "maximum": 10 },
+        "horn_hp_q": { "description": "Horn band crossover high-pass Q.", "type": "number", "minimum": 0.1, "maximum": 20 },
+        "horn_peak_hz": { "description": "Horn speaker peak filter centre frequency, Hz.", "type": "number", "minimum": 20, "maximum": 20000 },
+        "horn_peak_q": { "description": "Horn speaker peak filter Q.", "type": "number", "minimum": 0.05, "maximum": 50 },
+        "horn_peak_db": { "description": "Horn speaker peak filter gain, dB.", "type": "number", "minimum": -48, "maximum": 48 },
+        "horn_lp_hz": { "description": "Horn speaker second-order low-pass corner, Hz.", "type": "number", "minimum": 20, "maximum": 20000 },
+        "horn_lp_q": { "description": "Horn speaker second-order low-pass Q.", "type": "number", "minimum": 0.1, "maximum": 20 },
+        "drum_gain_db": { "description": "Drum band gain into the mix, dB.", "type": "number", "minimum": -48, "maximum": 48 },
+        "horn_gain_db": { "description": "Horn band gain into the mix, dB.", "type": "number", "minimum": -48, "maximum": 48 },
+        "horn_am": { "description": "AM parameter scale for the horn rotor.", "type": "number", "minimum": 0, "maximum": 4 },
+        "drum_am": { "description": "AM parameter scale for the drum rotor.", "type": "number", "minimum": 0, "maximum": 4 },
+        "horn_up_delay_ms": { "description": "Hold time before the horn starts speeding up, ms.", "type": "number", "minimum": 0, "maximum": 2000 },
+        "horn_aim_down": { "description": "How far below target the horn lag aims when slowing down, Hz.", "type": "number", "minimum": 0, "maximum": 10 },
+        "drum_aim_up": { "description": "How far above target the drum lag aims when speeding up, Hz.", "type": "number", "minimum": 0, "maximum": 10 },
+        "drum_aim_down": { "description": "How far below target the drum lag aims when slowing down, Hz.", "type": "number", "minimum": 0, "maximum": 10 },
+        "drum_mono": { "description": "If true, both microphones hear the drum from the first microphone's position.", "type": "boolean" },
+        "drum_dips": {
+          "description": "Two peak filter dips in the drum speaker's response: [[hz, q, db], [hz, q, db]].",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/$defs/dip" }
+        },
+        "horn_dip": {
+          "description": "One peak filter dip in the horn speaker's response: [hz, q, db].",
+          "$ref": "#/$defs/dip"
+        },
+        "horn_second_gain": { "description": "Second horn mouth gain relative to the first (0 disables it).", "type": "number", "minimum": 0, "maximum": 4 },
+        "horn_second_delay_ms": { "description": "Extra delay of the second horn mouth, ms.", "type": "number", "minimum": 0, "maximum": 20 },
+        "horn_second_angle": { "description": "Angular offset of the second horn mouth, degrees.", "type": "number", "minimum": -360, "maximum": 360 },
+        "drum_drive_ceiling": { "description": "Drum band soft-clipper positive ceiling (must be > 0).", "type": "number", "minimum": 0.0001, "maximum": 100 },
+        "horn_drive_ceiling": { "description": "Horn band soft-clipper positive ceiling (must be > 0).", "type": "number", "minimum": 0.0001, "maximum": 100 },
+        "drive_asymmetry": { "description": "Negative drive ceiling multiplier relative to positive ceiling (must be > 0).", "type": "number", "minimum": 0.0001, "maximum": 100 },
+        "noise_lp_hz": { "description": "Background noise second-order low-pass corner, Hz.", "type": "number", "minimum": 20, "maximum": 20000 },
+        "noise_lp_q": { "description": "Background noise low-pass Q.", "type": "number", "minimum": 0.1, "maximum": 20 },
+        "noise_drum_rms": { "description": "Background noise RMS into the drum band at Noise 0 dB.", "type": "number", "minimum": 0, "maximum": 4 },
+        "noise_horn_rms": { "description": "Background noise RMS into the horn band at Noise 0 dB.", "type": "number", "minimum": 0, "maximum": 4 },
+        "tone": { "description": "Tone law: 'studio' (table of band gains and shelf steps) or 'classic' (linear shelf steps).", "enum": ["studio", "classic"] },
+        "pre_drive_db": { "description": "Preamp drive gain at reference envelope level 0.1, dB.", "type": "number", "minimum": -48, "maximum": 48 },
+        "pre_drive_power": { "description": "Preamp drive gain envelope exponent (0 disables the preamp).", "type": "number", "minimum": 0, "maximum": 4 },
+        "pre_drive_out_db": { "description": "Preamp output gain, dB.", "type": "number", "minimum": -48, "maximum": 48 },
+        "pre_drive_expand": { "description": "Preamp output gain envelope exponent.", "type": "number", "minimum": 0, "maximum": 4 }
+      }
+    }
+  }
+}
