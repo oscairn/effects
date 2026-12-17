@@ -23,8 +23,11 @@ release/   the release manifest and its RFC 0043 claims
 | Oscairn FX EQ | `org.oscairn.effects.eq` | all (modes 1-4: Five-band, Two-band, Three-band, Master EQ) | |
 | Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | all (modes 1-2: Circuit Compressor, Compressor A) | |
 | Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | all (modes 1-3: Rotary A, Auto Pan, Tremolo) | |
+| Oscairn FX Chorus | `org.oscairn.effects.chorus` | all (modes 1-5: Chorus A, Chorus B, Dual Modulator, Chorus C, Dual Detune) | |
+| Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | all (mode 1: Amp Chain A) | |
 | Oscairn Delay | `org.oscairn.delay` | all (moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441) | |
-| Chorus, Amp Chain | `org.oscairn.effects.*` | the rate matcher every fitted EQ uses (`dsp/src/ratematch.rs`) | the plugins |
+
+All C++ plugins and modes are now ported except Reverb modes 1 and 2 (the stock SST reverbs).
 
 Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and models are documented in
 [docs/rotary.md](docs/rotary.md), which a test keeps in step with the code.

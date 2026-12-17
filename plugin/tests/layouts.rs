@@ -3,7 +3,7 @@
 //! Edit area, names only parameters its plugin declares, and shows every parameter that is not hidden. The host
 //! applies a file in Layouts/<plugin id>/ to that plugin only, so each folder is named by a real plugin id.
 
-use oscairn_effects::{DelayFx, DynamicsFx, EqFx, OscairnDelay, OscairnRotary, ReverbFx, TremoloRotaryFx};
+use oscairn_effects::{AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx, OscairnDelay, OscairnRotary, ReverbFx, TremoloRotaryFx};
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
 use oscairn_plugin::{Param, Plugin};
 use serde_json::Value;
@@ -11,13 +11,15 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 /// The folder of each plugin's layout (its plugin id), with the plugin's parameters.
-fn plugins() -> [(&'static str, &'static [Param]); 7] {
+fn plugins() -> [(&'static str, &'static [Param]); 9] {
     [
         ("org.oscairn.effects.reverb", <ReverbFx as Plugin>::PARAMS),
         ("org.oscairn.effects.eq", <EqFx as Plugin>::PARAMS),
         ("org.oscairn.effects.delay", <DelayFx as Plugin>::PARAMS),
         ("org.oscairn.effects.dynamics", <DynamicsFx as Plugin>::PARAMS),
         ("org.oscairn.effects.tremolo-rotary", <TremoloRotaryFx as Plugin>::PARAMS),
+        ("org.oscairn.effects.chorus", <ChorusFx as Plugin>::PARAMS),
+        ("org.oscairn.effects.amp-chain", <AmpChainFx as Plugin>::PARAMS),
         ("org.oscairn.rotary", <OscairnRotary as Plugin>::PARAMS),
         ("org.oscairn.delay", <OscairnDelay as Plugin>::PARAMS),
     ]
@@ -89,6 +91,8 @@ fn every_folder_is_a_plugin_id_and_holds_only_json_files() {
         <DelayFx as Plugin>::DESCRIPTOR.id,
         <DynamicsFx as Plugin>::DESCRIPTOR.id,
         <TremoloRotaryFx as Plugin>::DESCRIPTOR.id,
+        <ChorusFx as Plugin>::DESCRIPTOR.id,
+        <AmpChainFx as Plugin>::DESCRIPTOR.id,
         <OscairnRotary as Plugin>::DESCRIPTOR.id,
         <OscairnDelay as Plugin>::DESCRIPTOR.id,
     ]

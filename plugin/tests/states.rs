@@ -12,6 +12,12 @@ use std::path::{Path, PathBuf};
 
 /// The modes this build runs, by plugin (the others pass their input through).
 const PORTED: &[(&str, u32)] = &[
+    ("org.oscairn.effects.amp-chain", 1),
+    ("org.oscairn.effects.chorus", 1),
+    ("org.oscairn.effects.chorus", 2),
+    ("org.oscairn.effects.chorus", 3),
+    ("org.oscairn.effects.chorus", 4),
+    ("org.oscairn.effects.chorus", 5),
     ("org.oscairn.effects.delay", 1),
     ("org.oscairn.effects.delay", 2),
     ("org.oscairn.effects.delay", 3),
@@ -123,5 +129,5 @@ fn states_saved_by_published_versions_open_in_this_build() {
     }
     eprintln!("{opened} states opened, {rendered} renders matched");
     assert!(opened > 0);
-    assert_eq!(rendered, 19); // delay (3), reverb (7), eq (3), dynamics (3), tremolo-rotary (3) of 0.3.8
+    assert_eq!(rendered, 24); // delay (3), reverb (7), eq (3), dynamics (3), tremolo-rotary (3), chorus (3), amp-chain (2) of 0.3.8
 }

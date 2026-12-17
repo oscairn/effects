@@ -146,3 +146,15 @@ pub fn fma(x: f64, y: f64, z: f64) -> f64 {
 pub fn fma(x: f64, y: f64, z: f64) -> f64 {
     libm::fma(x, y, z)
 }
+
+/// x y + z rounded once in single precision.
+#[cfg(feature = "std")]
+#[inline]
+pub fn fmaf(x: f32, y: f32, z: f32) -> f32 {
+    x.mul_add(y, z)
+}
+#[cfg(not(feature = "std"))]
+#[inline]
+pub fn fmaf(x: f32, y: f32, z: f32) -> f32 {
+    libm::fmaf(x, y, z)
+}

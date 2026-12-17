@@ -95,7 +95,7 @@ fn rotation(sine_table: &[f64; 129], turns: f64) -> f64 {
 }
 
 #[inline]
-fn line_word(x: f64) -> f32 {
+pub(crate) fn line_word(x: f64) -> f32 {
     f64::from_bits(x.to_bits() & 0xffff_fe00_0000_0000) as f32
 }
 
@@ -174,17 +174,17 @@ fn pm_peak_samples(q: i32) -> f64 {
     math::floor(8192.0 * q as f64 / 127.0) / 32.0 * 0.9959
 }
 
-struct InsertEqParams {
-    low_freq: usize,
-    low_gain: usize,
-    high_freq: usize,
-    high_gain: usize,
-    mid_freq: usize,
-    mid_gain: usize,
-    mid_width: usize,
+pub(crate) struct InsertEqParams {
+    pub low_freq: usize,
+    pub low_gain: usize,
+    pub high_freq: usize,
+    pub high_gain: usize,
+    pub mid_freq: usize,
+    pub mid_gain: usize,
+    pub mid_width: usize,
 }
 
-fn insert_eq(bands: &mut [Biquad; 3], l: &[f32], p: &InsertEqParams) {
+pub(crate) fn insert_eq(bands: &mut [Biquad; 3], l: &[f32], p: &InsertEqParams) {
     first_order_shelf(&mut bands[0], l[p.low_freq] as f64, l[p.low_gain] as f64, false);
     peaking(&mut bands[1], DESIGN_RATE, l[p.mid_freq] as f64, l[p.mid_gain] as f64, l[p.mid_width] as f64, false);
     first_order_shelf(&mut bands[2], l[p.high_freq] as f64, l[p.high_gain] as f64, true);
