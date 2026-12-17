@@ -1,0 +1,827 @@
+{
+  "format": "oscairn.layout",
+  "version": 1,
+  "screen": {
+    "mode": "full",
+    "min": {
+      "width": 640,
+      "height": 340
+    },
+    "grid": {
+      "columns": 4,
+      "rows": 4
+    }
+  },
+  "pages": [
+    {
+      "id": "chorus-a",
+      "title": "Chorus A",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 256
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 257
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 258
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 259
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 260
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 261
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 262
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 263
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 264
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 265
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 266
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 267
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 268
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "chorus-b",
+      "title": "Chorus B",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 512
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 513
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 514
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 515
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 516
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 517
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 518
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 519
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 520
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 521
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 522
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 523
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 524
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "dual-modulator",
+      "title": "Dual Modulator",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 768
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 769
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 770
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 771
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 772
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 773
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 774
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 775
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 776
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 777
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 778
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 779
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 780
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 781
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "chorus-c",
+      "title": "Chorus C",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1024
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1025
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1026
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1027
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1028
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1029
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1030
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1031
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1032
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1033
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1034
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "dual-detune",
+      "title": "Dual Detune",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1280
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1281
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1282
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1283
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1284
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1285
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1286
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1287
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1288
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    }
+  ]
+}
