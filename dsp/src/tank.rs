@@ -10,7 +10,7 @@
 //!   then the other side times the loop gain;
 //! - the output is the reflections and taps of the tank's lines, balanced by ER/Rev balance, mixed across the sides,
 //!   through a first-order LPF, times a level, then dry/wet mixed (cosine/sine, exact at the ends).
-use crate::hall::{allpass, round_f32, FirstOrder, Line, Ramp};
+use crate::hall::{round_f32, FirstOrder, Line, LineBuf, Ramp};
 use crate::math::{self, PI};
 use crate::{Kernel, BLOCK, MAX_PARAMS};
 
@@ -280,13 +280,7 @@ impl Core {
     }
     pub(crate) fn new(fit: &'static Fit, rate: f64) -> Self {
         let c = capacities(fit, rate);
-        let mut at = 0;
-        let mut next = |i: usize| {
-            let len = 2.max(c[i] + 1);
-            let l = Line { off: at, len, w: 0 };
-            at += len;
-            l
-        };
+        let next = |i: usize| Line { len: 2.max(c[i] + 1), w: 0 };
         let mut pre = [Line::default(); 2];
         let mut er_ap = [Line::default(); 2];
         let mut in_ap = [Line::default(); 2];
@@ -452,10 +446,12 @@ impl Core {
             self.run::<true, true>(m, l, r, 0, k as usize);
         }
         let from = k.max(0) as usize;
-        if self.dry_g.v == 0.0 && self.wet_g.v == 1.0 {
-            self.run::<false, false>(m, l, r, from, frames as usize);
-        } else {
-            self.run::<false, true>(m, l, r, from, frames as usize);
+        if from < l.len() {
+            if self.dry_g.v == 0.0 && self.wet_g.v == 1.0 {
+                self.run::<false, false>(m, l, r, from, frames as usize);
+            } else {
+                self.run::<false, true>(m, l, r, from, frames as usize);
+            }
         }
         self.ramping -= k;
     }
@@ -467,78 +463,128 @@ impl Core {
             r.v
         }
     }
-    fn run<const RAMP: bool, const DRY: bool>(&mut self, m: &mut [f32], left: &mut [f32], right: &mut [f32], from: usize, to: usize) {
+    fn run<const RAMP: bool, const DRY: bool>(&mut self, mut m: &mut [f32], left: &mut [f32], right: &mut [f32], from: usize, to: usize) {
         let f = self.fit;
-        for i in from..to {
-            let gl = Self::at::<RAMP>(&mut self.loop_gain);
-            let eg = Self::at::<RAMP>(&mut self.er_g);
-            let rg = Self::at::<RAMP>(&mut self.rev_g);
-            let mx = Self::at::<RAMP>(&mut self.mix);
-            let ig = Self::at::<RAMP>(&mut self.in_g);
-            let lv = Self::at::<RAMP>(&mut self.level);
-            let cg = Self::at::<RAMP>(&mut self.cross_g);
-            let (dg, wg) = if DRY { (Self::at::<RAMP>(&mut self.dry_g), Self::at::<RAMP>(&mut self.wet_g)) } else { (0.0, 1.0) };
-            let wet_only = !DRY || (dg == 0.0 && wg == 1.0);
-            let input = [left[i] as f64, right[i] as f64];
-            let mut x = input;
-            for s in 0..2 {
-                let h = self.hp[s].run::<RAMP>(x[s]);
-                if self.hp_on {
-                    x[s] = h;
+        let mut take_side = |s: usize| {
+            (
+                LineBuf::take(self.pre[s], &mut m),
+                LineBuf::take(self.er_ap[s], &mut m),
+                LineBuf::take(self.in_ap[s], &mut m),
+                LineBuf::take(self.ap_a[s], &mut m),
+                LineBuf::take(self.line1[s], &mut m),
+                LineBuf::take(self.ap_b[s], &mut m),
+                LineBuf::take(self.line2[s], &mut m),
+            )
+        };
+        let (p0, era0, ina0, apa0, l10, apb0, l20) = take_side(0);
+        let (p1, era1, ina1, apa1, l11, apb1, l21) = take_side(1);
+        let mut pre = [p0, p1];
+        let mut er_ap = [era0, era1];
+        let mut in_ap = [ina0, ina1];
+        let mut ap_a = [apa0, apa1];
+        let mut line1 = [l10, l11];
+        let mut ap_b = [apb0, apb1];
+        let mut line2 = [l20, l21];
+        let (d_er, d_er_ap, d_feed, d_in_ap, d_ap_a, d_line1, d_ap_b, d_line2, d_out, out_src) =
+            (self.d_er, self.d_er_ap, self.d_feed, self.d_in_ap, self.d_ap_a, self.d_line1, self.d_ap_b, self.d_line2, self.d_out, self.out_src);
+        for s in 0..2 {
+            assert!(d_feed >= 1 && d_feed < pre[s].buf.len());
+            for k in 0..ER_TAPS {
+                let src = f.er_from[s][k];
+                assert!(src < 2 && d_er[s][k] >= 1 && d_er[s][k] < pre[src].buf.len());
+            }
+            assert!(d_er_ap[s] >= 1 && d_er_ap[s] < er_ap[s].buf.len());
+            assert!(d_in_ap[s] >= 1 && d_in_ap[s] < in_ap[s].buf.len());
+            assert!(d_ap_a[s] >= 1 && d_ap_a[s] < ap_a[s].buf.len());
+            assert!(d_line1[s] >= 1 && d_line1[s] < line1[s].buf.len());
+            assert!(d_ap_b[s] >= 1 && d_ap_b[s] < ap_b[s].buf.len());
+            assert!(d_line2[s] >= 1 && d_line2[s] < line2[s].buf.len());
+        }
+        let tap_lens = [line1[0].buf.len(), line2[0].buf.len(), line1[1].buf.len(), line2[1].buf.len()];
+        for s in 0..2 {
+            for k in 0..OUT_TAPS {
+                let src = out_src[s][k];
+                assert!(src < 4 && d_out[s][k] >= 1 && d_out[s][k] < tap_lens[src]);
+            }
+        }
+        let (hp_on, lp_on) = (self.hp_on, self.lp_on);
+        // SAFETY: Every delay `d` and source index used below was just asserted to be in bounds.
+        unsafe {
+            for (l_slot, r_slot) in left[from..to].iter_mut().zip(&mut right[from..to]) {
+                let gl = Self::at::<RAMP>(&mut self.loop_gain);
+                let eg = Self::at::<RAMP>(&mut self.er_g);
+                let rg = Self::at::<RAMP>(&mut self.rev_g);
+                let mx = Self::at::<RAMP>(&mut self.mix);
+                let ig = Self::at::<RAMP>(&mut self.in_g);
+                let lv = Self::at::<RAMP>(&mut self.level);
+                let cg = Self::at::<RAMP>(&mut self.cross_g);
+                let (dg, wg) = if DRY { (Self::at::<RAMP>(&mut self.dry_g), Self::at::<RAMP>(&mut self.wet_g)) } else { (0.0, 1.0) };
+                let wet_only = !DRY || (dg == 0.0 && wg == 1.0);
+                let input = [*l_slot as f64, *r_slot as f64];
+                let mut x = input;
+                for s in 0..2 {
+                    let h = self.hp[s].run::<RAMP>(x[s]);
+                    if hp_on {
+                        x[s] = h;
+                    }
+                }
+                let fl = pre[0].read_unchecked(d_feed);
+                let fr = pre[1].read_unchecked(d_feed);
+                let mid = 0.5 * (fl + fr);
+                let side = 0.5 * f.spread * (fl - fr);
+                let mut feed = [mid + side, mid - side];
+                let mut er = [0.0; 2];
+                for s in 0..2 {
+                    let mut e = 0.0;
+                    for k in 0..ER_TAPS {
+                        e += f.er_gain[s][k] * pre.get_unchecked(f.er_from[s][k]).read_unchecked(d_er[s][k]);
+                    }
+                    let z = er_ap[s].read_unchecked(d_er_ap[s]);
+                    let u = er_ap[s].allpass(0.6, e, z);
+                    er[s] = mx * u + (1.0 - mx) * e;
+                    let z = in_ap[s].read_unchecked(d_in_ap[s]);
+                    feed[s] = in_ap[s].allpass(ig, feed[s], z);
+                }
+                pre[0].push(x[0]);
+                pre[1].push(x[1]);
+                let back = [line2[0].read_unchecked(d_line2[0]), line2[1].read_unchecked(d_line2[1])];
+                for s in 0..2 {
+                    let mut a = feed[s] + gl * back[1 - s];
+                    let z = ap_a[s].read_unchecked(d_ap_a[s]);
+                    a = ap_a[s].allpass(f.ap_a, a, z);
+                    let mut b = line1[s].read_unchecked(d_line1[s]);
+                    line1[s].push(a);
+                    let d = self.damp[s].run::<RAMP>(b);
+                    b = self.shelf[s].run::<RAMP>(d);
+                    let z = ap_b[s].read_unchecked(d_ap_b[s]);
+                    let c = ap_b[s].allpass(f.ap_b, b, z);
+                    line2[s].push(c);
+                }
+                let taps = [&line1[0], &line2[0], &line1[1], &line2[1]];
+                let mut t = [0.0; 2];
+                for s in 0..2 {
+                    for k in 0..OUT_TAPS {
+                        t[s] += f.out_gain[s][k] * taps.get_unchecked(out_src[s][k]).read_unchecked(d_out[s][k]);
+                    }
+                }
+                for (s, slot) in [(0, l_slot), (1, r_slot)] {
+                    let mut y = eg * er[s] + rg * (t[s] - cg * t[1 - s]);
+                    let lo = self.out_lp[s].run::<RAMP>(y);
+                    if lp_on {
+                        y = lo;
+                    }
+                    *slot = (if wet_only { lv * y } else { wg * (lv * y) + dg * input[s] }) as f32;
                 }
             }
-            let fl = self.pre[0].read(m, self.d_feed);
-            let fr = self.pre[1].read(m, self.d_feed);
-            let mid = 0.5 * (fl + fr);
-            let side = 0.5 * f.spread * (fl - fr);
-            let mut feed = [mid + side, mid - side];
-            let mut er = [0.0; 2];
-            for s in 0..2 {
-                let mut e = 0.0;
-                for k in 0..ER_TAPS {
-                    e += f.er_gain[s][k] * self.pre[f.er_from[s][k]].read(m, self.d_er[s][k]);
-                }
-                let z = self.er_ap[s].read(m, self.d_er_ap[s]);
-                let u = allpass(&mut self.er_ap[s], m, 0.6, e, z);
-                er[s] = mx * u + (1.0 - mx) * e;
-                let z = self.in_ap[s].read(m, self.d_in_ap[s]);
-                feed[s] = allpass(&mut self.in_ap[s], m, ig, feed[s], z);
-            }
-            self.pre[0].push(m, x[0]);
-            self.pre[1].push(m, x[1]);
-            let back = [self.line2[0].read(m, self.d_line2[0]), self.line2[1].read(m, self.d_line2[1])];
-            for s in 0..2 {
-                let mut a = feed[s] + gl * back[1 - s];
-                let z = self.ap_a[s].read(m, self.d_ap_a[s]);
-                a = allpass(&mut self.ap_a[s], m, f.ap_a, a, z);
-                let mut b = self.line1[s].read(m, self.d_line1[s]);
-                self.line1[s].push(m, a);
-                let d = self.damp[s].run::<RAMP>(b);
-                b = self.shelf[s].run::<RAMP>(d);
-                let z = self.ap_b[s].read(m, self.d_ap_b[s]);
-                let c = allpass(&mut self.ap_b[s], m, f.ap_b, b, z);
-                self.line2[s].push(m, c);
-            }
-            let taps = [&self.line1[0], &self.line2[0], &self.line1[1], &self.line2[1]];
-            let mut t = [0.0; 2];
-            for s in 0..2 {
-                for k in 0..OUT_TAPS {
-                    t[s] += f.out_gain[s][k] * taps[self.out_src[s][k]].read(m, self.d_out[s][k]);
-                }
-            }
-            for s in 0..2 {
-                let mut y = eg * er[s] + rg * (t[s] - cg * t[1 - s]);
-                let lo = self.out_lp[s].run::<RAMP>(y);
-                if self.lp_on {
-                    y = lo;
-                }
-                let o = (if wet_only { lv * y } else { wg * (lv * y) + dg * input[s] }) as f32;
-                if s == 1 {
-                    right[i] = o;
-                } else {
-                    left[i] = o;
-                }
-            }
+        }
+        for s in 0..2 {
+            self.pre[s].w = pre[s].w;
+            self.er_ap[s].w = er_ap[s].w;
+            self.in_ap[s].w = in_ap[s].w;
+            self.ap_a[s].w = ap_a[s].w;
+            self.line1[s].w = line1[s].w;
+            self.ap_b[s].w = ap_b[s].w;
+            self.line2[s].w = line2[s].w;
         }
     }
 }
