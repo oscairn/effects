@@ -20,8 +20,11 @@ release/   the release manifest and its RFC 0043 claims
 | --- | --- | --- | --- |
 | Oscairn FX Delay | `org.oscairn.effects.delay` | all (modes 1-6: Tempo Cross, Cross, Tempo Stereo, L/R, L/C/R, Tempo Mono) | |
 | Oscairn FX Reverb | `org.oscairn.effects.reverb` | modes 3-9: Hall A, Hall B, Stage A, Hall C (tank), Hall D, Room A, Plate A (mono tank) | modes 1 and 2, the stock SST reverbs, get our own replacements instead of a port |
+| Oscairn FX EQ | `org.oscairn.effects.eq` | all (modes 1-4: Five-band, Two-band, Three-band, Master EQ) | |
+| Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | all (modes 1-2: Circuit Compressor, Compressor A) | |
+| Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | all (modes 1-3: Rotary A, Auto Pan, Tremolo) | |
 | Oscairn Delay | `org.oscairn.delay` | all (moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441) | |
-| EQ, Dynamics, Tremolo & Rotary, Chorus, Amp Chain | `org.oscairn.effects.*` | the rate matcher every fitted EQ uses (`dsp/src/ratematch.rs`) | the plugins |
+| Chorus, Amp Chain | `org.oscairn.effects.*` | the rate matcher every fitted EQ uses (`dsp/src/ratematch.rs`) | the plugins |
 
 Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and models are documented in
 [docs/rotary.md](docs/rotary.md), which a test keeps in step with the code.

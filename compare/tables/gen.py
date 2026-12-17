@@ -5,7 +5,7 @@ dumped texts and checked against every one of them. Run from this folder: python
 """
 import re, sys
 
-CATEGORIES = [("reverb", "REVERB"), ("delay", "DELAY")]
+CATEGORIES = [("reverb", "REVERB"), ("delay", "DELAY"), ("eq", "EQ"), ("dynamics", "DYNAMICS"), ("tremolo-rotary", "TREMOLO_ROTARY")]
 HIDDEN = 0x4
 MIX_NAMES = {"Mix", "Horn Depth", "L/R Depth", "AM Depth"}
 

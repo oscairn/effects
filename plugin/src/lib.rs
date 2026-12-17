@@ -8,8 +8,8 @@ mod rotary;
 mod tables;
 mod text;
 
-pub use modes::{DelayFx, ReverbFx};
+pub use modes::{DelayFx, DynamicsFx, EqFx, ReverbFx, TremoloRotaryFx};
 pub use oscairn_delay::OscairnDelay;
 pub use rotary::OscairnRotary;
 
-oscairn_plugin::entry!(ReverbFx, DelayFx, OscairnDelay, OscairnRotary);
+oscairn_plugin::entry!(ReverbFx, EqFx, DelayFx, DynamicsFx, TremoloRotaryFx, OscairnDelay, OscairnRotary);
