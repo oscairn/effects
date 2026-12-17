@@ -13,13 +13,16 @@ compile_error!("oscairn-effects-dsp needs the `std` feature or the `libm` featur
 pub mod block;
 pub mod cross;
 pub mod delay;
+pub mod delays;
 pub mod eq;
 pub mod hall;
 pub mod math;
+pub mod monotank;
 pub mod overdrive;
 pub mod oversample;
 pub mod ratematch;
 pub mod rotary;
+pub mod tank;
 
 /// The parameter slots a kernel's table has (the C++ effects' `maxParamCount`).
 pub const MAX_PARAMS: usize = 32;
