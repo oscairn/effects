@@ -297,25 +297,28 @@ impl Core {
     }
     fn process(&mut self, m: &mut [f32], l: &mut [f32], r: &mut [f32]) {
         let frames = l.len();
-        for i in 0..frames {
-            let mono = 0.5f32 * (l[i] + r[i]);
-            l[i] = mono;
-            r[i] = mono;
+        for (li, ri) in l.iter_mut().zip(r.iter_mut()) {
+            let mono = 0.5f32 * (*li + *ri);
+            *li = mono;
+            *ri = mono;
         }
         self.t.process(m, l, r);
         let k = self.ramping.min(frames as i32);
         if k > 0 {
             self.eq::<true>(l, r, 0, k as usize);
         }
-        self.eq::<false>(l, r, k.max(0) as usize, frames);
+        let from = k.max(0) as usize;
+        if from < frames {
+            self.eq::<false>(l, r, from, frames);
+        }
         self.ramping -= k;
     }
     fn eq<const RAMP: bool>(&mut self, l: &mut [f32], r: &mut [f32], from: usize, to: usize) {
-        for i in from..to {
+        for (li, ri) in l[from..to].iter_mut().zip(&mut r[from..to]) {
             self.lo.step::<RAMP>();
             self.hi.step::<RAMP>();
-            l[i] = self.hi.run(0, self.lo.run(0, l[i] as f64)) as f32;
-            r[i] = self.hi.run(1, self.lo.run(1, r[i] as f64)) as f32;
+            *li = self.hi.run(0, self.lo.run(0, *li as f64)) as f32;
+            *ri = self.hi.run(1, self.lo.run(1, *ri as f64)) as f32;
         }
     }
 }
