@@ -14,7 +14,9 @@ pub mod block;
 pub mod cross;
 pub mod delay;
 pub mod delays;
+pub mod dynamics;
 pub mod eq;
+pub mod eqs;
 pub mod hall;
 pub mod math;
 pub mod monotank;
@@ -23,6 +25,7 @@ pub mod oversample;
 pub mod ratematch;
 pub mod rotary;
 pub mod tank;
+pub mod tremolo_rotary;
 
 /// The parameter slots a kernel's table has (the C++ effects' `maxParamCount`).
 pub const MAX_PARAMS: usize = 32;

@@ -1,5 +1,5 @@
 # The Rust port against the published C++ Effects build (org.oscairn.effects 0.3.8): <state> <rate> <tolerance>.
-# Ported modes: Delay modes 1-6 (all) and Reverb modes 3-9 (Hall A, Hall B, Stage A, Hall C, Hall D, Room A, Plate A).
+# Ported modes: Delay 1-6, Reverb 3-9, EQ 1-4, Dynamics 1-2, Tremolo & Rotary 1-3.
 # Tolerance 1e-6 of the reference's peak: the kernels are ported operation for operation in the same precision, but
 # the C++ build's compiler may fuse a multiply and an add into one rounding (Apple clang and GCC on arm64 do by
 # default; Rust never does), which moves a double's last bit; through a feedback loop that stays near the float
@@ -100,3 +100,69 @@ states/monotank-room-a-tweak.state 96000 1e-6
 ../tests/states/0.3.8/reverb/mode-9.state 96000 1e-6
 states/monotank-plate-a-type0.state 96000 1e-6
 states/monotank-plate-a-type2.state 96000 1e-6
+../tests/states/0.3.8/eq/default.state 44100 1e-6
+../tests/states/0.3.8/eq/tweak-mode-1.state 44100 1e-6
+../tests/states/0.3.8/eq/mode-4.state 44100 1e-6
+states/eq-five-band-tweak.state 44100 1e-6
+states/eq-two-band-lp-peak.state 44100 1e-6
+states/eq-two-band-hp-shelf.state 44100 1e-6
+states/eq-two-band-lowshelf.state 44100 1e-6
+states/eq-three-band-tweak.state 44100 1e-6
+states/eq-master-shelves.state 44100 1e-6
+states/eq-master-peaks.state 44100 1e-6
+../tests/states/0.3.8/dynamics/default.state 44100 1e-6
+../tests/states/0.3.8/dynamics/tweak-mode-1.state 44100 1e-6
+../tests/states/0.3.8/dynamics/mode-2.state 44100 1e-6
+states/dyn-circuit-heavy.state 44100 1e-6
+states/dyn-comp-a-heavy.state 44100 1e-6
+../tests/states/0.3.8/tremolo-rotary/default.state 44100 1e-6
+../tests/states/0.3.8/tremolo-rotary/tweak-mode-1.state 44100 1e-6
+../tests/states/0.3.8/tremolo-rotary/mode-3.state 44100 1e-6
+states/tr-rotary-fast-eq.state 44100 1e-6
+states/tr-autopan-turn-eq.state 44100 1e-6
+states/tr-autopan-lr-mono.state 44100 1e-6
+states/tr-tremolo-am-pm-eq.state 44100 1e-6
+../tests/states/0.3.8/eq/default.state 48000 1e-6
+../tests/states/0.3.8/eq/tweak-mode-1.state 48000 1e-6
+../tests/states/0.3.8/eq/mode-4.state 48000 1e-6
+states/eq-five-band-tweak.state 48000 1e-6
+states/eq-two-band-lp-peak.state 48000 1e-6
+states/eq-two-band-hp-shelf.state 48000 1e-6
+states/eq-two-band-lowshelf.state 48000 1e-6
+states/eq-three-band-tweak.state 48000 1e-6
+states/eq-master-shelves.state 48000 1e-6
+states/eq-master-peaks.state 48000 1e-6
+../tests/states/0.3.8/dynamics/default.state 48000 1e-6
+../tests/states/0.3.8/dynamics/tweak-mode-1.state 48000 1e-6
+../tests/states/0.3.8/dynamics/mode-2.state 48000 1e-6
+states/dyn-circuit-heavy.state 48000 1e-6
+states/dyn-comp-a-heavy.state 48000 1e-6
+../tests/states/0.3.8/tremolo-rotary/default.state 48000 1e-6
+../tests/states/0.3.8/tremolo-rotary/tweak-mode-1.state 48000 1e-6
+../tests/states/0.3.8/tremolo-rotary/mode-3.state 48000 1e-6
+states/tr-rotary-fast-eq.state 48000 1e-6
+states/tr-autopan-turn-eq.state 48000 1e-6
+states/tr-autopan-lr-mono.state 48000 1e-6
+states/tr-tremolo-am-pm-eq.state 48000 1e-6
+../tests/states/0.3.8/eq/default.state 96000 1e-6
+../tests/states/0.3.8/eq/tweak-mode-1.state 96000 1e-6
+../tests/states/0.3.8/eq/mode-4.state 96000 1e-6
+states/eq-five-band-tweak.state 96000 1e-6
+states/eq-two-band-lp-peak.state 96000 1e-6
+states/eq-two-band-hp-shelf.state 96000 1e-6
+states/eq-two-band-lowshelf.state 96000 1e-6
+states/eq-three-band-tweak.state 96000 1e-6
+states/eq-master-shelves.state 96000 1e-6
+states/eq-master-peaks.state 96000 1e-6
+../tests/states/0.3.8/dynamics/default.state 96000 1e-6
+../tests/states/0.3.8/dynamics/tweak-mode-1.state 96000 1e-6
+../tests/states/0.3.8/dynamics/mode-2.state 96000 1e-6
+states/dyn-circuit-heavy.state 96000 1e-6
+states/dyn-comp-a-heavy.state 96000 1e-6
+../tests/states/0.3.8/tremolo-rotary/default.state 96000 1e-6
+../tests/states/0.3.8/tremolo-rotary/tweak-mode-1.state 96000 1e-6
+../tests/states/0.3.8/tremolo-rotary/mode-3.state 96000 1e-6
+states/tr-rotary-fast-eq.state 96000 1e-6
+states/tr-autopan-turn-eq.state 96000 1e-6
+states/tr-autopan-lr-mono.state 96000 1e-6
+states/tr-tremolo-am-pm-eq.state 96000 1e-6
