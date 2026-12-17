@@ -33,12 +33,14 @@ fn table(drive: f32) -> [f32; MAX_PARAMS] {
     p
 }
 
+mod common;
 fn bench(drive: f32) -> f64 {
     bench_table(table(drive))
 }
 
 fn bench_table(p: [f32; MAX_PARAMS]) -> f64 {
     let mut rotary = Rotary::new(RATE);
+    rotary.set_model(common::shipped(p[MODEL].round().max(0.0) as usize));
     let mut memory = vec![0.0f32; Rotary::memory(RATE)];
     rotary.clear(&mut memory);
     let mut left = vec![0.0f32; BLOCK];

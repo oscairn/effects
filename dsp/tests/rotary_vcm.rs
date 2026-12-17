@@ -3,6 +3,7 @@
 //! renders the same probe as a reference take, analyses it the same way and compares within the stated tolerance:
 //! the rotor speeds, the acceleration and braking, the crossover and each band's response, the AM and Doppler
 //! depths, the drum alike at both microphones, the tone law, and the drive law.
+mod common;
 use oscairn_effects_dsp::rotary::*;
 use oscairn_effects_dsp::MAX_PARAMS;
 use std::f64::consts::PI;
@@ -46,6 +47,7 @@ fn vcm() -> [f32; MAX_PARAMS] {
 struct Run {
     rotary: Rotary,
     memory: Vec<f32>,
+    model: Option<usize>,
 }
 
 impl Run {
@@ -53,10 +55,15 @@ impl Run {
         let mut rotary = Rotary::new(RATE);
         let mut memory = vec![0.0f32; Rotary::memory(RATE)];
         rotary.clear(&mut memory);
-        Run { rotary, memory }
+        Run { rotary, memory, model: None }
     }
     /// `seconds` of `input(t)` through the rotary, stereo out; `each` sees the rotary after every 64-frame block.
     fn render(&mut self, p: &[f32; MAX_PARAMS], seconds: f64, t0: f64, input: impl Fn(f64) -> f64, mut each: impl FnMut(f64, &Rotary)) -> [Vec<f32>; 2] {
+        let idx = (p[MODEL].round().max(0.0) as usize).min(4);
+        if self.model != Some(idx) {
+            self.rotary.set_model(common::shipped(idx));
+            self.model = Some(idx);
+        }
         let n = (RATE * seconds) as usize / 64;
         let mut out = [Vec::with_capacity(n * 64), Vec::with_capacity(n * 64)];
         let (mut l, mut r) = (vec![0.0f32; 64], vec![0.0f32; 64]);

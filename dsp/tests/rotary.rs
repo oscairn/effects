@@ -1,6 +1,7 @@
 //! The rotary kernel's behaviour: the rotors follow their acceleration and braking times, the Doppler and the
 //! amplitude pattern are there, the crossover sends each band to its own rotor, Stop holds the rotors, and the
 //! cabinet amplifier's drive is off at 0, raises both odd and even harmonics, and stays in its own rotor's band.
+mod common;
 use oscairn_effects_dsp::rotary::*;
 use oscairn_effects_dsp::MAX_PARAMS;
 
@@ -471,31 +472,26 @@ fn the_models_are_the_cited_numbers() {
     // lines 94-95). Model 1, Custom, is the neutral voicing the panel starts from, not a sourced one. Models 2-4,
     // Yamaha VCM Studio, Classic and Overdrive, are measured (tests/rotary_vcm.rs compares them with the reference);
     // setBfree and Custom have no measured cabinet.
-    assert_eq!(MODELS.len(), 5, "the model list is setBfree, Custom and the three Yamaha VCM types");
-    assert!(MODELS[0].cabinet.is_none() && MODELS[1].cabinet.is_none() && MODELS[2..].iter().all(|m| m.cabinet.is_some()));
-    assert_eq!(MODELS[0].horn_radius, 0.192, "model 0 horn radius is setBfree's 19.2 cm");
-    assert_eq!(MODELS[0].drum_radius, 0.22, "model 0 drum radius is setBfree's 22 cm");
-    assert_eq!(MODELS[1].horn_radius, 0.20, "Custom's horn radius is unchanged");
-    assert_eq!(MODELS[1].drum_radius, 0.15, "Custom's drum radius is unchanged");
+    let models = common::shipped_all();
+    assert_eq!(models.len(), 5, "the model list is setBfree, Custom and the three Yamaha VCM types");
+    assert!(models[0].cabinet.is_none() && models[1].cabinet.is_none() && models[2..].iter().all(|m| m.cabinet.is_some()));
+    assert_eq!(models[0].horn_radius, 0.192, "model 0 horn radius is setBfree's 19.2 cm");
+    assert_eq!(models[0].drum_radius, 0.22, "model 0 drum radius is setBfree's 22 cm");
+    assert_eq!(models[0], Model::DEFAULT, "built-in default matches setBfree");
+    assert_eq!(models[1].horn_radius, 0.20, "Custom's horn radius is unchanged");
+    assert_eq!(models[1].drum_radius, 0.15, "Custom's drum radius is unchanged");
 }
 
 #[test]
-fn a_model_index_past_the_end_takes_the_last_model() {
-    // The plugin clamps a stored Model to its range (0..4), so a stored 5 arrives as 4, Yamaha VCM Overdrive; the
-    // kernel clamps the same way. The radii differ between the two models, so with Doppler and AM up the renders differ.
+fn set_model_switches_the_active_voicing() {
+    let models = common::shipped_all();
     let mut p = horn_only();
     p[DOPPLER] = 1.0;
     p[AM] = 1.0;
-    p[MODEL] = (MODELS.len() - 1) as f32;
     let (mut rotary, mut memory) = setup();
+    rotary.set_model(models[4]);
     let last = render(&mut rotary, &mut memory, &p, 700.0, 0.5);
-    p[MODEL] = 0.0;
     let (mut rotary, mut memory) = setup();
+    rotary.set_model(models[0]);
     assert_ne!(render(&mut rotary, &mut memory, &p, 700.0, 0.5), last, "the two models render alike");
-    for past in [5.0, 6.0, 7.0] {
-        p[MODEL] = past;
-        let (mut rotary, mut memory) = setup();
-        let out = render(&mut rotary, &mut memory, &p, 700.0, 0.5);
-        assert_eq!(out, last, "model {past} does not take the last model");
-    }
 }

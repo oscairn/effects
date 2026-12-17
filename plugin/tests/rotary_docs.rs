@@ -1,15 +1,27 @@
-//! docs/rotary.md agrees with the code (oscairn/effects#6): every parameter row (id, name, min, max, default, unit
-//! or labels, hidden) against the plugin's list; the model defaults table against each model's `param_default`; every
-//! field of `Model` and `Cabinet` (name and type, read from dsp/src/rotary.rs) and each model's value; the VCM tone and
-//! drive constants. Not checked: the "What it does" columns and the notes after the values in the defaults table.
-use oscairn_effects::{clap_entry, OscairnRotary};
+//! docs/rotary.md agrees with the code, Models/*.json, and docs/rotary-model.schema.json (oscairn/effects#6, #15):
+//! every parameter row (id, name, min, max, default, unit or labels, hidden) against the plugin's list;
+//! the model defaults table against each shipped JSON model; every field of `Model` and `Cabinet` (name and type,
+//! read from dsp/src/rotary.rs) and each model's value; every schema property against `rotary_model` constants;
+//! and the VCM tone and drive constants.
+use oscairn_effects::rotary_model::{self, RotaryModel, CABINET_FIELDS, DEFAULT_FIELDS, FIELDS, SHIPPED_IDS};
+use oscairn_effects::OscairnRotary;
 use oscairn_effects_dsp::rotary::*;
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
-use oscairn_plugin::testing::{Harness, Send};
 use oscairn_plugin::Plugin;
+use serde_json::Value;
+use std::collections::BTreeSet;
 use std::fs;
+use std::path::Path;
 
 const DOC: &str = "../docs/rotary.md";
+
+fn shipped() -> Vec<RotaryModel> {
+    let mut refused = Vec::new();
+    let models = rotary_model::list(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models")], &mut refused);
+    assert!(refused.is_empty(), "shipped Models/ had refused files: {refused:?}");
+    assert_eq!(models.len(), SHIPPED_IDS.len());
+    models
+}
 
 /// The cells of every table row whose first cell passes `keep`.
 fn rows(keep: impl Fn(&str) -> bool) -> Vec<Vec<String>> {
@@ -43,18 +55,14 @@ fn the_parameter_table_is_the_parameter_list() {
 
 #[test]
 fn the_defaults_table_is_each_model_s() {
+    let models = shipped();
     let doc: Vec<_> = rows(|c| c.parse::<u32>().is_ok()).into_iter().filter(|c| c.len() == 7).collect();
     let ids: Vec<u32> = doc.iter().map(|c| c[0].parse().unwrap()).collect();
     assert_eq!(ids, (5..=13).collect::<Vec<_>>(), "the defaults table lists ids 5-13");
-    for model in 0..MODELS.len() {
-        let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
-        let mut io = vec![vec![0.0f32; 64]; 2];
-        let mut out = vec![vec![0.0f32; 64]; 2];
-        h.process(&mut io, &mut out, &[Send::Param { time: 0, id: 1, value: model as f64 }]);
-        for c in &doc {
-            let id: u32 = c[0].parse().unwrap();
+    for (model, m) in models.iter().enumerate() {
+        for (i, c) in doc.iter().enumerate() {
             let shown = c[2 + model].split(' ').next().unwrap();
-            assert_eq!(shown, h.param_default(id).unwrap().to_string(), "model {model}, parameter {id}");
+            assert_eq!(shown, m.defaults[i].to_string(), "model {model} ({}), parameter {}", m.id, 5 + i);
         }
     }
 }
@@ -76,20 +84,19 @@ fn fields(header: &str) -> Vec<(String, String)> {
     out
 }
 
-fn model_value(m: &Model, field: &str) -> String {
+fn model_value(m: &RotaryModel, field: &str) -> String {
     match field {
-        "horn_radius" => m.horn_radius.to_string(),
-        "drum_radius" => m.drum_radius.to_string(),
-        "horn_squarings" => m.horn_squarings.to_string(),
-        "drum_squarings" => m.drum_squarings.to_string(),
-        "cabinet_q" => m.cabinet_q.to_string(),
-        // Each cabinet named by the constant it is (their drum corners differ).
-        "cabinet" => match m.cabinet.as_ref().map(|c| c.drum_lp) {
+        "horn_radius" => m.model.horn_radius.to_string(),
+        "drum_radius" => m.model.drum_radius.to_string(),
+        "horn_squarings" => m.model.horn_squarings.to_string(),
+        "drum_squarings" => m.model.drum_squarings.to_string(),
+        "cabinet_q" => m.model.cabinet_q.to_string(),
+        "cabinet" => match m.model.cabinet.as_ref().map(|_| m.id.as_str()) {
             None => "None".into(),
-            Some(x) if x == VCM.drum_lp => "Some(VCM)".into(),
-            Some(x) if x == VCM_CLASSIC.drum_lp => "Some(VCM_CLASSIC)".into(),
-            Some(x) if x == VCM_OVERDRIVE.drum_lp => "Some(VCM_OVERDRIVE)".into(),
-            Some(_) => panic!("a cabinet the docs test does not know: add it to model_value"),
+            Some("org.oscairn.rotary.yamaha-vcm-studio") => "Some(VCM)".into(),
+            Some("org.oscairn.rotary.yamaha-vcm-classic") => "Some(VCM_CLASSIC)".into(),
+            Some("org.oscairn.rotary.yamaha-vcm-overdrive") => "Some(VCM_OVERDRIVE)".into(),
+            Some(other) => panic!("a cabinet the docs test does not know: {other}"),
         },
         _ => panic!("Model.{field} has no value here: add it to model_value"),
     }
@@ -139,8 +146,10 @@ fn cabinet_value(c: &Cabinet, field: &str) -> String {
 
 #[test]
 fn the_field_tables_are_the_model_structs() {
-    let cabinets = [&VCM, &VCM_CLASSIC, &VCM_OVERDRIVE];
-    for (strukt, header, columns) in [("Model", "pub struct Model {", MODELS.len()), ("Cabinet", "pub struct Cabinet {", cabinets.len())] {
+    let models = shipped();
+    let cabinets: Vec<&Cabinet> = models.iter().filter_map(|m| m.model.cabinet.as_ref()).collect();
+    assert_eq!(cabinets.len(), 3);
+    for (strukt, header, columns) in [("Model", "pub struct Model {", models.len()), ("Cabinet", "pub struct Cabinet {", cabinets.len())] {
         let code = fields(header);
         let doc = rows(|c| c.starts_with(&format!("{strukt}.")));
         let names: Vec<String> = doc.iter().map(|c| c[0].trim_start_matches(&format!("{strukt}.")).to_string()).collect();
@@ -149,10 +158,30 @@ fn the_field_tables_are_the_model_structs() {
         for ((name, ty), c) in code.iter().zip(&doc) {
             assert_eq!(&c[1], ty, "{strukt}.{name}: type");
             for col in 0..columns {
-                let want = if strukt == "Model" { model_value(&MODELS[col], name) } else { cabinet_value(cabinets[col], name) };
+                let want = if strukt == "Model" { model_value(&models[col], name) } else { cabinet_value(cabinets[col], name) };
                 assert_eq!(c[2 + col], want, "{strukt}.{name}: value in column {col}");
             }
         }
+    }
+}
+
+#[test]
+fn the_schema_covers_every_reader_field() {
+    let schema: Value = serde_json::from_str(&fs::read_to_string("../docs/rotary-model.schema.json").unwrap()).unwrap();
+    fn keys(v: &Value) -> BTreeSet<&str> {
+        v.as_object().unwrap().keys().map(String::as_str).collect()
+    }
+    assert_eq!(keys(&schema["properties"]), FIELDS.into_iter().collect::<BTreeSet<_>>(), "top-level schema properties");
+    assert_eq!(keys(&schema["$defs"]["defaults"]["properties"]), DEFAULT_FIELDS.into_iter().collect::<BTreeSet<_>>(), "defaults schema properties");
+    assert_eq!(keys(&schema["$defs"]["cabinet"]["properties"]), CABINET_FIELDS.into_iter().collect::<BTreeSet<_>>(), "cabinet schema properties");
+    let req = schema["$defs"]["cabinet"]["required"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect::<BTreeSet<_>>();
+    assert_eq!(req, CABINET_FIELDS.into_iter().collect::<BTreeSet<_>>(), "cabinet schema required");
+    // Every `Model` and `Cabinet` struct field is also in the schema.
+    for (name, _) in fields("pub struct Model {") {
+        assert!(FIELDS.contains(&name.as_str()), "Model.{name} missing from FIELDS");
+    }
+    for (name, _) in fields("pub struct Cabinet {") {
+        assert!(CABINET_FIELDS.contains(&name.as_str()), "Cabinet.{name} missing from CABINET_FIELDS");
     }
 }
 

@@ -93,7 +93,7 @@ jobs:
           python3 release/manifest.py "$tag" dist "$sdk"
       - name: Create release
         if: github.ref_type == 'tag' && github.event_name == 'push'
-        run: gh release create "$TAG" --verify-tag --title "$TAG" dist/*.clap dist/licenses.tar.gz dist/oscairn-release.json
+        run: gh release create "$TAG" --verify-tag --title "$TAG" dist/*.clap dist/*.zip dist/licenses.tar.gz dist/oscairn-release.json
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
@@ -102,5 +102,6 @@ jobs:
           name: release-files
           path: |
             dist/*.clap
+            dist/*.zip
             dist/licenses.tar.gz
             dist/oscairn-release.json
