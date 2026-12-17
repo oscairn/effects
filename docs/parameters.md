@@ -242,6 +242,128 @@ are in [rotary.md](rotary.md).
 | 25 | Stop | 0.0 | 1.0 | 0.0 | yes | Off, On | Speed | no | no | Stops both rotors (with their brake times) whatever Speed says. |
 | 26 | Noise | -120.0 | 0.0 | -120.0 | no | -120.00 dB to 0.00 dB | Output | no | no | Yamaha VCM: the background noise, 0 dB the reference's level 127; off at -120. setBfree and Custom: none. |
 
+
+## Oscairn FX EQ (`org.oscairn.effects.eq`)
+
+Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run a rate-matched cascade at other rates. Ids are `mode << 8 | index` (Mode is id 1).
+
+| Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Mode | 1.0 | 4.0 | 1.0 | yes | Five-band EQ, Two-band EQ, Three-band EQ, Master EQ | none | no | no | Selects the active mode: 1 Five-band EQ, 2 Two-band EQ, 3 Three-band EQ, 4 Master EQ. |
+| 256 | Low Shelf Frequency | 20.0 | 2000.0 | 100.0 | no | 20.0 Hz to 2000.0 Hz | Five-band EQ | no | no | Five-band EQ Low Shelf Frequency control. |
+| 257 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Five-band EQ | no | no | Five-band EQ Low Shelf Gain control. |
+| 258 | Band 2 Q | 0.5 | 16.0 | 0.699999988079071 | no | 0.50 to 16.00 | Five-band EQ | no | no | Five-band EQ Band 2 Q control. |
+| 259 | Band 2 Frequency | 20.0 | 20000.0 | 400.0 | no | 20.0 Hz to 20000.0 Hz | Five-band EQ | no | no | Five-band EQ Band 2 Frequency control. |
+| 260 | Band 2 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Five-band EQ | no | no | Five-band EQ Band 2 Gain control. |
+| 261 | Band 3 Q | 0.5 | 16.0 | 0.699999988079071 | no | 0.50 to 16.00 | Five-band EQ | no | no | Five-band EQ Band 3 Q control. |
+| 262 | Band 3 Frequency | 20.0 | 20000.0 | 1000.0 | no | 20.0 Hz to 20000.0 Hz | Five-band EQ | no | no | Five-band EQ Band 3 Frequency control. |
+| 263 | Band 3 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Five-band EQ | no | no | Five-band EQ Band 3 Gain control. |
+| 264 | Band 4 Q | 0.5 | 16.0 | 0.699999988079071 | no | 0.50 to 16.00 | Five-band EQ | no | no | Five-band EQ Band 4 Q control. |
+| 265 | Band 4 Frequency | 20.0 | 20000.0 | 4000.0 | no | 20.0 Hz to 20000.0 Hz | Five-band EQ | no | no | Five-band EQ Band 4 Frequency control. |
+| 266 | Band 4 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Five-band EQ | no | no | Five-band EQ Band 4 Gain control. |
+| 267 | High Shelf Frequency | 500.0 | 20000.0 | 8000.0 | no | 500.0 Hz to 20000.0 Hz | Five-band EQ | no | no | Five-band EQ High Shelf Frequency control. |
+| 268 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Five-band EQ | no | no | Five-band EQ High Shelf Gain control. |
+| 269 | Output Level | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Five-band EQ | no | no | Five-band EQ Output Level control. |
+| 512 | Band 1 Type | 0.0 | 5.0 | 0.0 | yes | Off, Low-pass 6 dB, High-pass 6 dB, Low Shelf, High Shelf, Peak | Two-band EQ | no | no | Two-band EQ Band 1 Type control. |
+| 513 | Band 1 Frequency | 20.0 | 20000.0 | 63.0 | no | 20.0 Hz to 20000.0 Hz | Two-band EQ | no | no | Two-band EQ Band 1 Frequency control. |
+| 514 | Band 1 Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Two-band EQ | no | no | Two-band EQ Band 1 Gain control. |
+| 515 | Band 1 Q | 0.10000000149011612 | 12.0 | 0.10000000149011612 | no | 0.10 to 12.00 | Two-band EQ | no | no | Two-band EQ Band 1 Q control. |
+| 516 | Band 2 Type | 0.0 | 5.0 | 0.0 | yes | Off, Low-pass 6 dB, High-pass 6 dB, Low Shelf, High Shelf, Peak | Two-band EQ | no | no | Two-band EQ Band 2 Type control. |
+| 517 | Band 2 Frequency | 20.0 | 20000.0 | 63.0 | no | 20.0 Hz to 20000.0 Hz | Two-band EQ | no | no | Two-band EQ Band 2 Frequency control. |
+| 518 | Band 2 Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Two-band EQ | no | no | Two-band EQ Band 2 Gain control. |
+| 519 | Band 2 Q | 0.10000000149011612 | 12.0 | 0.10000000149011612 | no | 0.10 to 12.00 | Two-band EQ | no | no | Two-band EQ Band 2 Q control. |
+| 520 | Output Level | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Two-band EQ | no | no | Two-band EQ Output Level control. |
+| 768 | Low Frequency | 20.0 | 5000.0 | 200.0 | no | 20.0 Hz to 5000.0 Hz | Three-band EQ | no | no | Three-band EQ Low Frequency control. |
+| 769 | Low Gain | -12.0 | 12.0 | 0.0 | no | -12.00 dB to 12.00 dB | Three-band EQ | no | no | Three-band EQ Low Gain control. |
+| 770 | Mid Frequency | 20.0 | 20000.0 | 1000.0 | no | 20.0 Hz to 20000.0 Hz | Three-band EQ | no | no | Three-band EQ Mid Frequency control. |
+| 771 | Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.00 dB to 12.00 dB | Three-band EQ | no | no | Three-band EQ Mid Gain control. |
+| 772 | Mid Q | 0.5 | 12.0 | 0.699999988079071 | no | 0.50 to 12.00 | Three-band EQ | no | no | Three-band EQ Mid Q control. |
+| 773 | High Frequency | 500.0 | 20000.0 | 8000.0 | no | 500.0 Hz to 20000.0 Hz | Three-band EQ | no | no | Three-band EQ High Frequency control. |
+| 774 | High Gain | -12.0 | 12.0 | 0.0 | no | -12.00 dB to 12.00 dB | Three-band EQ | no | no | Three-band EQ High Gain control. |
+| 1024 | Band 1 Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Master EQ | no | no | Master EQ Band 1 Gain control. |
+| 1025 | Band 1 Frequency | 20.0 | 2000.0 | 125.0 | no | 20.0 Hz to 2000.0 Hz | Master EQ | no | no | Master EQ Band 1 Frequency control. |
+| 1026 | Band 1 Q | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.10 to 12.00 | Master EQ | no | no | Master EQ Band 1 Q control. |
+| 1027 | Band 1 Shape | 0.0 | 1.0 | 0.0 | yes | Shelf, Peak | Master EQ | no | no | Master EQ Band 1 Shape control. |
+| 1028 | Band 2 Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Master EQ | no | no | Master EQ Band 2 Gain control. |
+| 1029 | Band 2 Frequency | 20.0 | 20000.0 | 400.0 | no | 20.0 Hz to 20000.0 Hz | Master EQ | no | no | Master EQ Band 2 Frequency control. |
+| 1030 | Band 2 Q | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.10 to 12.00 | Master EQ | no | no | Master EQ Band 2 Q control. |
+| 1031 | Band 3 Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Master EQ | no | no | Master EQ Band 3 Gain control. |
+| 1032 | Band 3 Frequency | 20.0 | 20000.0 | 1000.0 | no | 20.0 Hz to 20000.0 Hz | Master EQ | no | no | Master EQ Band 3 Frequency control. |
+| 1033 | Band 3 Q | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.10 to 12.00 | Master EQ | no | no | Master EQ Band 3 Q control. |
+| 1034 | Band 4 Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Master EQ | no | no | Master EQ Band 4 Gain control. |
+| 1035 | Band 4 Frequency | 20.0 | 20000.0 | 4000.0 | no | 20.0 Hz to 20000.0 Hz | Master EQ | no | no | Master EQ Band 4 Frequency control. |
+| 1036 | Band 4 Q | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.10 to 12.00 | Master EQ | no | no | Master EQ Band 4 Q control. |
+| 1037 | Band 5 Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Master EQ | no | no | Master EQ Band 5 Gain control. |
+| 1038 | Band 5 Frequency | 500.0 | 20000.0 | 8000.0 | no | 500.0 Hz to 20000.0 Hz | Master EQ | no | no | Master EQ Band 5 Frequency control. |
+| 1039 | Band 5 Q | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.10 to 12.00 | Master EQ | no | no | Master EQ Band 5 Q control. |
+| 1040 | Band 5 Shape | 0.0 | 1.0 | 0.0 | yes | Shelf, Peak | Master EQ | no | no | Master EQ Band 5 Shape control. |
+
+## Oscairn FX Dynamics (`org.oscairn.effects.dynamics`)
+
+Two compressor modes (Mode 1-2), both ported. Ids are `mode << 8 | index` (Mode is id 1).
+
+| Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Mode | 1.0 | 2.0 | 1.0 | yes | Circuit Compressor, Compressor A | none | no | no | Selects the active mode: 1 Circuit Compressor, 2 Compressor A. |
+| 256 | Input Level | -139.0 | 0.0 | -18.0 | no | -139.0 dB to 0.0 dB | Circuit Compressor | no | no | Circuit Compressor Input Level control. |
+| 257 | Output Level | -139.0 | 0.0 | -18.0 | no | -139.0 dB to 0.0 dB | Circuit Compressor | no | no | Circuit Compressor Output Level control. |
+| 258 | Ratio | 0.0 | 4.0 | 1.0 | yes | 2, 4, 8, 12, 20 | Circuit Compressor | no | no | Circuit Compressor Ratio control. |
+| 259 | Attack | 0.02199999988079071 | 50.400001525878906 | 8.899999618530273 | no | 0.022 ms to 50.400 ms | Circuit Compressor | no | no | Circuit Compressor Attack control. |
+| 260 | Release | 10.880000114440918 | 544.2000122070312 | 144.1999969482422 | no | 10.9 ms to 544.2 ms | Circuit Compressor | no | no | Circuit Compressor Release control. |
+| 512 | Attack | 1.0 | 40.0 | 8.0 | no | 1.0 ms to 40.0 ms | Compressor A | no | no | Compressor A Attack control. |
+| 513 | Release | 10.0 | 680.0 | 85.0 | no | 10.0 ms to 680.0 ms | Compressor A | no | no | Compressor A Release control. |
+| 514 | Threshold | -48.0 | -6.0 | -30.0 | no | -48.0 dB to -6.0 dB | Compressor A | no | no | Compressor A Threshold control. |
+| 515 | Ratio | 1.0 | 20.0 | 3.0 | no | 1.0 to 20.0 | Compressor A | no | no | Compressor A Ratio control. |
+| 516 | Output Level | -90.0 | 0.0 | -8.0 | no | -90.0 dB to 0.0 dB | Compressor A | no | no | Compressor A Output Level control. |
+
+## Oscairn FX Tremolo & Rotary (`org.oscairn.effects.tremolo-rotary`)
+
+Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode is id 1).
+
+| Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Mode | 1.0 | 3.0 | 1.0 | yes | Rotary A, Auto Pan, Tremolo | none | no | no | Selects the active mode: 1 Rotary A, 2 Auto Pan, 3 Tremolo. |
+| 256 | Speed | 0.0 | 1.0 | 0.0 | yes | Slow, Fast | Rotary A | no | no | Rotary A Speed control. |
+| 257 | Rotor Slow Speed | 0.0 | 2.6500000953674316 | 0.7990000247955322 | no | 0.000 Hz to 2.650 Hz | Rotary A | no | no | Rotary A Rotor Slow Speed control. |
+| 258 | Horn Slow Speed | 0.0 | 2.6500000953674316 | 1.093000054359436 | no | 0.000 Hz to 2.650 Hz | Rotary A | no | no | Rotary A Horn Slow Speed control. |
+| 259 | Rotor Fast Speed | 0.0 | 39.70000076293945 | 6.729000091552734 | no | 0.000 Hz to 39.700 Hz | Rotary A | no | no | Rotary A Rotor Fast Speed control. |
+| 260 | Horn Fast Speed | 0.0 | 39.70000076293945 | 7.4019999504089355 | no | 0.000 Hz to 39.700 Hz | Rotary A | no | no | Rotary A Horn Fast Speed control. |
+| 261 | Rotor Ramp Time | 0.0 | 12.699999809265137 | 7.699999809265137 | no | 0.0 s to 12.7 s | Rotary A | no | no | Rotary A Rotor Ramp Time control. |
+| 262 | Horn Ramp Time | 0.0 | 12.699999809265137 | 1.399999976158142 | no | 0.0 s to 12.7 s | Rotary A | no | no | Rotary A Horn Ramp Time control. |
+| 263 | Rotor Depth | 0.0 | 100.0 | 38.599998474121094 | no | 0.0 % to 100.0 % | Rotary A | no | no | Rotary A Rotor Depth control. |
+| 264 | Horn Depth | 0.0 | 100.0 | 44.099998474121094 | no | 0.0 % to 100.0 % | Rotary A | no | no | Rotary A Horn Depth control. |
+| 265 | Balance | -100.0 | 100.0 | 14.300000190734863 | no | -100.0 % to 100.0 % | Rotary A | no | no | Rotary A Balance control. |
+| 266 | Low Shelf Frequency | 32.0 | 2000.0 | 315.0 | no | 32.000 Hz to 2000.000 Hz | Rotary A | no | no | Rotary A Low Shelf Frequency control. |
+| 267 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Rotary A | no | no | Rotary A Low Shelf Gain control. |
+| 268 | High Shelf Frequency | 500.0 | 16000.0 | 1200.0 | no | 500.000 Hz to 16000.000 Hz | Rotary A | no | no | Rotary A High Shelf Frequency control. |
+| 269 | High Shelf Gain | -12.0 | 12.0 | 1.0 | no | -12.0 dB to 12.0 dB | Rotary A | no | no | Rotary A High Shelf Gain control. |
+| 270 | Mic Angle | 0.0 | 180.0 | 180.0 | no | 0 deg to 180 deg | Rotary A | no | no | Rotary A Mic Angle control. |
+| 512 | LFO Speed | 0.0 | 39.70000076293945 | 1.3040000200271606 | no | 0.00 Hz to 39.70 Hz | Auto Pan | no | no | Auto Pan LFO Speed control. |
+| 513 | L/R Depth | 0.0 | 100.0 | 0.0 | no | 0.0 % to 100.0 % | Auto Pan | no | no | Auto Pan L/R Depth control. |
+| 514 | F/R Depth | 0.0 | 100.0 | 0.0 | no | 0.0 % to 100.0 % | Auto Pan | no | no | Auto Pan F/R Depth control. |
+| 515 | Pan Direction | 0.0 | 5.0 | 5.0 | yes | L<>R, L>>R, L<<R, L turn, R turn, L/R | Auto Pan | no | no | Auto Pan Pan Direction control. |
+| 516 | LFO Wave | 0.0 | 28.0 | 20.0 | yes | 0 to 28 | Auto Pan | no | no | Auto Pan LFO Wave control. |
+| 517 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Auto Pan | no | no | Auto Pan Low Shelf Frequency control. |
+| 518 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Auto Pan | no | no | Auto Pan Low Shelf Gain control. |
+| 519 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Auto Pan | no | no | Auto Pan High Shelf Frequency control. |
+| 520 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Auto Pan | no | no | Auto Pan High Shelf Gain control. |
+| 521 | Mid Frequency | 100.0 | 10000.0 | 1600.0 | no | 100.00 Hz to 10000.00 Hz | Auto Pan | no | no | Auto Pan Mid Frequency control. |
+| 522 | Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Auto Pan | no | no | Auto Pan Mid Gain control. |
+| 523 | Mid Width | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Auto Pan | no | no | Auto Pan Mid Width control. |
+| 524 | Input Mode | 0.0 | 1.0 | 1.0 | yes | Mono, Stereo | Auto Pan | no | no | Auto Pan Input Mode control. |
+| 768 | LFO Speed | 0.0 | 39.70000076293945 | 4.880000114440918 | no | 0.00 Hz to 39.70 Hz | Tremolo | no | no | Tremolo LFO Speed control. |
+| 769 | AM Depth | 0.0 | 100.0 | 0.0 | no | 0.0 % to 100.0 % | Tremolo | no | no | Tremolo AM Depth control. |
+| 770 | PM Depth | 0.0 | 100.0 | 0.0 | no | 0.0 % to 100.0 % | Tremolo | no | no | Tremolo PM Depth control. |
+| 771 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Tremolo | no | no | Tremolo Low Shelf Frequency control. |
+| 772 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Tremolo | no | no | Tremolo Low Shelf Gain control. |
+| 773 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Tremolo | no | no | Tremolo High Shelf Frequency control. |
+| 774 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Tremolo | no | no | Tremolo High Shelf Gain control. |
+| 775 | Mid Frequency | 100.0 | 10000.0 | 1600.0 | no | 100.00 Hz to 10000.00 Hz | Tremolo | no | no | Tremolo Mid Frequency control. |
+| 776 | Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Tremolo | no | no | Tremolo Mid Gain control. |
+| 777 | Mid Width | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Tremolo | no | no | Tremolo Mid Width control. |
+| 778 | LFO Phase Difference | -180.0 | 180.0 | 0.0 | no | -180 deg to 180 deg | Tremolo | no | no | Tremolo LFO Phase Difference control. |
+| 779 | Input Mode | 0.0 | 1.0 | 1.0 | yes | Mono, Stereo | Tremolo | no | no | Tremolo Input Mode control. |
+
 ## Overdrive (no plugin yet)
 
 `dsp/src/overdrive.rs` is a kernel (Drive, Output, Mix; `PARAMS` is 3) with no CLAP plugin, so it has no

@@ -7,7 +7,7 @@ use crate::denormals::Ftz;
 use crate::tables;
 use crate::text::Fmt;
 use oscairn_effects_dsp::block::Framed;
-use oscairn_effects_dsp::{cross, delays, hall, monotank, tank, Kernel, MAX_PARAMS};
+use oscairn_effects_dsp::{cross, delays, dynamics, eqs, hall, monotank, tank, tremolo_rotary, Kernel, MAX_PARAMS};
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
 use std::cell::Cell;
@@ -125,8 +125,61 @@ impl Category for Delay {
     ];
 }
 
+pub struct Eq;
+impl Category for Eq {
+    const DESCRIPTOR: Descriptor = Descriptor {
+        id: c"org.oscairn.effects.eq",
+        name: c"Oscairn FX EQ",
+        vendor: c"Oscairn",
+        url: c"https://github.com/oscairn/effects",
+        version: c"0.2.0",
+        description: c"Equalizers, one mode per design",
+        features: &[c"audio-effect", c"equalizer", c"stereo"],
+    };
+    const PARAMS: &'static [Param] = tables::EQ;
+    const TEXT: &'static [Fmt] = tables::EQ_TEXT;
+    const MODES: &'static [Mode] =
+        &[ported::<eqs::FiveBandEq>(1, true), ported::<eqs::TwoBandEq>(2, true), ported::<eqs::ThreeBandEq>(3, true), ported::<eqs::MasterEq>(4, true)];
+}
+
+pub struct Dynamics;
+impl Category for Dynamics {
+    const DESCRIPTOR: Descriptor = Descriptor {
+        id: c"org.oscairn.effects.dynamics",
+        name: c"Oscairn FX Dynamics",
+        vendor: c"Oscairn",
+        url: c"https://github.com/oscairn/effects",
+        version: c"0.4.0",
+        description: c"Compressors and other dynamics, one mode per design",
+        features: &[c"audio-effect", c"compressor", c"stereo"],
+    };
+    const PARAMS: &'static [Param] = tables::DYNAMICS;
+    const TEXT: &'static [Fmt] = tables::DYNAMICS_TEXT;
+    const MODES: &'static [Mode] = &[ported::<dynamics::CircuitCompressor>(1, true), ported::<dynamics::CompressorA>(2, true)];
+}
+
+pub struct TremoloRotary;
+impl Category for TremoloRotary {
+    const DESCRIPTOR: Descriptor = Descriptor {
+        id: c"org.oscairn.effects.tremolo-rotary",
+        name: c"Oscairn FX Tremolo & Rotary",
+        vendor: c"Oscairn",
+        url: c"https://github.com/oscairn/effects",
+        version: c"0.3.0",
+        description: c"Tremolos and rotary speakers, one mode per design",
+        features: &[c"audio-effect", c"tremolo", c"stereo"],
+    };
+    const PARAMS: &'static [Param] = tables::TREMOLO_ROTARY;
+    const TEXT: &'static [Fmt] = tables::TREMOLO_ROTARY_TEXT;
+    const MODES: &'static [Mode] =
+        &[ported::<tremolo_rotary::RotarySpeaker>(1, false), ported::<tremolo_rotary::AutoPan>(2, false), ported::<tremolo_rotary::Tremolo>(3, false)];
+}
+
 pub type ReverbFx = ModeFx<Reverb>;
 pub type DelayFx = ModeFx<Delay>;
+pub type EqFx = ModeFx<Eq>;
+pub type DynamicsFx = ModeFx<Dynamics>;
+pub type TremoloRotaryFx = ModeFx<TremoloRotary>;
 
 pub struct ModeFx<C: Category> {
     host: Host,
