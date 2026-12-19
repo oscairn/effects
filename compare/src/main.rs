@@ -143,6 +143,43 @@ fn probe_values(i: &Info) -> Vec<f64> {
     }
 }
 
+// origin/main #37 renamed the display modes after the C++ 0.3.8 reference was built.
+// Normalize only those deliberate aliases; every other parameter field and every audio sample is compared.
+fn reference_name(s: &str) -> &str {
+    match s {
+        "Yamaha Multi FX" => "Amp Chain A",
+        "Yamaha G Chorus" => "Chorus A",
+        "Yamaha SPX Chorus" => "Chorus B",
+        "Yamaha 2 Modulator" => "Dual Modulator",
+        "Yamaha Symphonic" => "Chorus C",
+        "Yamaha Ensemble Detune" => "Dual Detune",
+        "Yamaha Tempo Cross Delay" => "Tempo Cross Delay",
+        "Yamaha Cross Delay" => "Cross Delay",
+        "Yamaha Tempo Delay Stereo" => "Tempo Stereo Delay",
+        "Yamaha Delay LR" => "L/R Delay",
+        "Yamaha Delay LCR" => "L/C/R Delay",
+        "Yamaha Tempo Delay Mono" => "Tempo Mono Delay",
+        "Yamaha VCM Compressor 376" => "Circuit Compressor",
+        "Yamaha Classic Compressor" => "Compressor A",
+        "Yamaha VCM EQ 501" => "Five-band EQ",
+        "Yamaha Rotary Speaker 1" => "Rotary A",
+        "Yamaha Auto Pan" => "Auto Pan",
+        "Yamaha Tremolo" => "Tremolo",
+        "Yamaha REV-X Hall" => "Hall A",
+        "Yamaha SPX Hall" => "Hall B",
+        "Yamaha SPX Stage" => "Stage A",
+        "Yamaha R3 Hall" => "Hall C",
+        "Yamaha HD Hall" => "Hall D",
+        "Yamaha HD Room" => "Room A",
+        "Yamaha HD Plate" => "Plate A",
+        _ => s,
+    }
+}
+
+fn reference_text(text: Option<String>) -> Option<String> {
+    text.map(|s| reference_name(&s).to_owned())
+}
+
 /// Parameters equal: the same ids in the same order, names, modules, ranges, defaults, flags and value texts, except
 /// IS_HIDDEN (the C++ build hides the unselected modes' parameters at run time, which the SDK cannot yet). Returns the
 /// differences.
@@ -153,9 +190,10 @@ fn compare_params(a: &Harness, b: &Harness, unported: &[String]) -> Vec<String> 
         bad.push(format!("{} parameters against {}", ia.len(), ib.len()));
     }
     for (x, y) in ia.iter().zip(&ib) {
+        let (module_x, module_y) = (reference_name(&x.module), reference_name(&y.module));
         let same = x.id == y.id
             && x.name == y.name
-            && x.module == y.module
+            && module_x == module_y
             && x.min == y.min
             && x.max == y.max
             && x.default == y.default
@@ -167,11 +205,12 @@ fn compare_params(a: &Harness, b: &Harness, unported: &[String]) -> Vec<String> 
             ));
             continue;
         }
-        if unported.contains(&x.module) {
+        if unported.iter().any(|m| m == module_x) {
             continue; // a mode whose value texts are not reproduced yet
         }
         for v in probe_values(x) {
             let (ta, tb) = (value_text(a, x.id, v), value_text(b, y.id, v));
+            let (ta, tb) = if x.id == 1 { (reference_text(ta), reference_text(tb)) } else { (ta, tb) };
             if ta != tb {
                 bad.push(format!("param {} {}/{} at {v}: {ta:?} against {tb:?}", x.id, x.module, x.name));
             }

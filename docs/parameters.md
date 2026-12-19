@@ -28,33 +28,33 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 ## Oscairn FX Reverb (`org.oscairn.effects.reverb`)
 
 The reverb has nine modes (Mode 1-9) and lists every mode's parameters, as the C++ build does; the port
-implements mode 3 (Yamaha REV-X Hall) and passes the other modes' input through. Ids are `mode << 8 | index` (the Mode
+implements modes 1-9. Ids are `mode << 8 | index` (the Mode
 parameter itself is id 1).
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Mode | 1.0 | 9.0 | 2.0 | yes | Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall, Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate | none | no | no | Which mode plays: 1 Reverb 1, 2 Reverb 2, 3 Yamaha REV-X Hall, 4 Yamaha SPX Hall, 5 Yamaha SPX Stage, 6 Yamaha R3 Hall, 7 Yamaha HD Hall, 8 Yamaha HD Room, 9 Yamaha HD Plate. Only mode 3 is ported; the other modes pass their input through (`modes.rs`, `Reverb::MODES`). |
-| 256 | Pre-Delay | -8.0 | 5.0 | -4.0 | no | -8.00 to 5.00 | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's Pre-Delay control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 257 | Room Shape | 0.0 | 3.0 | 0.0 | yes | Type 1, Type 2, Type 3, Type 4 | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's Room Shape control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 258 | Size | 0.0 | 1.0 | 0.5 | no | 0.00 to 1.00 | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's Size control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 259 | Decay Time | -4.0 | 6.0 | 1.0 | no | -4.00 to 6.00 | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's Decay Time control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 260 | HF Damping | 0.0 | 1.0 | 0.20000000298023224 | no | 0.00 to 1.00 | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's HF Damping control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 261 | Low Cut | -60.0 | 70.0 | -24.0 | no | -60.00 to 70.00 | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's Low Cut control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 262 | Peak Freq | -60.0 | 70.0 | 0.0 | no | -60.00 to 70.00 | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's Peak Freq control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 263 | Peak Gain | -48.0 | 48.0 | 0.0 | no | -48.00 dB to 48.00 dB | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's Peak Gain control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 264 | High Cut | -60.0 | 70.0 | 70.0 | no | -60.00 to 70.00 | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's High Cut control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 265 | Mix | 0.0 | 1.0 | 0.5 | no | 0.00 to 1.00 | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's Mix control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 266 | Width | -24.0 | 24.0 | 0.0 | no | -24.00 dB to 24.00 dB | Reverb 1 | no | no | Mode 1 (Reverb 1) is not ported: the C++ build's Width control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 512 | Pre-Delay | -8.0 | 1.0 | -4.0 | no | -8.00 to 1.00 | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's Pre-Delay control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 513 | Room Size | -1.0 | 1.0 | 0.0 | no | -1.00 to 1.00 | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's Room Size control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 514 | Decay Time | -4.0 | 6.0 | 0.75 | no | -4.00 to 6.00 | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's Decay Time control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 515 | Diffusion | 0.0 | 1.0 | 1.0 | no | 0.00 to 1.00 | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's Diffusion control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 516 | Buildup | 0.0 | 1.0 | 1.0 | no | 0.00 to 1.00 | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's Buildup control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 517 | Modulation | 0.0 | 1.0 | 0.5 | no | 0.00 to 1.00 | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's Modulation control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 518 | LF Damping | 0.0 | 1.0 | 0.20000000298023224 | no | 0.00 to 1.00 | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's LF Damping control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 519 | HF Damping | 0.0 | 1.0 | 0.20000000298023224 | no | 0.00 to 1.00 | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's HF Damping control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 520 | Width | -24.0 | 24.0 | 0.0 | no | -24.00 dB to 24.00 dB | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's Width control, listed so the ids and the state stay the same; the port passes the mode's input through. |
-| 521 | Mix | 0.0 | 1.0 | 0.33000001311302185 | no | 0.00 to 1.00 | Reverb 2 | no | no | Mode 2 (Reverb 2) is not ported: the C++ build's Mix control, listed so the ids and the state stay the same; the port passes the mode's input through. |
+| 1 | Mode | 1.0 | 9.0 | 2.0 | yes | Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall, Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate | none | no | no | Which mode plays: 1 Reverb 1, 2 Reverb 2, 3 Yamaha REV-X Hall, 4 Yamaha SPX Hall, 5 Yamaha SPX Stage, 6 Yamaha R3 Hall, 7 Yamaha HD Hall, 8 Yamaha HD Room, 9 Yamaha HD Plate. Modes 1-9 are ported (`modes.rs`, `Reverb::MODES`). |
+| 256 | Pre-Delay | -8.0 | 5.0 | -4.0 | no | 3.9 ms to 32.00 s | Reverb 1 | no | no | Reverb 1's Pre-Delay: the mono input's ring-buffer delay on a log2 scale (`process`, `pdtime`). |
+| 257 | Room Shape | 0.0 | 3.0 | 0.0 | yes | Type 1, Type 2, Type 3, Type 4 | Reverb 1 | no | no | Reverb 1's Room Shape: selects one of the four delay-time presets (`loadpreset`, `PRESETS`). |
+| 258 | Size | 0.0 | 1.0 | 0.5 | no | 0.00 % to 100.00 % | Reverb 1 | no | no | Reverb 1's Size: scales every preset delay time (`loadpreset`). |
+| 259 | Decay Time | -4.0 | 6.0 | 1.0 | no | 0.06 s to 64.00 s | Reverb 1 | no | no | Reverb 1's Decay Time: sets each tap's feedback gain on a log2 scale (`update_rtime`). |
+| 260 | HF Damping | 0.0 | 1.0 | 0.20000000298023224 | no | 0.00 % to 100.00 % | Reverb 1 | no | no | Reverb 1's HF Damping: one-pole damping of the tap outputs, clamped to 0.01–0.99 (`process`). |
+| 261 | Low Cut | -60.0 | 70.0 | -24.0 | no | 13.75 Hz to 25087.71 Hz | Reverb 1 | no | no | Reverb 1's Low Cut: high-pass filter on the wet signal (`initialize`, `process`). |
+| 262 | Peak Freq | -60.0 | 70.0 | 0.0 | no | 13.75 Hz to 25087.71 Hz | Reverb 1 | no | no | Reverb 1's Peak Freq: centre of the wet peak-EQ section (`update_filters`). |
+| 263 | Peak Gain | -48.0 | 48.0 | 0.0 | no | -48.00 dB to 48.00 dB | Reverb 1 | no | no | Reverb 1's Peak Gain: gain of the wet peak-EQ section (`update_filters`). |
+| 264 | High Cut | -60.0 | 70.0 | 70.0 | no | 13.75 Hz to 25087.71 Hz | Reverb 1 | no | no | Reverb 1's High Cut: low-pass filter on the wet signal (`update_filters`). |
+| 265 | Mix | 0.0 | 1.0 | 0.5 | no | 0.00 % to 100.00 % | Reverb 1 | no | no | Reverb 1's Mix: dry/wet crossfade with the reference's block interpolator (`process`). |
+| 266 | Width | -24.0 | 24.0 | 0.0 | no | -24.00 dB to 24.00 dB | Reverb 1 | no | no | Reverb 1's Width: mid/side width gain in decibels (`process`). |
+| 512 | Pre-Delay | -8.0 | 1.0 | -4.0 | no | 0s to 2.00 s | Reverb 2 | no | no | Reverb 2's Pre-Delay control, processed by the Rust port (`dsp/src/reverb2.rs`). |
+| 513 | Room Size | -1.0 | 1.0 | 0.0 | no | -100.00 % to 100.00 % | Reverb 2 | no | no | Reverb 2's Room Size control, processed by the Rust port (`dsp/src/reverb2.rs`). |
+| 514 | Decay Time | -4.0 | 6.0 | 0.75 | no | 0s to 64.00 s | Reverb 2 | no | no | Reverb 2's Decay Time control, processed by the Rust port (`dsp/src/reverb2.rs`). |
+| 515 | Diffusion | 0.0 | 1.0 | 1.0 | no | 0.00 % to 100.00 % | Reverb 2 | no | no | Reverb 2's Diffusion control, processed by the Rust port (`dsp/src/reverb2.rs`). |
+| 516 | Buildup | 0.0 | 1.0 | 1.0 | no | 0.00 % to 100.00 % | Reverb 2 | no | no | Reverb 2's Buildup control, processed by the Rust port (`dsp/src/reverb2.rs`). |
+| 517 | Modulation | 0.0 | 1.0 | 0.5 | no | 0.00 % to 100.00 % | Reverb 2 | no | no | Reverb 2's Modulation control, processed by the Rust port (`dsp/src/reverb2.rs`). |
+| 518 | LF Damping | 0.0 | 1.0 | 0.20000000298023224 | no | 0.00 % to 100.00 % | Reverb 2 | no | no | Reverb 2's LF Damping control, processed by the Rust port (`dsp/src/reverb2.rs`). |
+| 519 | HF Damping | 0.0 | 1.0 | 0.20000000298023224 | no | 0.00 % to 100.00 % | Reverb 2 | no | no | Reverb 2's HF Damping control, processed by the Rust port (`dsp/src/reverb2.rs`). |
+| 520 | Width | -24.0 | 24.0 | 0.0 | no | -24.00 dB to 24.00 dB | Reverb 2 | no | no | Reverb 2's Width control, processed by the Rust port (`dsp/src/reverb2.rs`). |
+| 521 | Mix | 0.0 | 1.0 | 0.33000001311302185 | no | 0.00 % to 100.00 % | Reverb 2 | no | no | Reverb 2's Mix control, processed by the Rust port (`dsp/src/reverb2.rs`). |
 | 768 | Reverb Time | 0.30000001192092896 | 18.0 | 3.5 | no | 0.3 s to 18.0 s | Yamaha REV-X Hall | no | no | Yamaha REV-X Hall's Reverb Time: the tank's decay time; sets the loop gain and the output level from fitted tables (`time_at`, `loop_gain`, `level_db`, `dsp/src/hall.rs`, `Core::set`). |
 | 769 | Diffusion | 0.0 | 10.0 | 10.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Yamaha REV-X Hall | no | no | Yamaha REV-X Hall's Diffusion, 0 to 10: how far the input's three all-passes' diffused signal replaces the plain one, a crossfade of round(Diffusion) / 10 (`Core::set`, `mix`). |
 | 770 | Initial Delay | 0.10000000149011612 | 200.0 | 67.80000305175781 | no | 0.1 ms to 200.0 ms | Yamaha REV-X Hall | no | no | Yamaha REV-X Hall's Initial Delay: the time before the first early reflection, and so before the tank starts to fill, in milliseconds (`Core::set`, `base`). |

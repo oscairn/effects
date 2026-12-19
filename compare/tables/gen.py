@@ -34,7 +34,13 @@ def fmt_float(v, dp, unit):
     return "%.*f %s" % (dp, f32(v), unit)
 
 
-def infer(lo, hi, default, flags, texts):
+def infer(lo, hi, default, flags, texts, module, pname):
+    # Reverb2.h's paramAt uses these ParamMetaData formats; Reverb 1 stays unported.
+    if module == "Reverb 2":
+        if pname in {"Pre-Delay", "Decay Time"}:
+            return "Fmt::Log2Seconds"
+        if pname in {"Room Size", "Diffusion", "Buildup", "Modulation", "LF Damping", "HF Damping", "Mix"}:
+            return "Fmt::Percent"
     stepped = flags & 1
     values = probe(lo, hi, default, stepped)
     if stepped:
@@ -74,7 +80,7 @@ def main():
             role = pname in MIX_NAMES or (pname == "Output Level" and "Mix" not in modes[module])
             params.append('Param::new(%d, "%s", %r, %r, %r).module("%s").flags(%#x).priority(%d)%s'
                           % (pid, pname, lo, hi, default, module, flags, 2 + (pid & 0xff), ".role(OSCAIRN_ROLE_MIX)" if role else ""))
-            fmts.append(infer(lo, hi, default, flags, texts))
+            fmts.append(infer(lo, hi, default, flags, texts, module, pname))
         out.append("pub const %s: &[Param] = &[" % const)
         out += ["    %s," % p for p in params]
         out.append("];")

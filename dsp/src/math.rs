@@ -55,6 +55,27 @@ pub fn sinf(x: f32) -> f32 {
 
 #[cfg(feature = "std")]
 #[inline]
+pub fn cosf(x: f32) -> f32 {
+    x.cos()
+}
+#[cfg(not(feature = "std"))]
+#[inline]
+pub fn cosf(x: f32) -> f32 {
+    libm::cosf(x)
+}
+
+#[cfg(feature = "std")]
+#[inline]
+pub fn exp2f(x: f32) -> f32 {
+    x.exp2()
+}
+#[cfg(not(feature = "std"))]
+#[inline]
+pub fn exp2f(x: f32) -> f32 {
+    libm::exp2f(x)
+}
+#[cfg(feature = "std")]
+#[inline]
 pub fn sqrtf(x: f32) -> f32 {
     x.sqrt()
 }
