@@ -1,17 +1,25 @@
-# Saved states of published package versions
+# Saved states of published plugin versions
 
-One directory per published `org.oscairn.effects` package version, one per plugin inside it,
-holding states saved by that version's own published macOS arm64 build (release record
-sha256 checked, state saved through the host's `oscairn-plugin-check`, which keeps the
-saved state of the plugin it plays). Each `.state` file is a plugin state exactly as the
-plugin saves it (`oscairn-effects-1 <plugin id>` and one `parameter id=value` line per
-parameter).
+Laid out `tests/states/<plugin id>/<plugin version>/*.state`, as oscairn/packages' state check reads them, one
+directory per published version of each `org.oscairn.effects.*` plugin. The states are those saved by the published
+macOS arm64 build of the package that shipped that plugin version (release record sha256 checked). Each `.state`
+file is a plugin state exactly as the plugin saves it (`oscairn-effects-1 <plugin id>` and one `parameter id=value`
+line per parameter). No two package versions shipped the same plugin version, so each has one set.
 
-| Package version | Plugins in it |
-| --- | --- |
-| 0.1.0, 0.1.1 | reverb, eq, delay, dynamics |
-| 0.2.0, 0.2.1 | reverb, eq, delay, dynamics, tremolo-rotary |
-| 0.3.5, 0.3.6, 0.3.7, 0.3.8, 0.3.9 | reverb, eq, delay, dynamics, tremolo-rotary, chorus, amp-chain |
+Plugin versions by package version (0.1.0 and 0.1.1 read from the C++ sources' version strings, the others from each
+release's oscairn-release.json; they have no builds left, so no digests):
+
+| Package | reverb | eq | delay | dynamics | tremolo-rotary | chorus | amp-chain |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.1.0 | 0.5.0 | 0.1.0 | 0.1.0 | 0.2.0 | | | |
+| 0.1.1 | 0.5.1 | 0.1.1 | 0.1.1 | 0.2.1 | | | |
+| 0.2.0 | 0.5.2 | 0.1.2 | 0.2.0 | 0.2.2 | 0.2.0 | | |
+| 0.2.1 | 0.5.3 | 0.1.3 | 0.2.1 | 0.2.3 | 0.2.1 | | |
+| 0.3.5 | 0.5.9 | 0.1.9 | 0.2.7 | 0.3.1 | 0.2.7 | 0.2.4 | 0.2.2 |
+| 0.3.6 | 0.6.0 | 0.1.10 | 0.2.8 | 0.3.2 | 0.2.8 | 0.2.5 | 0.2.3 |
+| 0.3.7 | 0.6.1 | 0.1.11 | 0.2.9 | 0.3.3 | 0.2.9 | 0.2.6 | 0.2.4 |
+| 0.3.8 | 0.7.0 | 0.1.12 | 0.2.10 | 0.3.4 | 0.2.10 | 0.2.7 | 0.2.5 |
+| 0.3.9 | 0.7.1 | 0.1.13 | 0.2.11 | 0.3.5 | 0.2.11 | 0.2.8 | 0.2.6 |
 
 Per plugin: `default.state` (nothing changed), then non-default states. Reverb has
 `mode-N.state` for every mode that version has (Mode set, plus two of the mode's parameters
@@ -31,12 +39,12 @@ saved, and the plugin must render a finite signal. Every state of 0.2.0 and late
 samples of the left, then the right channel, for the test's own signal at 48 kHz in 37-sample
 blocks. The current build must match within a relative 1e-4.
 
-0.2.0, 0.2.1 and 0.3.9 were made with their published builds (release asset sha256 as in the
+The states of package 0.2.0, 0.2.1 and 0.3.9 were made with their published builds (release asset sha256 as in the
 release record) by `effects-compare save <build> <plugin id> <state> <out>`: the state of the
 nearest later version loaded into that build and saved again (the 0.3.8 states into 0.3.9, the
 0.3.5 states into 0.2.x, skipping what the build does not have: chorus and amp-chain, dynamics
 mode 2). The `.render` files come from `effects-compare render` on the same build; the
-0.3.8 ones, redone that way, came out byte for byte as they were. The 0.3.9 states are the
+package 0.3.8's, redone that way, came out byte for byte as they were. The 0.3.9 states are the
 0.3.8 states byte for byte (0.3.9 saves the same text).
 
 When a version is published, add its directory the same way and keep the older ones.
