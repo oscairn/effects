@@ -3,17 +3,21 @@
 # costs more than 2 % over its baseline, the tolerance of the C++ build's gate; one cheaper by more than 2 % passes and
 # says the baseline is stale. A case missing from the output fails.
 #   tests/cost-gate.sh <image>             check
-#   tests/cost-gate.sh <image> --update    rewrite the baseline from a fresh count
+#   tests/cost-gate.sh <image> --update    rewrite the baseline from tests/cost-cases.txt, freshly counted
+# DOCKER names the docker command (default docker).
 # The baseline is counted by the Rust 1.95 toolchain on arm64 Linux (rust:1.95-bookworm, glibc 2.36 maths) for
 # -C target-cpu=cortex-a53; other toolchains or maths libraries count differently.
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 jobs=$(mktemp)
-grep -v '^#' "$here/cost-baseline.txt" | grep . | cut -d' ' -f1,3- > "$jobs"
+src=$here/cost-baseline.txt
+[ "$2" = --update ] && src=$here/cost-cases.txt # the cases, not the old numbers
+if [ "$2" = --update ]; then grep -v '^#' "$src" | grep . > "$jobs"; else grep -v '^#' "$src" | grep . | cut -d' ' -f1,3- > "$jobs"; fi
 "$here/cost-a53.sh" "$1" "$jobs" > "$jobs.out"
 fail=0
 if [ "$2" = --update ]; then
-  { grep '^#' "$here/cost-baseline.txt"
+  { echo "# The cost gate's cases (tests/cost-gate.sh): <label> <instructions per block> <plugin-id> <rate>"
+    echo "# <signal|low|full|silence> [\"Module/Name=value\" ...]. Counted at 48 kHz, 128-frame blocks. Source: tests/cost-cases.txt."
     while read -r label n _; do echo "$label $n $(grep "^$label " "$jobs" | cut -d' ' -f2-)"; done < "$jobs.out"
   } > "$here/cost-baseline.new"
   mv "$here/cost-baseline.new" "$here/cost-baseline.txt"

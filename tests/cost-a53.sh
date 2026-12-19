@@ -10,12 +10,14 @@
 set -e
 repo=$(cd "$(dirname "$0")/.." && pwd)
 jobs=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+# DOCKER: the docker command (a lock wrapper on a shared machine); default plain docker.
 # create + start, not run: `docker run` hangs on some Docker Desktop installs.
+DOCKER=${DOCKER:-docker}
 dk() {
-  c=$(docker create --platform linux/arm64 "$@") || return 1
-  docker start -a "$c" </dev/null
+  c=$($DOCKER create --memory 16g --platform linux/arm64 "$@") || return 1
+  $DOCKER start -a "$c" </dev/null
   r=$?
-  docker rm -f "$c" >/dev/null
+  $DOCKER rm -f "$c" >/dev/null
   return $r
 }
 dk -v "$repo:/src" -v oscairn-cost-registry:/usr/local/cargo/registry -v oscairn-cost-git:/usr/local/cargo/git \
