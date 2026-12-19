@@ -14,17 +14,19 @@ tests/     states/: the saved states of every published Effects version (from os
 release/   the release manifest and its RFC 0043 claims
 ```
 
+Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates.
+
 ## Ported so far
 
 | Plugin | Id | Ported | Not yet |
 | --- | --- | --- | --- |
-| Oscairn FX Delay | `org.oscairn.effects.delay` | all (modes 1-6: Tempo Cross, Cross, Tempo Stereo, L/R, L/C/R, Tempo Mono) | |
-| Oscairn FX Reverb | `org.oscairn.effects.reverb` | modes 3-9: Hall A, Hall B, Stage A, Hall C (tank), Hall D, Room A, Plate A (mono tank) | modes 1 and 2, the stock SST reverbs, get our own replacements instead of a port |
-| Oscairn FX EQ | `org.oscairn.effects.eq` | all (modes 1-4: Five-band, Two-band, Three-band, Master EQ) | |
-| Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | all (modes 1-2: Circuit Compressor, Compressor A) | |
-| Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | all (modes 1-3: Rotary A, Auto Pan, Tremolo) | |
-| Oscairn FX Chorus | `org.oscairn.effects.chorus` | all (modes 1-5: Chorus A, Chorus B, Dual Modulator, Chorus C, Dual Detune) | |
-| Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | all (mode 1: Amp Chain A) | |
+| Oscairn FX Delay | `org.oscairn.effects.delay` | all (modes 1-6: Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono) | |
+| Oscairn FX Reverb | `org.oscairn.effects.reverb` | modes 3-9: Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall (tank), Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate (mono tank) | modes 1 and 2, the stock SST reverbs, get our own replacements instead of a port |
+| Oscairn FX EQ | `org.oscairn.effects.eq` | all (modes 1-4: Yamaha VCM EQ 501, Two-band, Three-band, Master EQ) | |
+| Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | all (modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor) | |
+| Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | all (modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo) | |
+| Oscairn FX Chorus | `org.oscairn.effects.chorus` | all (modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune) | |
+| Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | all (mode 1: Yamaha Multi FX) | |
 | Oscairn Delay | `org.oscairn.delay` | all (moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441) | |
 
 All C++ plugins and modes are now ported except Reverb modes 1 and 2 (the stock SST reverbs).

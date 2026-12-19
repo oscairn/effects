@@ -8,6 +8,8 @@ two microphones, a cabinet, and a dry/wet mix. The kernel is `dsp/src/rotary.rs`
 default, unit or labels, hidden), the model defaults table, every field of `Model` and `Cabinet` with its type and
 each model's value, and the VCM tone and drive constants.
 
+Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates.
+
 ## Parameters
 
 | Id | Name | Min | Max | Default | Unit / labels | Hidden | What it does |

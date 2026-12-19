@@ -21,6 +21,8 @@ the schema, the shipped files in `Models/` and the code disagree.
 `plugin/tests/docs.rs` fails when the shipped models or the fields below disagree with `Models/*.json`,
 `SHIPPED_IDS`, `ROTOR_FIRST` and `ROTOR_COUNT`.
 
+Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates.
+
 ## Shipped models
 
 | Model | Name | Id | File | Source |
