@@ -138,6 +138,7 @@ fn main() {
         sends.extend(ids.into_iter().map(|id| Send::Param { time: 0, id, value: value.parse().unwrap() }));
     }
     h.process(&mut vec![vec![0.0; FRAMES]; 2], &mut vec![vec![0.0; FRAMES]; 2], &sends);
+    h.main_thread(); // a mode change rebuilds the kernel in the host's main-thread callback
     let gain = match a[4].as_str() {
         "low" => 0.5 / 64.0,
         "full" => 2.0,
