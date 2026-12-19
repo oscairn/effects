@@ -73,13 +73,15 @@ fn speaker_rate(w: usize) -> bool {
 }
 
 #[inline]
+#[allow(clippy::manual_clamp)] // not clamp: fmin(fmax()) is one instruction each on aarch64, and drops a NaN as the C++ does
 fn clip(x: f64) -> f64 {
-    x.clamp(-1.0, TOP)
+    x.max(-1.0).min(TOP)
 }
 
 #[inline]
+#[allow(clippy::manual_clamp)]
 fn clip_up(x: f64) -> f64 {
-    x.clamp(0.0, TOP)
+    x.max(0.0).min(TOP)
 }
 
 #[inline]
