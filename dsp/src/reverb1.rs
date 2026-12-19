@@ -191,7 +191,7 @@ impl Biquad {
     // BiquadFilter.h:298-311, coeff_HP.
     fn coeff_hp(&mut self, omega: f64, q: f64) {
         if omega > math::PI {
-            self.set_coef(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+            self.set_coef(1.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         } else {
             let cosi = math::cos(omega);
             let sinu = math::sin(omega);
