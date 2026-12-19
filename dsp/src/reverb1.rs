@@ -452,7 +452,7 @@ impl Kernel for Reverb1 {
 
     fn process(&mut self, p: &[f32; MAX_PARAMS], _tempo: f64, memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) {
         // Reverb1.h:221-237.
-        let shape = p[params::SHAPE].round() as i32;
+        let shape = crate::hall::round_f32(p[params::SHAPE]) as i32;
         if shape != self.shape {
             self.loadpreset(shape, p, memory);
         }
