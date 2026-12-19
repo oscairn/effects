@@ -31,6 +31,7 @@ const PORTED: &[(&str, u32)] = &[
     ("org.oscairn.effects.eq", 3),
     ("org.oscairn.effects.eq", 4),
     ("org.oscairn.effects.reverb", 1),
+    ("org.oscairn.effects.reverb", 2),
     ("org.oscairn.effects.reverb", 3),
     ("org.oscairn.effects.reverb", 4),
     ("org.oscairn.effects.reverb", 5),
@@ -130,5 +131,5 @@ fn states_saved_by_published_versions_open_in_this_build() {
     }
     eprintln!("{opened} states opened, {rendered} renders matched");
     assert!(opened > 0);
-    assert_eq!(rendered, 25); // delay (3), reverb (8), eq (3), dynamics (3), tremolo-rotary (3), chorus (3), amp-chain (2) of 0.3.8
+    assert_eq!(rendered, 27); // delay (3), reverb (10), eq (3), dynamics (3), tremolo-rotary (3), chorus (3), amp-chain (2) of 0.3.8
 }

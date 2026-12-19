@@ -252,9 +252,9 @@ fn calc_omega(rate: f64, scfreq: f64) -> f64 {
     (2.0 * math::PI) * 440.0 * pitch as f64 * (1.0 / rate)
 }
 
-// Reverb1.h passes floatValue(...) / 12.f to calc_omega.
+// Reverb1.h processBlock passes floatValue(...) * (1.f / 12.f) to calc_omega.
 fn param_omega(rate: f64, value: f32) -> f64 {
-    calc_omega(rate, (value / 12.0f32) as f64)
+    calc_omega(rate, (value * (1.0f32 / 12.0f32)) as f64)
 }
 
 fn square(x: f64) -> f64 {
