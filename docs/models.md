@@ -14,24 +14,29 @@ setting:
   [parameters.md](parameters.md), not a model.
 
 Everything about the rotary's models is in [rotary.md](rotary.md): what each model is and its source, every
-field of `Model` and `Cabinet` with its type, each model's value and what it does, the Yamaha VCM tone and drive
-constants, and the known differences from the reference. `plugin/tests/rotary_docs.rs` fails when that page,
-the schema, the shipped files in `Models/` and the code disagree.
+field of `Model` and `Cabinet` with its type, each model's value and what it does, each measured model's tone, drive and horn
+speed-up laws, and the known differences from the reference. `plugin/tests/rotary_docs.rs` fails when that page,
+the schema, the shipped files in `Models/` and `Models-Yamaha/` and the code disagree.
 
-`plugin/tests/docs.rs` fails when the shipped models or the fields below disagree with `Models/*.json`,
+`plugin/tests/docs.rs` fails when the shipped models or the fields below disagree with `Models/*.json` and `Models-Yamaha/*.json`,
 `SHIPPED_IDS`, `ROTOR_FIRST` and `ROTOR_COUNT`.
 
 Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates.
 
 ## Shipped models
 
+Neutral is part of the plugin and cannot be left out. The Yamaha models are data files in `Models-Yamaha/`, a part of
+the package of their own (`org.oscairn.rotary.models-yamaha`): a build or package that leaves the folder out (and a
+host that does not install that library) loses those three models and nothing else. Every number and law of a model is
+in its file (`cabinet.laws` holds the tone, drive and horn speed-up laws), so the code holds no maker's constants.
+
 | Model | Name | Id | File | Source |
 | --- | --- | --- | --- | --- |
-| 0 | setBfree | `org.oscairn.rotary.setbfree` | `Models/setbfree.json` | setBfree's `b_whirl/whirl.c`, `initValues`, geometry, speeds and times (the speeds from Herrera, Hanson and Abel, AES 127th Convention, 2009) |
+| 0 | Neutral | `org.oscairn.rotary.neutral` | built in | a generic Leslie, built into the plugin: setBfree's `b_whirl/whirl.c`, `initValues` geometry, and speeds and times from Herrera, Hanson and Abel, AES 127th Convention, 2009; no value from any maker's instrument |
 | 1 | Custom | `org.oscairn.rotary.custom` | `Models/custom.json` | the neutral voicing the panel starts from: setBfree's rotor values, a different geometry; not a sourced one |
-| 2 | Yamaha VCM Studio | `org.oscairn.rotary.yamaha-vcm-studio` | `Models/yamaha-vcm-studio.json` | measured from renders of Yamaha's VCM Rotary Speaker, type Studio (`data/measurements/vcm-rotary`, `data/measurements/vcm-rotary-gaps`) |
-| 3 | Yamaha VCM Classic | `org.oscairn.rotary.yamaha-vcm-classic` | `Models/yamaha-vcm-classic.json` | the same reference, type Classic (`data/measurements/vcm-rotary-gaps`) |
-| 4 | Yamaha VCM Overdrive | `org.oscairn.rotary.yamaha-vcm-overdrive` | `Models/yamaha-vcm-overdrive.json` | the same reference, type Overdrive (`data/measurements/vcm-rotary-gaps`) |
+| 2 | Yamaha VCM Studio | `org.oscairn.rotary.yamaha-vcm-studio` | `Models-Yamaha/yamaha-vcm-studio.json` | measured from renders of Yamaha's VCM Rotary Speaker, type Studio (`data/measurements/vcm-rotary`, `data/measurements/vcm-rotary-gaps`) |
+| 3 | Yamaha VCM Classic | `org.oscairn.rotary.yamaha-vcm-classic` | `Models-Yamaha/yamaha-vcm-classic.json` | the same reference, type Classic (`data/measurements/vcm-rotary-gaps`) |
+| 4 | Yamaha VCM Overdrive | `org.oscairn.rotary.yamaha-vcm-overdrive` | `Models-Yamaha/yamaha-vcm-overdrive.json` | the same reference, type Overdrive (`data/measurements/vcm-rotary-gaps`) |
 
 ## The fields
 
@@ -59,14 +64,21 @@ also holds in the kernel have no parameter and are in [rotary.md](rotary.md#mode
 When an instance initializes:
 
 - Under a host with Oscairn's `oscairn.assets` extension (drafts 2-4, `library_root`), it scans `Models/` inside
-  `org.oscairn.rotary.models` (version `1.0.0`, shipped as a Format 4 `assets` part of `org.oscairn.effects`)
-  and then `Models/` inside `org.oscairn.rotary.user-models` (any version, for user-installed models).
-- Under a host without `oscairn.assets`, it scans `Oscairn Rotary/Models` beside the plugin binary.
-- If no valid model files are found in any folder, the plugin uses a single built-in fallback model
-  (`org.oscairn.rotary.default`, matching `setBfree`'s geometry and defaults) so standalone loading and
-  `plugin-check` work cleanly without installed assets.
-- Shipped models are ordered canonically (`0..=4`) so existing saved states (versions 1-3) keep the exact same
-  model indices. User models follow in filename order, up to 256 models total. Invalid files, symlinks, files
+  `org.oscairn.rotary.models` (version `1.0.0`, shipped as a Format 4 `assets` part of `org.oscairn.effects`),
+  then `Models-Yamaha/` inside `org.oscairn.rotary.models-yamaha` (version `1.0.0`, a separate part: the maker
+  models), and then `Models/` inside `org.oscairn.rotary.user-models` (any version, for user-installed models). A
+  library that is not installed adds nothing.
+- Under a host without `oscairn.assets`, it scans `Oscairn Rotary/Models` and `Oscairn Rotary/Models-Yamaha` beside the
+  plugin binary; deleting the second folder removes the Yamaha models.
+- Neutral (`org.oscairn.rotary.neutral`) is built in: it is always the first model and the default, so standalone
+  loading and `plugin-check` work cleanly with no assets installed. A file with that id is refused (the built-in is
+  kept).
+- A saved state names its model by id. If that model is not installed (the Yamaha folder was left out, say), the
+  state loads with Neutral and the plugin logs `rotary model <id> is not installed: loaded with Neutral` through
+  `clap.log`. The ids `org.oscairn.rotary.default` and `org.oscairn.rotary.setbfree` (what Neutral was before) name
+  Neutral.
+- Shipped models are ordered canonically (`0..=4`: Neutral, Custom, then the Yamaha ones) so existing saved states
+  (versions 1-3) keep the exact same model indices when all are installed. User models follow in filename order, up to 256 models total. Invalid files, symlinks, files
   over 64 KiB, and duplicate ids are refused (with a warning via `clap.log` when available); the first model
   with a given id is kept.
 - State version 4 records the active model's string `id` in the state body so saved states remain valid even if
@@ -87,6 +99,12 @@ The Model parameter's value is the model's index (clamped to the loaded list). A
 
 Create a `.json` file with `"kind": "org.oscairn.rotary/model"`, `"version": 1`, a unique reverse-DNS `"id"`,
 and a `"name"` (see [rotary-model.schema.json](rotary-model.schema.json) for every field and range). Omitted
-top-level and `"defaults"` fields inherit the built-in default (`setBfree`'s values). Place the file in your
+top-level and `"defaults"` fields inherit Neutral's (setBfree's values). Place the file in your
 `org.oscairn.rotary.user-models` library's `Models/` folder (or `Oscairn Rotary/Models` beside the plugin in a
 host without `oscairn.assets`). No rebuild is required.
+
+A model with a `cabinet` (a measured one) has every cabinet
+field and, optionally, a `laws` object with the tone, drive and horn speed-up laws (see [rotary.md](rotary.md#laws)
+and the schema); each `laws` field a file leaves out is the neutral law, which changes nothing, so a model is pure data
+and needs no code. The older `cabinet.tone` (`"studio"` or `"classic"`) is still accepted but ignored: a cabinet
+written before `laws` existed loads, with the neutral laws.
