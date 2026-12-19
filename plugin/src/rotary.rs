@@ -203,9 +203,14 @@ impl Plugin for OscairnRotary {
         if version < 3 {
             set_from_old_speed(params, params.get(OLD_SPEED));
         }
-        let model = decode_model_id(body)
-            .and_then(|id| self.models.iter().position(|m| m.id == id))
-            .unwrap_or_else(|| model_index(params.get(MODEL), self.models.len()));
+        let named = decode_model_id(body);
+        let model = match named {
+            Some(id) => rotary_model::find(&self.models, id).unwrap_or_else(|notice| {
+                log_warning(crate::current_host(), &notice);
+                0
+            }),
+            None => model_index(params.get(MODEL), self.models.len()),
+        };
         params.set(MODEL, model as f64);
         if let Some(rotary) = self.rotary.as_mut() {
             rotary.set_model(self.models[model].model);

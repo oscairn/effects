@@ -8,7 +8,7 @@ use std::ffi::CString;
 use std::path::Path;
 use std::sync::OnceLock;
 
-/// Stages the shipped `Models/` into `Oscairn Rotary/Models` beside a dummy plugin path once so
+/// Stages the shipped `Models/` and `Models-Yamaha/` into `Oscairn Rotary/Models` beside a dummy plugin path once so
 /// `Harness::new` (which has no `oscairn.assets` extension) discovers the five shipped models.
 fn harness() -> Harness {
     static INIT: OnceLock<()> = OnceLock::new();
@@ -17,10 +17,12 @@ fn harness() -> Harness {
         let models = dir.join("Oscairn Rotary").join("Models");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&models).unwrap();
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models");
-        for entry in std::fs::read_dir(&src).unwrap() {
-            let entry = entry.unwrap();
-            std::fs::copy(entry.path(), models.join(entry.file_name())).unwrap();
+        for folder in ["Models", "Models-Yamaha"] {
+            let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(folder);
+            for entry in std::fs::read_dir(&src).unwrap() {
+                let entry = entry.unwrap();
+                std::fs::copy(entry.path(), models.join(entry.file_name())).unwrap();
+            }
         }
         let fake_plugin = dir.join("oscairn-effects.clap");
         let cpath = CString::new(fake_plugin.to_str().unwrap()).unwrap();
@@ -181,6 +183,26 @@ fn state(version: u32, values: &[(u32, f64)]) -> Vec<u8> {
     }
     s.extend_from_slice(&0u32.to_le_bytes());
     s
+}
+
+/// A version 4 state with Model `index` and a body naming `id`.
+fn state_naming(index: f64, id: &str) -> Vec<u8> {
+    let mut body = b"MDL1".to_vec();
+    body.extend_from_slice(&(id.len() as u16).to_le_bytes());
+    body.extend_from_slice(id.as_bytes());
+    oscairn_plugin::write_state(4, [(1, index)], &body)
+}
+
+#[test]
+fn a_state_naming_a_model_that_is_not_installed_loads_with_neutral() {
+    let mut h = harness();
+    assert!(h.load(&state_naming(3.0, "org.example.not-installed")));
+    assert_eq!(value(&h, 1), 0.0, "Neutral, the first model");
+    // An installed one is kept, and the id of the setBfree file Neutral replaced is Neutral's.
+    assert!(h.load(&state_naming(0.0, "org.oscairn.rotary.yamaha-vcm-classic")));
+    assert_eq!(value(&h, 1), 3.0);
+    assert!(h.load(&state_naming(3.0, "org.oscairn.rotary.setbfree")));
+    assert_eq!(value(&h, 1), 0.0);
 }
 
 fn value(h: &Harness, id: u32) -> f64 {
