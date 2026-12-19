@@ -7,7 +7,7 @@ use crate::denormals::Ftz;
 use crate::tables;
 use crate::text::Fmt;
 use oscairn_effects_dsp::block::Framed;
-use oscairn_effects_dsp::{amp_chain, chorus, cross, delays, dynamics, eqs, hall, monotank, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS};
+use oscairn_effects_dsp::{amp_chain, chorus, cross, delays, dynamics, eqs, hall, monotank, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS};
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
 use std::cell::Cell;
@@ -64,9 +64,6 @@ pub struct Mode {
 }
 const fn ported<K: Kernel + Send + 'static>(id: u32, skips_asleep: bool) -> Mode {
     Mode { id, kernel: Some((make::<K>, bytes::<K>)), skips_asleep }
-}
-const fn unported(id: u32, skips_asleep: bool) -> Mode {
-    Mode { id, kernel: None, skips_asleep }
 }
 
 pub trait Category: Send + 'static {

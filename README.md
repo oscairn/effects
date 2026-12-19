@@ -21,7 +21,7 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 | Plugin | Id | Ported | Not yet |
 | --- | --- | --- | --- |
 | Oscairn FX Delay | `org.oscairn.effects.delay` | all (modes 1-6: Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono) | |
-| Oscairn FX Reverb | `org.oscairn.effects.reverb` | modes 3-9: Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall (tank), Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate (mono tank) | modes 1 and 2, the stock SST reverbs, get our own replacements instead of a port |
+| Oscairn FX Reverb | `org.oscairn.effects.reverb` | all (modes 1-9: Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall (tank), Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate (mono tank)) | |
 | Oscairn FX EQ | `org.oscairn.effects.eq` | all (modes 1-4: Yamaha VCM EQ 501, Two-band, Three-band, Master EQ) | |
 | Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | all (modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor) | |
 | Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | all (modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo) | |
@@ -29,7 +29,7 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 | Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | all (mode 1: Yamaha Multi FX) | |
 | Oscairn Delay | `org.oscairn.delay` | all (moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441) | |
 
-All C++ plugins and modes are now ported except Reverb modes 1 and 2 (the stock SST reverbs).
+All C++ plugins and modes are now ported.
 
 Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and models are documented in
 [docs/rotary.md](docs/rotary.md), which a test keeps in step with the code.
