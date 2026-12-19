@@ -25,6 +25,7 @@ pub mod monotank;
 pub mod overdrive;
 pub mod oversample;
 pub mod ratematch;
+pub mod reverb2;
 pub mod rotary;
 pub mod tank;
 pub mod tremolo_rotary;

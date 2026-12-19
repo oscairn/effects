@@ -7,7 +7,7 @@ use crate::denormals::Ftz;
 use crate::tables;
 use crate::text::Fmt;
 use oscairn_effects_dsp::block::Framed;
-use oscairn_effects_dsp::{amp_chain, chorus, cross, delays, dynamics, eqs, hall, monotank, tank, tremolo_rotary, Kernel, MAX_PARAMS};
+use oscairn_effects_dsp::{amp_chain, chorus, cross, delays, dynamics, eqs, hall, monotank, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS};
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
 use std::cell::Cell;
@@ -90,8 +90,8 @@ impl Category for Reverb {
     const PARAMS: &'static [Param] = tables::REVERB;
     const TEXT: &'static [Fmt] = tables::REVERB_TEXT;
     const MODES: &'static [Mode] = &[
-        unported(1, true),  // Reverb 1 (stock SST, to be replaced by our own)
-        unported(2, false), // Reverb 2 (stock SST, to be replaced by our own)
+        unported(1, true), // Reverb 1 (stock SST, to be replaced by our own)
+        ported::<reverb2::Reverb2>(2, false),
         ported::<hall::HallReverb>(3, true),
         ported::<tank::HallB>(4, true),
         ported::<tank::StageA>(5, true),
@@ -415,7 +415,7 @@ impl<C: Category> Plugin for ModeFx<C> {
     }
     fn value_to_text(id: u32, value: f64) -> Option<String> {
         let i = C::PARAMS.iter().position(|p| p.id == id)?;
-        C::TEXT[i].text(C::PARAMS[i].min, value)
+        C::TEXT[i].text(C::PARAMS[i].min, C::PARAMS[i].max, value)
     }
     fn memory(&self, rate: f64, _max_frames: u32) -> Option<Memory> {
         let kernel = Self::mode(self.wanted).and_then(|m| m.kernel).map_or(0, |(_, bytes)| bytes(rate));
