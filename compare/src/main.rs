@@ -6,7 +6,7 @@
 //!   effects-compare dump <plugin.clap> <plugin-id>
 //!   effects-compare render <plugin.clap> <state> <rate> <out.f32>
 //!
-//! cases.txt: one case a line, `<state file> <rate> <tolerance>` (paths relative to the file, # comments), and
+//! cases.txt: one case a line, `<state file> <rate> <tolerance> [linux=<tolerance>]` (paths relative to the file, # comments), and
 //! `unported <module>` for a mode whose value texts the port does not reproduce yet (its parameters' info is still
 //! compared). A case
 //! passes when the largest sample difference, over the reference render's peak, is within the tolerance. The signal
@@ -232,7 +232,13 @@ fn check(reference: &str, port: &str, cases: &str) -> bool {
             continue;
         }
         let f: Vec<&str> = line.split_whitespace().collect();
-        let (file, rate, tol): (&str, f64, f64) = (f[0], f[1].parse().unwrap(), f[2].parse().unwrap());
+        let (file, rate, mut tol): (&str, f64, f64) = (f[0], f[1].parse().unwrap(), f[2].parse().unwrap());
+        // `linux=<tolerance>` replaces the tolerance on Linux, where the reference is built with GCC instead of Apple clang.
+        if let Some(t) = f.get(3).and_then(|x| x.strip_prefix("linux=")) {
+            if cfg!(target_os = "linux") {
+                tol = t.parse().unwrap();
+            }
+        }
         let state = std::fs::read(dir.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
         ids.insert(state_id(&state));
         let (a, b) = (render(reference, &state, rate), render(port, &state, rate));
