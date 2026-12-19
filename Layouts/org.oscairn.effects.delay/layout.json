@@ -15,7 +15,7 @@
   "pages": [
     {
       "id": "tempo-cross-delay",
-      "title": "Tempo Cross Delay",
+      "title": "Yamaha Tempo Cross Delay",
       "elements": [
         {
           "element": "list",
@@ -170,7 +170,7 @@
     },
     {
       "id": "cross-delay",
-      "title": "Cross Delay",
+      "title": "Yamaha Cross Delay",
       "elements": [
         {
           "element": "list",
@@ -313,7 +313,7 @@
     },
     {
       "id": "tempo-stereo-delay",
-      "title": "Tempo Stereo Delay",
+      "title": "Yamaha Tempo Delay Stereo",
       "elements": [
         {
           "element": "list",
@@ -456,7 +456,7 @@
     },
     {
       "id": "lr-delay",
-      "title": "L/R Delay",
+      "title": "Yamaha Delay LR",
       "elements": [
         {
           "element": "list",
@@ -613,7 +613,7 @@
     },
     {
       "id": "lcr-delay",
-      "title": "L/C/R Delay",
+      "title": "Yamaha Delay LCR",
       "elements": [
         {
           "element": "list",
@@ -781,7 +781,7 @@
     },
     {
       "id": "tempo-mono-delay",
-      "title": "Tempo Mono Delay",
+      "title": "Yamaha Tempo Delay Mono",
       "elements": [
         {
           "element": "list",
