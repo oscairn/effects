@@ -91,7 +91,7 @@ def pack_asset_part(part, dist):
     entries = walk_regular_files(folder_path, root)
     if not entries:
         sys.exit(f"manifest.py: ASSET_PARTS folder {folder!r} has no files")
-    if folder == "Models":
+    if folder.startswith("Models"):
         for rel, full in entries:
             if not rel.endswith(".json"):
                 sys.exit(f"manifest.py: {folder!r} must hold only .json model files (found {rel})")

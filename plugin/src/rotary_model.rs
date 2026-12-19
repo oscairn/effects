@@ -5,7 +5,7 @@
 //! Files are untrusted input: the reader checks size, kind, version, every field's type, finiteness, range
 //! and array length, and refuses unknown fields and symlinks before anything reaches `oscairn-effects-dsp`.
 
-use oscairn_effects_dsp::rotary::{Cabinet, Model, VcmTone};
+use oscairn_effects_dsp::rotary::{Cabinet, Laws, Model};
 use oscairn_plugin::clap_sys::host::clap_host;
 use serde_json::{Map, Value};
 use std::ffi::{c_char, c_void, CStr};
@@ -21,16 +21,29 @@ pub const MAX_FILE_BYTES: usize = 1 << 16;
 /// The maximum number of models an instance lists.
 pub const MAX_MODELS: usize = 256;
 
-/// The built-in fallback model's id and name, used when no asset folder supplies models.
-pub const BUILT_IN_ID: &str = "org.oscairn.rotary.default";
-pub const BUILT_IN_NAME: &str = "Default";
+/// The built-in Neutral model's id and name: always the first model, the default, and what a saved state naming a
+/// model that is not installed loads with.
+pub const BUILT_IN_ID: &str = "org.oscairn.rotary.neutral";
+pub const BUILT_IN_NAME: &str = "Neutral";
+/// Ids Neutral has had: the built-in "Default" and the setBfree file it replaced (same geometry and defaults).
+const NEUTRAL_ALIASES: [&str; 2] = ["org.oscairn.rotary.default", "org.oscairn.rotary.setbfree"];
 
-/// The built-in fallback rotor and crossover defaults (ids 5-13): setBfree's values and 800 Hz.
+/// The id a saved state's model id names now.
+pub fn canonical_id(id: &str) -> &str {
+    if NEUTRAL_ALIASES.contains(&id) {
+        BUILT_IN_ID
+    } else {
+        id
+    }
+}
+
+/// Neutral's rotor and crossover defaults (ids 5-13): the speeds and times of Herrera, Hanson and Abel (AES 127th
+/// Convention, 2009) as setBfree uses them, and 800 Hz.
 pub const DEFAULT_ROTOR: [f64; 9] = [0.672, 7.056, 0.161, 0.321, 0.6, 5.955, 4.127, 1.371, 800.0];
 
 /// Canonical order of the five shipped models so existing saved states (indices 0-4) stay stable.
 pub const SHIPPED_IDS: [&str; 5] = [
-    "org.oscairn.rotary.setbfree",
+    BUILT_IN_ID,
     "org.oscairn.rotary.custom",
     "org.oscairn.rotary.yamaha-vcm-studio",
     "org.oscairn.rotary.yamaha-vcm-classic",
@@ -49,7 +62,7 @@ const DEFAULT_RANGES: [(f64, f64); 9] =
     [(0.2, 4.0), (2.0, 14.0), (0.05, 40.0), (0.05, 40.0), (0.1, 2.0), (0.5, 13.0), (0.05, 40.0), (0.05, 40.0), (200.0, 2000.0)];
 
 /// Every allowed (and required) field of `cabinet`.
-pub const CABINET_FIELDS: [&str; 36] = [
+pub const CABINET_FIELDS: [&str; 37] = [
     "drum_lp",
     "drum_lp_q",
     "drum_lp1",
@@ -82,10 +95,30 @@ pub const CABINET_FIELDS: [&str; 36] = [
     "noise_drum_rms",
     "noise_horn_rms",
     "tone",
+    "laws",
     "pre_drive_db",
     "pre_drive_power",
     "pre_drive_out_db",
     "pre_drive_expand",
+];
+
+/// The fields of `cabinet` an older file may leave out: `tone` (a name, "studio" or "classic", still accepted and
+/// ignored since the tone law is data) and `laws`.
+pub const CABINET_OPTIONAL: [&str; 2] = ["tone", "laws"];
+
+/// Every allowed field of `cabinet.laws` (all optional: what a file leaves out is [`Laws::NEUTRAL`]'s).
+pub const LAWS_FIELDS: [&str; 11] = [
+    "tone_high_hz",
+    "tone_high_db",
+    "tone_low_hz",
+    "tone_low_db",
+    "tone_table",
+    "tone_whole_steps",
+    "drive_in_db",
+    "drive_out_db",
+    "horn_up_rate",
+    "horn_up_damping",
+    "horn_up_kick",
 ];
 
 /// Oscairn's host assets extension (prefix shared by drafts 2 to 4).
@@ -96,8 +129,16 @@ struct OscairnHostAssets {
 }
 
 const OSCAIRN_EXT_ASSETS: [&CStr; 3] = [c"oscairn.assets/draft-4", c"oscairn.assets/draft-3", c"oscairn.assets/draft-2"];
-/// Asset libraries consulted in order: the shipped models, then user-installed models.
-const MODEL_LIBRARIES: [(&CStr, &CStr); 2] = [(c"org.oscairn.rotary.models", c"1.0.0"), (c"org.oscairn.rotary.user-models", c"")];
+/// Asset libraries consulted in order, each with the folder of model files inside it: the shipped models, the
+/// maker models (a separate part that may be left out), then user-installed models.
+const MODEL_LIBRARIES: [(&CStr, &CStr, &str); 3] = [
+    (c"org.oscairn.rotary.models", c"1.0.0", "Models"),
+    (c"org.oscairn.rotary.models-yamaha", c"1.0.0", MAKER_FOLDER),
+    (c"org.oscairn.rotary.user-models", c"", "Models"),
+];
+/// The folder of the Yamaha models beside `Models` (and in their library): installing or removing it adds or
+/// removes them.
+pub const MAKER_FOLDER: &str = "Models-Yamaha";
 
 /// A validated rotary model ready to hand to `oscairn-effects-dsp`.
 #[derive(Clone, Debug, PartialEq)]
@@ -109,14 +150,15 @@ pub struct RotaryModel {
 }
 
 impl RotaryModel {
-    /// The built-in fallback model when no asset files are installed.
+    /// The built-in Neutral model: a generic Leslie with setBfree's geometry (horn 19.2 cm, drum 22.0 cm, from
+    /// `b_whirl/whirl.c`) and the AES speeds above, and no measured cabinet.
     pub fn built_in() -> Self {
         Self { id: BUILT_IN_ID.into(), name: BUILT_IN_NAME.into(), model: Model::DEFAULT, defaults: DEFAULT_ROTOR }
     }
 }
 
 /// Discovers model folders from `oscairn.assets` (shipped library, then user library),
-/// or `<plugin_dir>/Oscairn Rotary/Models` when the host does not offer `oscairn.assets`.
+/// or `<plugin_dir>/Oscairn Rotary/Models` and `.../Models-Yamaha` when the host does not offer `oscairn.assets`.
 pub(crate) fn model_folders(host: *const clap_host, plugin_path: Option<&Path>) -> Vec<PathBuf> {
     // SAFETY: `host` is the host pointer passed to `create_plugin`, or null in standalone unit tests.
     let get = unsafe { host.as_ref() }.and_then(|h| h.get_extension);
@@ -131,7 +173,7 @@ pub(crate) fn model_folders(host: *const clap_host, plugin_path: Option<&Path>) 
     match assets.and_then(|a| unsafe { (*a).library_root }) {
         Some(library_root) => MODEL_LIBRARIES
             .iter()
-            .filter_map(|(id, version)| {
+            .filter_map(|(id, version, folder)| {
                 let mut path = [0 as c_char; 4096];
                 // SAFETY: `library_root` writes a NUL-terminated UTF-8 path up to `path.len()` bytes.
                 let found = unsafe { library_root(host as *const c_void, id.as_ptr(), version.as_ptr(), path.as_mut_ptr(), path.len() as u32) };
@@ -140,25 +182,25 @@ pub(crate) fn model_folders(host: *const clap_host, plugin_path: Option<&Path>) 
                 }
                 // SAFETY: `library_root` returned true and NUL-terminated `path`.
                 let root = unsafe { CStr::from_ptr(path.as_ptr()) }.to_str().ok()?;
-                Some(PathBuf::from(root).join("Models"))
+                Some(PathBuf::from(root).join(folder))
             })
             .collect(),
         None if assets.is_some() => Vec::new(),
         None => plugin_path
             .filter(|p| !p.as_os_str().is_empty())
             .and_then(|p| p.parent())
-            .map(|d| vec![d.join("Oscairn Rotary").join("Models")])
+            .map(|d| ["Models", MAKER_FOLDER].map(|f| d.join("Oscairn Rotary").join(f)).to_vec())
             .unwrap_or_default(),
     }
 }
 
 /// Loads all valid `.json` models in `folders` (in folder order, sorted by filename).
 /// Symlinks, invalid files, and duplicate ids are skipped with a message appended to `refused`.
-/// Shipped models (matching [`SHIPPED_IDS`]) are placed first in canonical order so existing
-/// saved states (indices 0-4) stay stable; user models follow in discovery order.
-/// If no valid model is found, returns the single built-in fallback model.
+/// Neutral is built in and always first; shipped models (matching [`SHIPPED_IDS`]) follow in canonical order so
+/// existing saved states (indices 0-4) stay stable, then user models in discovery order. A folder that is not
+/// installed adds nothing.
 pub fn list(folders: &[PathBuf], refused: &mut Vec<String>) -> Vec<RotaryModel> {
-    let mut loaded: Vec<RotaryModel> = Vec::new();
+    let mut loaded: Vec<RotaryModel> = vec![RotaryModel::built_in()];
     for folder in folders {
         let Ok(entries) = std::fs::read_dir(folder) else { continue };
         let mut names: Vec<String> = entries.filter_map(|e| e.ok()).filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".json")).collect();
@@ -177,9 +219,6 @@ pub fn list(folders: &[PathBuf], refused: &mut Vec<String>) -> Vec<RotaryModel> 
             }
         }
     }
-    if loaded.is_empty() {
-        return vec![RotaryModel::built_in()];
-    }
     let mut ordered = Vec::with_capacity(loaded.len());
     for shipped in SHIPPED_IDS {
         if let Some(pos) = loaded.iter().position(|m| m.id == shipped) {
@@ -188,6 +227,13 @@ pub fn list(folders: &[PathBuf], refused: &mut Vec<String>) -> Vec<RotaryModel> 
     }
     ordered.extend(loaded);
     ordered
+}
+
+/// The index of the model a saved state names, or the notice to report when it is not installed (the caller then
+/// loads Neutral, index 0).
+pub fn find(models: &[RotaryModel], id: &str) -> Result<usize, String> {
+    let want = canonical_id(id);
+    models.iter().position(|m| m.id == want).ok_or_else(|| format!("rotary model {id} is not installed: loaded with {}", models[0].name))
 }
 
 /// Reads and validates a single `.json` file strictly inside `root`.
@@ -311,11 +357,16 @@ fn parse_cabinet(x: &Value) -> Result<Cabinet, String> {
     let drum_dips = [parse_dip(&drum_dips_arr[0], "cabinet.drum_dips[0]")?, parse_dip(&drum_dips_arr[1], "cabinet.drum_dips[1]")?];
     let horn_dip = parse_dip(get("horn_dip")?, "cabinet.horn_dip")?;
     let drum_mono = get("drum_mono")?.as_bool().ok_or("`cabinet.drum_mono` is not a boolean")?;
-    let tone = match get("tone")?.as_str() {
-        Some("studio") => VcmTone::Studio,
-        Some("classic") => VcmTone::Classic,
-        Some(other) => return Err(format!("`cabinet.tone` is {other:?}: \"studio\" or \"classic\"")),
-        None => return Err("`cabinet.tone` is not a string".into()),
+    if let Some(t) = c.get("tone") {
+        match t.as_str() {
+            Some("studio" | "classic") => {}
+            Some(other) => return Err(format!("`cabinet.tone` is {other:?}: \"studio\" or \"classic\"")),
+            None => return Err("`cabinet.tone` is not a string".into()),
+        }
+    }
+    let laws = match c.get("laws") {
+        Some(x) => parse_laws(x)?,
+        None => Laws::NEUTRAL,
     };
     let noise_drum_rms = num("noise_drum_rms", 0.0, 4.0)?;
     let noise_horn_rms = num("noise_horn_rms", 0.0, 4.0)?;
@@ -354,12 +405,54 @@ fn parse_cabinet(x: &Value) -> Result<Cabinet, String> {
         noise_lp_q: num("noise_lp_q", 0.1, 20.0)?,
         noise_drum_rms,
         noise_horn_rms,
-        tone,
+        laws,
         pre_drive_db: num("pre_drive_db", -48.0, 48.0)?,
         pre_drive_power: num("pre_drive_power", 0.0, 4.0)?,
         pre_drive_out_db: num("pre_drive_out_db", -48.0, 48.0)?,
         pre_drive_expand: num("pre_drive_expand", 0.0, 4.0)?,
     })
+}
+
+fn parse_laws(x: &Value) -> Result<Laws, String> {
+    let l = x.as_object().ok_or("`cabinet.laws` is not an object")?;
+    only(l, &LAWS_FIELDS, "cabinet.laws")?;
+    let mut laws = Laws::NEUTRAL;
+    let num = |k: &str, min: f64, max: f64, into: &mut f64| -> Result<(), String> {
+        if let Some(v) = l.get(k) {
+            *into = number(v, &format!("cabinet.laws.{k}"), min, max)?;
+        }
+        Ok(())
+    };
+    num("tone_high_hz", 20.0, 20000.0, &mut laws.tone_high_hz)?;
+    num("tone_high_db", -4.0, 4.0, &mut laws.tone_high_db)?;
+    num("tone_low_hz", 20.0, 20000.0, &mut laws.tone_low_hz)?;
+    num("tone_low_db", -4.0, 4.0, &mut laws.tone_low_db)?;
+    num("horn_up_rate", 0.01, 10.0, &mut laws.horn_up_rate)?;
+    num("horn_up_damping", 0.0, 5.0, &mut laws.horn_up_damping)?;
+    num("horn_up_kick", 0.0, 5.0, &mut laws.horn_up_kick)?;
+    if let Some(v) = l.get("tone_whole_steps") {
+        laws.tone_whole_steps = v.as_bool().ok_or("`cabinet.laws.tone_whole_steps` is not a boolean")?;
+    }
+    if let Some(v) = l.get("tone_table") {
+        let rows = v.as_array().filter(|r| r.len() == 5).ok_or("`cabinet.laws.tone_table` is not an array of 5 rows")?;
+        for (i, row) in rows.iter().enumerate() {
+            let row = row.as_array().filter(|r| r.len() == 4).ok_or_else(|| format!("`cabinet.laws.tone_table[{i}]` is not an array of 4 numbers"))?;
+            for (j, cell) in row.iter().enumerate() {
+                // Columns: drum gain and horn gain (powers of ten), high and low shelf steps over 64.
+                let (min, max) = if j < 2 { (-4.0, 4.0) } else { (-128.0, 128.0) };
+                laws.tone_table[i][j] = number(cell, &format!("cabinet.laws.tone_table[{i}][{j}]"), min, max)?;
+            }
+        }
+    }
+    for (key, into) in [("drive_in_db", &mut laws.drive_in_db), ("drive_out_db", &mut laws.drive_out_db)] {
+        if let Some(v) = l.get(key) {
+            let a = v.as_array().filter(|a| a.len() == 11).ok_or_else(|| format!("`cabinet.laws.{key}` is not an array of 11 numbers"))?;
+            for (i, cell) in a.iter().enumerate() {
+                into[i] = number(cell, &format!("cabinet.laws.{key}[{i}]"), -48.0, 48.0)?;
+            }
+        }
+    }
+    Ok(laws)
 }
 
 fn parse_dip(x: &Value, at: &str) -> Result<(f64, f64, f64), String> {

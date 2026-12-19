@@ -52,7 +52,25 @@
     "noise_lp_q": 0.707,
     "noise_drum_rms": 0.0902,
     "noise_horn_rms": 0.0356,
-    "tone": "classic",
+    "laws": {
+      "tone_high_hz": 2023.0,
+      "tone_high_db": 0.16,
+      "tone_low_hz": 213.0,
+      "tone_low_db": 0.1,
+      "tone_table": [
+        [0.0, 0.0, -64.0, -64.0],
+        [0.0, 0.0, -32.25, -32.25],
+        [0.0, 0.0, -0.5, -0.5],
+        [0.0, 0.0, 31.25, 31.25],
+        [0.0, 0.0, 63.0, 63.0]
+      ],
+      "tone_whole_steps": false,
+      "drive_in_db": [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0],
+      "drive_out_db": [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0],
+      "horn_up_rate": 0.997,
+      "horn_up_damping": 0.0395,
+      "horn_up_kick": 0.983
+    },
     "pre_drive_db": 0.0,
     "pre_drive_power": 0.0,
     "pre_drive_out_db": 0.0,

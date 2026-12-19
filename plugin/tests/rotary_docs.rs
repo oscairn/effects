@@ -2,8 +2,8 @@
 //! every parameter row (id, name, min, max, default, unit or labels, hidden) against the plugin's list;
 //! the model defaults table against each shipped JSON model; every field of `Model` and `Cabinet` (name and type,
 //! read from dsp/src/rotary.rs) and each model's value; every schema property against `rotary_model` constants;
-//! and the VCM tone and drive constants.
-use oscairn_effects::rotary_model::{self, RotaryModel, CABINET_FIELDS, DEFAULT_FIELDS, FIELDS, SHIPPED_IDS};
+//! and each measured model's laws.
+use oscairn_effects::rotary_model::{self, RotaryModel, CABINET_FIELDS, CABINET_OPTIONAL, DEFAULT_FIELDS, FIELDS, LAWS_FIELDS, SHIPPED_IDS};
 use oscairn_effects::OscairnRotary;
 use oscairn_effects_dsp::rotary::*;
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
@@ -17,7 +17,7 @@ const DOC: &str = "../docs/rotary.md";
 
 fn shipped() -> Vec<RotaryModel> {
     let mut refused = Vec::new();
-    let models = rotary_model::list(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models")], &mut refused);
+    let models = rotary_model::list(&["Models", "Models-Yamaha"].map(|f| Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(f)), &mut refused);
     assert!(refused.is_empty(), "shipped Models/ had refused files: {refused:?}");
     assert_eq!(models.len(), SHIPPED_IDS.len());
     models
@@ -132,7 +132,7 @@ fn cabinet_value(c: &Cabinet, field: &str) -> String {
         "noise_lp_q" => c.noise_lp_q.to_string(),
         "noise_drum_rms" => c.noise_drum_rms.to_string(),
         "noise_horn_rms" => c.noise_horn_rms.to_string(),
-        "tone" => format!("{:?}", c.tone),
+        "laws" => "see Laws".into(),
         "pre_drive_db" => c.pre_drive_db.to_string(),
         "pre_drive_power" => c.pre_drive_power.to_string(),
         "pre_drive_out_db" => c.pre_drive_out_db.to_string(),
@@ -144,12 +144,31 @@ fn cabinet_value(c: &Cabinet, field: &str) -> String {
     }
 }
 
+fn laws_value(l: &Laws, field: &str) -> String {
+    match field {
+        "tone_high_hz" => l.tone_high_hz.to_string(),
+        "tone_high_db" => l.tone_high_db.to_string(),
+        "tone_low_hz" => l.tone_low_hz.to_string(),
+        "tone_low_db" => l.tone_low_db.to_string(),
+        "tone_table" => format!("{:?}", l.tone_table),
+        "tone_whole_steps" => l.tone_whole_steps.to_string(),
+        "drive_in_db" => format!("{:?}", l.drive_in_db),
+        "drive_out_db" => format!("{:?}", l.drive_out_db),
+        "horn_up_rate" => l.horn_up_rate.to_string(),
+        "horn_up_damping" => l.horn_up_damping.to_string(),
+        "horn_up_kick" => l.horn_up_kick.to_string(),
+        _ => panic!("Laws.{field} has no value here: add it to laws_value"),
+    }
+}
+
 #[test]
 fn the_field_tables_are_the_model_structs() {
     let models = shipped();
     let cabinets: Vec<&Cabinet> = models.iter().filter_map(|m| m.model.cabinet.as_ref()).collect();
     assert_eq!(cabinets.len(), 3);
-    for (strukt, header, columns) in [("Model", "pub struct Model {", models.len()), ("Cabinet", "pub struct Cabinet {", cabinets.len())] {
+    for (strukt, header, columns) in
+        [("Model", "pub struct Model {", models.len()), ("Cabinet", "pub struct Cabinet {", cabinets.len()), ("Laws", "pub struct Laws {", cabinets.len())]
+    {
         let code = fields(header);
         let doc = rows(|c| c.starts_with(&format!("{strukt}.")));
         let names: Vec<String> = doc.iter().map(|c| c[0].trim_start_matches(&format!("{strukt}.")).to_string()).collect();
@@ -158,7 +177,11 @@ fn the_field_tables_are_the_model_structs() {
         for ((name, ty), c) in code.iter().zip(&doc) {
             assert_eq!(&c[1], ty, "{strukt}.{name}: type");
             for col in 0..columns {
-                let want = if strukt == "Model" { model_value(&models[col], name) } else { cabinet_value(cabinets[col], name) };
+                let want = match strukt {
+                    "Model" => model_value(&models[col], name),
+                    "Cabinet" => cabinet_value(cabinets[col], name),
+                    _ => laws_value(&cabinets[col].laws, name),
+                };
                 assert_eq!(c[2 + col], want, "{strukt}.{name}: value in column {col}");
             }
         }
@@ -175,7 +198,8 @@ fn the_schema_covers_every_reader_field() {
     assert_eq!(keys(&schema["$defs"]["defaults"]["properties"]), DEFAULT_FIELDS.into_iter().collect::<BTreeSet<_>>(), "defaults schema properties");
     assert_eq!(keys(&schema["$defs"]["cabinet"]["properties"]), CABINET_FIELDS.into_iter().collect::<BTreeSet<_>>(), "cabinet schema properties");
     let req = schema["$defs"]["cabinet"]["required"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect::<BTreeSet<_>>();
-    assert_eq!(req, CABINET_FIELDS.into_iter().collect::<BTreeSet<_>>(), "cabinet schema required");
+    assert_eq!(req, CABINET_FIELDS.into_iter().filter(|f| !CABINET_OPTIONAL.contains(f)).collect::<BTreeSet<_>>(), "cabinet schema required");
+    assert_eq!(keys(&schema["$defs"]["laws"]["properties"]), LAWS_FIELDS.into_iter().collect::<BTreeSet<_>>(), "laws schema properties");
     // Every `Model` and `Cabinet` struct field is also in the schema.
     for (name, _) in fields("pub struct Model {") {
         assert!(FIELDS.contains(&name.as_str()), "Model.{name} missing from FIELDS");
@@ -183,25 +207,7 @@ fn the_schema_covers_every_reader_field() {
     for (name, _) in fields("pub struct Cabinet {") {
         assert!(CABINET_FIELDS.contains(&name.as_str()), "Cabinet.{name} missing from CABINET_FIELDS");
     }
-}
-
-#[test]
-fn the_vcm_constants_are_the_code_s() {
-    let doc = rows(|c| c.starts_with("VCM_"));
-    let want = [
-        ("VCM_TONE_HIGH_HZ", VCM_TONE_HIGH_HZ.to_string()),
-        ("VCM_TONE_HIGH_DB", VCM_TONE_HIGH_DB.to_string()),
-        ("VCM_TONE_LOW_HZ", VCM_TONE_LOW_HZ.to_string()),
-        ("VCM_TONE_LOW_DB", VCM_TONE_LOW_DB.to_string()),
-        ("VCM_STUDIO_TONE", format!("{:?}", VCM_STUDIO_TONE)),
-        ("VCM_DRIVE_IN_DB", format!("{:?}", VCM_DRIVE_IN_DB)),
-        ("VCM_DRIVE_OUT_DB", format!("{:?}", VCM_DRIVE_OUT_DB)),
-        ("VCM_HORN_UP_RATE", VCM_HORN_UP_RATE.to_string()),
-        ("VCM_HORN_UP_DAMPING", VCM_HORN_UP_DAMPING.to_string()),
-        ("VCM_HORN_UP_KICK", VCM_HORN_UP_KICK.to_string()),
-    ];
-    assert_eq!(doc.len(), want.len(), "docs/rotary.md lists {} VCM constants", doc.len());
-    for ((name, value), c) in want.iter().zip(&doc) {
-        assert_eq!((c[0].as_str(), c[1].as_str()), (*name, value.as_str()));
+    for (name, _) in fields("pub struct Laws {") {
+        assert!(LAWS_FIELDS.contains(&name.as_str()), "Laws.{name} missing from LAWS_FIELDS");
     }
 }

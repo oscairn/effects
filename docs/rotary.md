@@ -6,7 +6,7 @@ two microphones, a cabinet, and a dry/wet mix. The kernel is `dsp/src/rotary.rs`
 
 `plugin/tests/rotary_docs.rs` fails when this page and the code disagree: every parameter row (id, name, min, max,
 default, unit or labels, hidden), the model defaults table, every field of `Model` and `Cabinet` with its type and
-each model's value, and the VCM tone and drive constants.
+each model's value, and each measured model's tone, drive and horn speed-up laws.
 
 Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates.
 
@@ -26,42 +26,45 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 | 10 | Drum Fast | 0.5 | 13 | 5.955 | Hz | no | The drum's fast speed. |
 | 11 | Drum Accel | 0.05 | 40 | 4.127 | s | no | The drum's time constant speeding up. |
 | 12 | Drum Brake | 0.05 | 40 | 1.371 | s | no | The drum's time constant slowing down. |
-| 13 | Crossover | 200 | 2000 | 800 | Hz | no | The band split. setBfree and Custom: a second-order low-pass and high-pass at it. Yamaha VCM: the corners of its crossover filters, scaled from it. |
+| 13 | Crossover | 200 | 2000 | 800 | Hz | no | The band split. Neutral and Custom: a second-order low-pass and high-pass at it. Yamaha VCM: the corners of its crossover filters, scaled from it. |
 | 14 | Doppler | 0 | 1 | 0.7 | | no | The rotors' radii's scale, so the Doppler's depth. |
 | 15 | AM | 0 | 1 | 0.7 | | no | The amplitude pattern's depth (times a model's per-rotor AM scale). |
 | 16 | Mic Distance | 0.1 | 3 | 0.42 | m | no | The microphones' distance from the rotors (a fixed delay). |
 | 17 | Mic Angle | 0 | 180 | 90 | deg | no | The angle between the two microphones. Yamaha VCM: the horn's alone; the drum is alike at both. |
-| 18 | Tone | 0 | 1 | 0.5 | | no | setBfree and Custom: the cabinet low-pass, 1.5 kHz at 0 to 8 kHz at 1. Yamaha VCM: its tone law ([below](#the-yamaha-vcm-tone-and-drive)). |
+| 18 | Tone | 0 | 1 | 0.5 | | no | Neutral and Custom: the cabinet low-pass, 1.5 kHz at 0 to 8 kHz at 1. Yamaha VCM: its tone law ([below](#laws)). |
 | 19 | Mix | 0 | 1 | 1 | | no | Dry/wet. |
 | 20 | Output | -60 | 12 | 0 | dB | no | The wet signal's gain. |
-| 21 | Drive | 0 | 1 | 0 | | no | The cabinet amplifier's drive, per rotor after the split. setBfree and Custom: off at 0, the curve faded in up to 1. Yamaha VCM: its drive law, between each band's crossover and speaker filters. |
+| 21 | Drive | 0 | 1 | 0 | | no | The cabinet amplifier's drive, per rotor after the split. Neutral and Custom: off at 0, the curve faded in up to 1. Yamaha VCM: its drive law, between each band's crossover and speaker filters. |
 | 22 | Drive Horn | 0 | 2 | 1 | | no | The horn's share of Drive. |
 | 23 | Drive Rotor | 0 | 2 | 1 | | no | The drum's share of Drive. |
 | 24 | Speed | 0 | 1 | 0 | Slow, Fast | no | Slow or Fast, for a pedal or the mod wheel. |
 | 25 | Stop | 0 | 1 | 0 | Off, On | no | Stops both rotors (with their brake times) whatever Speed says. |
-| 26 | Noise | -120 | 0 | -120 | dB | no | Yamaha VCM: the background noise, 0 dB the reference's level 127; off at -120. setBfree and Custom: none. |
+| 26 | Noise | -120 | 0 | -120 | dB | no | Yamaha VCM: the background noise, 0 dB the reference's level 127; off at -120. Neutral and Custom: none. |
 
 ## Models
 
 Models are JSON data files of kind `org.oscairn.rotary/model`, version 1 ([schema](rotary-model.schema.json),
 `plugin/src/rotary_model.rs`). Each file is validated strictly (64 KiB cap, no unknown fields, finite in-range
 values, no symlinks or path traversal) before its `Model` and `Cabinet` values are handed to the `no_std` kernel.
-See [models.md](models.md) for asset library discovery, user-installed models, and the built-in fallback.
+See [models.md](models.md) for asset library discovery, user-installed models, and how the maker models are
+installed or left out. A model is pure data: every number and law a model has is in its file, none is in the code.
 
-- **setBfree**: setBfree's default geometry (`b_whirl/whirl.c`, `initValues`: horn radius 19.2 cm, drum 22 cm) and its
-  speeds and times (from Herrera, Hanson and Abel, AES 127th Convention, 2009).
+- **Neutral**: built into the plugin (no file), the first model and the default. A generic Leslie: setBfree's default
+  geometry (`b_whirl/whirl.c`, `initValues`: horn radius 19.2 cm, drum 22 cm) and the speeds and times of Herrera,
+  Hanson and Abel (AES 127th Convention, 2009), with no measured cabinet. It has no value taken from any maker's
+  instrument. It was the "setBfree" model before; a saved state naming that id loads Neutral.
 - **Custom**: the neutral voicing the panel starts from, not a sourced one.
 - **Yamaha VCM Studio**: Yamaha's VCM Rotary Speaker, type Studio (the MONTAGE M and MODX M Rotary Speaker block), as
   renders of Yamaha's Expanded Softsynth Plugin measure it ([data/measurements/vcm-rotary](../data/measurements/vcm-rotary/README.md),
   [data/measurements/vcm-rotary-gaps](../data/measurements/vcm-rotary-gaps/README.md)). At Doppler 0.7 and AM 0.7, the panel
   defaults, its depths are the measured ones. `dsp/tests/rotary_vcm.rs` compares it with the reference.
 - **Yamaha VCM Classic** and **Yamaha VCM Overdrive**: the block's other two types, measured the same way: their own band
-  filters, depths, horn mouths, speaker dips and noise, the Classic tone law, Studio's speeds, times and drive law;
+  filters, depths, horn mouths, speaker dips and noise, the Classic tone law (its `laws`), Studio's speeds, times and drive law;
   Overdrive adds a preamp before the band filters.
 
 ### What a model sets (ids 5-13)
 
-| Id | Name | setBfree | Custom | Yamaha VCM Studio | Yamaha VCM Classic | Yamaha VCM Overdrive |
+| Id | Name | Neutral | Custom | Yamaha VCM Studio | Yamaha VCM Classic | Yamaha VCM Overdrive |
 | --- | --- | --- | --- | --- | --- | --- |
 | 5 | Horn Slow | 0.672 | 0.672 | 0.7566666666666666 (45.4 rpm) | 0.7566666666666666 | 0.7566666666666666 |
 | 6 | Horn Fast | 7.056 | 7.056 | 6.8966666666666665 (413.8 rpm) | 6.8966666666666665 | 6.8966666666666665 |
@@ -75,14 +78,14 @@ See [models.md](models.md) for asset library discovery, user-installed models, a
 
 ### `Model` fields
 
-| Field | Type | setBfree | Custom | Yamaha VCM Studio | Yamaha VCM Classic | Yamaha VCM Overdrive | What it does |
+| Field | Type | Neutral | Custom | Yamaha VCM Studio | Yamaha VCM Classic | Yamaha VCM Overdrive | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Model.horn_radius | f64 | 0.192 | 0.2 | 0.131 | 0.01 | 0.0095 | The horn's radius in m, times Doppler: the horn's Doppler depth. |
 | Model.drum_radius | f64 | 0.22 | 0.15 | 0.1829 | 0.0568 | 0.0193 | The drum's radius in m, times Doppler. |
 | Model.horn_squarings | u32 | 0 | 0 | 2 | 2 | 2 | The horn's amplitude pattern: the cosine squared this many times (0 a cardioid, 4 a narrow opening); each of a measured cabinet's horn mouths has it. |
 | Model.drum_squarings | u32 | 2 | 2 | 0 | 0 | 0 | The drum's pattern. |
 | Model.cabinet_q | f64 | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 | The Q of the cabinet low-pass (not used with a measured cabinet). |
-| Model.cabinet | Option<Cabinet> | None | None | Some(VCM) | Some(VCM_CLASSIC) | Some(VCM_OVERDRIVE) | A measured cabinet: replaces the band split, the cabinet low-pass, the tone and the drive laws, and adds the second horn mouth and the noise. |
+| Model.cabinet | Option<Cabinet> | None | None | Some(VCM) | Some(VCM_CLASSIC) | Some(VCM_OVERDRIVE) | A measured cabinet: replaces the band split, the cabinet low-pass, the tone and the drive laws (its `laws`), and adds the second horn mouth and the noise. |
 
 ### `Cabinet` fields
 
@@ -121,28 +124,33 @@ Frequencies marked "x Crossover" are ratios to the Crossover parameter; gains in
 | Cabinet.noise_lp_q | f64 | 0.707 | 0.707 | 0.707 | Its Q. |
 | Cabinet.noise_drum_rms | f64 | 0.0902 | 0.0902 | 0.17 | The noise's rms into the drum band at Noise 0 dB. |
 | Cabinet.noise_horn_rms | f64 | 0.0356 | 0.0356 | 0.067 | Into the horn band. |
-| Cabinet.tone | VcmTone | Studio | Classic | Classic | The tone law: Studio (Tone sets the shelves and the drum's and horn's gains through VCM_STUDIO_TONE) or Classic (the shelves' steps are Tone's). |
+| Cabinet.laws | Laws | see Laws | see Laws | see Laws | The tone, drive and horn speed-up laws, in the file's `laws` object ([below](#laws)); a file without `laws` has `Laws::NEUTRAL`, which changes nothing. |
 | Cabinet.pre_drive_db | f64 | 0 | 0 | 2 | Overdrive's preamp before the band filters: `u / sqrt(1 + u^2)` on the input over its peak envelope, its gain (dB) at the level 0.1 ... |
 | Cabinet.pre_drive_power | f64 | 0 | 0 | 0.5 | ... rising with the envelope to this power (0: no preamp), its fundamental divided back out, so a tone keeps its level ... |
 | Cabinet.pre_drive_out_db | f64 | 0 | 0 | 2 | ... out at this gain (dB) ... |
 | Cabinet.pre_drive_expand | f64 | 0 | 0 | 0.1 | ... rising with the envelope to this power. |
 
-### The Yamaha VCM tone and drive
+### `Laws`
 
+The laws of a measured cabinet, in the model file's `cabinet.laws` object, so that the code holds no maker's numbers.
 A Tone step is 1/127 of the control (0.5 is the reference's 64).
 
-| Constant | Value | What it does |
-| --- | --- | --- |
-| VCM_TONE_HIGH_HZ | 2023 | A first-order high shelf here ... |
-| VCM_TONE_HIGH_DB | 0.16 | ... this many dB a step over 64. |
-| VCM_TONE_LOW_HZ | 213 | A first-order low shelf here ... |
-| VCM_TONE_LOW_DB | 0.1 | ... minus this many dB a step over 64. Classic: the shelves' steps are Tone's. |
-| VCM_STUDIO_TONE | [[0.3, -0.1425, 26.0, -64.0], [0.24, -0.1425, 26.0, 0.0], [0.075, 0.0, 0.0, 0.0], [0.1216, 0.1216, 15.0, 15.0], [0.1216, 0.0, 63.0, 35.0]] | Studio: at Tone 0, 1/4, 1/2, 3/4 and 1 (linear between) the drum's and the horn's gains as powers of ten and the high and low shelves' steps over 64 (truncated to whole steps); the gains against their value at step 64. |
-| VCM_DRIVE_IN_DB | [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0] | The gain into the drive curve at Drive 0, 0.1 ... 1 (linear between). |
-| VCM_DRIVE_OUT_DB | [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0] | The gain out of it. A quiet signal comes out at the two gains' product. |
-| VCM_HORN_UP_RATE | 0.997 | The horn speeding up (a measured cabinet): a second-order rise to the target, stopped there; its natural frequency times the Horn Accel time, rad. |
-| VCM_HORN_UP_DAMPING | 0.0395 | Its damping: the speed's change lost per radian. |
-| VCM_HORN_UP_KICK | 0.983 | The speed's change when it starts, as a fraction of the rate times the speed it leaves (none from Stop). |
+| Field | Type | Yamaha VCM Studio | Yamaha VCM Classic | Yamaha VCM Overdrive | What it does |
+| --- | --- | --- | --- | --- | --- |
+| Laws.tone_high_hz | f64 | 2023 | 2023 | 2023 | A first-order high shelf here ... |
+| Laws.tone_high_db | f64 | 0.16 | 0.16 | 0.16 | ... this many dB a step over 64. |
+| Laws.tone_low_hz | f64 | 213 | 213 | 213 | A first-order low shelf here ... |
+| Laws.tone_low_db | f64 | 0.1 | 0.1 | 0.1 | ... minus this many dB a step over 64. |
+| Laws.tone_table | [[f64; 4]; 5] | [[0.3, -0.1425, 26.0, -64.0], [0.24, -0.1425, 26.0, 0.0], [0.075, 0.0, 0.0, 0.0], [0.1216, 0.1216, 15.0, 15.0], [0.1216, 0.0, 63.0, 35.0]] | [[0.0, 0.0, -64.0, -64.0], [0.0, 0.0, -32.25, -32.25], [0.0, 0.0, -0.5, -0.5], [0.0, 0.0, 31.25, 31.25], [0.0, 0.0, 63.0, 63.0]] | [[0.0, 0.0, -64.0, -64.0], [0.0, 0.0, -32.25, -32.25], [0.0, 0.0, -0.5, -0.5], [0.0, 0.0, 31.25, 31.25], [0.0, 0.0, 63.0, 63.0]] | At Tone 0, 1/4, 1/2, 3/4 and 1 (linear between) the drum's and the horn's gains as powers of ten and the high and low shelves' steps over 64; the gains against their value at step 64. Studio's is its measured tone; Classic's and Overdrive's steps are Tone's (127 x Tone - 64) and change no gain. |
+| Laws.tone_whole_steps | bool | true | false | false | The shelves' steps are truncated to whole ones (Studio, as the reference's are). |
+| Laws.drive_in_db | [f64; 11] | [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0] | [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0] | [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0] | The gain into the drive curve at Drive 0, 0.1 ... 1 (linear between). |
+| Laws.drive_out_db | [f64; 11] | [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0] | [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0] | [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0] | The gain out of it. A quiet signal comes out at the two gains' product. |
+| Laws.horn_up_rate | f64 | 0.997 | 0.997 | 0.997 | The horn speeding up (a measured cabinet): a second-order rise to the target, stopped there; its natural frequency times the Horn Accel time, rad. |
+| Laws.horn_up_damping | f64 | 0.0395 | 0.0395 | 0.0395 | Its damping: the speed's change lost per radian. |
+| Laws.horn_up_kick | f64 | 0.983 | 0.983 | 0.983 | The speed's change when it starts, as a fraction of the rate times the speed it leaves (none from Stop). |
+
+`Laws::NEUTRAL` (a cabinet without `laws`): flat shelves (0 dB a step at 2000 and 200 Hz), a zero table, 0 dB in and out
+of the drive curve, and a horn speed-up of rate 1, damping 0 and kick 1.
 
 With a measured cabinet each band's drive sits between its crossover filter and its speaker's, always in the path: the
 drum's and the horn's 2x paths run at every Drive (both 15 samples late), so the speaker filters shape what the drive
@@ -150,8 +158,8 @@ adds, and the curve (`u / sqrt(1 + (u / ceiling)^2)`, its ceiling the cabinet's)
 reference does. The background noise (Noise) joins each band after its drive. The horn is heard from two mouths, each
 with the model's pattern and Doppler at its own angle, the second `horn_second_delay_ms` later. Speeding up, the horn
 holds its speed for `horn_up_delay_ms`, then rises as the reference's own speed does (measured through a render): a
-lightly damped second-order rise whose natural frequency is `VCM_HORN_UP_RATE` over the Horn Accel time, starting with
-a change of `VCM_HORN_UP_KICK` times that rate times the speed it leaves, and stopped at the target. Studio's tone is the measured tone law (`VCM_STUDIO_TONE`). Overdrive's preamp keeps a tone's level while its harmonics grow with the level, as the
+lightly damped second-order rise whose natural frequency is `horn_up_rate` over the Horn Accel time, starting with
+a change of `horn_up_kick` times that rate times the speed it leaves, and stopped at the target. Studio's tone is the measured tone law (its `tone_table`). Overdrive's preamp keeps a tone's level while its harmonics grow with the level, as the
 reference's does.
 
 Known differences from the reference (data/measurements/vcm-rotary-gaps/README.md): the horn's speed-up follows the
