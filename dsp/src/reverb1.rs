@@ -112,8 +112,14 @@ struct Biquad {
 impl Default for Biquad {
     fn default() -> Self {
         Biquad {
-            a1: Lag::default(), a2: Lag::default(), b0: Lag::default(), b1: Lag::default(), b2: Lag::default(),
-            reg0: [0.0; 2], reg1: [0.0; 2], first_run: true,
+            a1: Lag::default(),
+            a2: Lag::default(),
+            b0: Lag::default(),
+            b1: Lag::default(),
+            b2: Lag::default(),
+            reg0: [0.0; 2],
+            reg1: [0.0; 2],
+            first_run: true,
         }
     }
 }
@@ -205,8 +211,7 @@ impl Biquad {
             self.set_coef(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
         } else {
             let w_sq = omega * omega;
-            let den = (w_sq * w_sq) + (math::PI * math::PI * math::PI * math::PI)
-                + w_sq * (math::PI * math::PI) * (1.0 / q - 2.0);
+            let den = (w_sq * w_sq) + (math::PI * math::PI * math::PI * math::PI) + w_sq * (math::PI * math::PI) * (1.0 / q - 2.0);
             let g1 = 1.0f64.min(math::sqrt((w_sq * w_sq) / den) * 0.5);
             let cosi = math::cos(omega);
             let sinu = math::sin(omega);
@@ -271,8 +276,7 @@ impl Biquad {
             let f = (g * g - gb * gb).abs();
             let mut g00 = (g * g - g0 * g0).abs();
             let mut f00 = (gb * gb - g0 * g0).abs();
-            let num = g0 * g0 * square(w0 * w0 - (math::PI * math::PI))
-                + g * g * f00 * (math::PI * math::PI) * dww * dww / f;
+            let num = g0 * g0 * square(w0 * w0 - (math::PI * math::PI)) + g * g * f00 * (math::PI * math::PI) * dww * dww / f;
             let den = square(w0 * w0 - math::PI * math::PI) + f00 * math::PI * math::PI * dww * dww / f;
             let g1 = math::sqrt(num / den);
             if omega > math::PI {
@@ -288,10 +292,7 @@ impl Biquad {
             let w2 = math::sqrt(g11 / g00) * square(math::tan(w0 / 2.0));
             // The reference calls powf here, so its exponent is rounded to float first.
             let w_lower = w0 * math::powff(2.0, (-0.5 * bw) as f32) as f64;
-            let w_upper = 2.0 * math::atan(
-                math::sqrt(f00 / f11) * math::sqrt(g11 / g00) * square(math::tan(w0 / 2.0))
-                    / math::tan(w_lower / 2.0),
-            );
+            let w_upper = 2.0 * math::atan(math::sqrt(f00 / f11) * math::sqrt(g11 / g00) * square(math::tan(w0 / 2.0)) / math::tan(w_lower / 2.0));
             let dw = (w_upper - w_lower).abs();
             let dw_big = (1.0 + math::sqrt(f00 / f11) * w2) * math::tan(dw / 2.0);
             let c = f11 * dw_big * dw_big - 2.0 * w2 * (f01 - math::sqrt(f00 * f11));
@@ -548,4 +549,3 @@ impl Kernel for Reverb1 {
         0.1 + 2.0 * MAX_REV_DLY as f64 / self.rate
     }
 }
-
