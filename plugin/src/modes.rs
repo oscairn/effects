@@ -90,7 +90,7 @@ impl Category for Reverb {
     const PARAMS: &'static [Param] = tables::REVERB;
     const TEXT: &'static [Fmt] = tables::REVERB_TEXT;
     const MODES: &'static [Mode] = &[
-        unported(1, true), // Reverb 1 (stock SST, to be replaced by our own)
+        ported::<reverb1::Reverb1>(1, true),
         ported::<reverb2::Reverb2>(2, false),
         ported::<hall::HallReverb>(3, true),
         ported::<tank::HallB>(4, true),
