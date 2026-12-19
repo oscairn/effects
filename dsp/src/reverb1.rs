@@ -64,7 +64,7 @@ impl Lipol {
                 self.line[group * 4 + lane] = self.current + dy[lane];
             }
             for lane in 0..4 {
-                dy[lane] = dy[lane] + dy0;
+                dy[lane] += dy0;
             }
         }
         self.current = self.target;
@@ -373,9 +373,7 @@ impl Reverb1 {
             _ => None,
         };
         if let Some(preset) = preset {
-            for t in 0..REV_TAPS {
-                self.delay_time[t] = preset[t];
-            }
+            self.delay_time[..REV_TAPS].copy_from_slice(&preset[..REV_TAPS]);
         }
         // Reverb1.h:419-427, including the float multiply and truncation to int.
         for t in 0..REV_TAPS {
@@ -514,8 +512,8 @@ impl Kernel for Reverb1 {
                     let ot = self.out_tap[t + j];
                     let a = self.delay_fb[t + j] * (fb + ot);
                     delay[((self.delay_pos as usize) << REV_TAP_BITS) + t + j] = a;
-                    l_acc[j] = l_acc[j] + ot * self.delay_pan_l[t + j];
-                    r_acc[j] = r_acc[j] + ot * self.delay_pan_r[t + j];
+                    l_acc[j] += ot * self.delay_pan_l[t + j];
+                    r_acc[j] += ot * self.delay_pan_r[t + j];
                 }
             }
             wet_l[k] = (l_acc[0] + l_acc[2]) + (l_acc[1] + l_acc[3]);
@@ -529,7 +527,7 @@ impl Kernel for Reverb1 {
         for k in 0..BLOCK {
             let m = 0.5f32 * (wet_l[k] + wet_r[k]);
             let mut s = 0.5f32 * (wet_l[k] - wet_r[k]);
-            s = s * self.width_s.line[k];
+            s *= self.width_s.line[k];
             wet_l[k] = m + s;
             wet_r[k] = m - s;
         }
