@@ -448,11 +448,6 @@ fn oscairn_assets_discovers_shipped_and_user_models() {
     let _ = fs::remove_dir_all(&user_root);
 }
 
-/// FNV-1a over the bit patterns of a render.
-fn fnv(samples: &[f32]) -> u64 {
-    samples.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, s| (h ^ s.to_bits() as u64).wrapping_mul(0x0000_0100_0000_01b3))
-}
-
 /// A long render with the drive on, the speed switched up and down, the tone swept and the noise on.
 fn render_long(model: Model, defaults: [f64; 9]) -> Vec<f32> {
     let rate = 48000.0;
@@ -498,28 +493,43 @@ fn shipped_by_id() -> Vec<rotary_model::RotaryModel> {
     list
 }
 
-/// What `origin/main` rendered for each model (hash of 600 blocks' bits, see `render_long`).
-const GOLDEN: [(&str, u64); 5] = [
-    ("org.oscairn.rotary.neutral", 0x9deba77acc66a501),
-    ("org.oscairn.rotary.custom", 0x572159745edd4304),
-    ("org.oscairn.rotary.yamaha-vcm-studio", 0x47552e22bbef6951),
-    ("org.oscairn.rotary.yamaha-vcm-classic", 0x57b0bdf9ac87eefb),
-    ("org.oscairn.rotary.yamaha-vcm-overdrive", 0x9d82a0fb6b3fbefc),
-];
+/// What `origin/main` rendered for each model: every 256th sample of `render_long`, one line per model
+/// (`id value value ...`). Not a hash: the platform's libm (sin, cos, exp, pow) differs in the last bits between
+/// macOS, Linux and Windows, so the render is compared within `GOLDEN_TOLERANCE` (the peak is about 0.8).
+const GOLDEN: &str = include_str!("rotary_golden.txt");
+const GOLDEN_STRIDE: usize = 256;
+const GOLDEN_TOLERANCE: f32 = 1e-4;
+
+/// Prints the golden file for the current code: `cargo test --release -p oscairn-effects --test rotary_models -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn print_golden() {
+    let list = shipped_by_id();
+    for id in GOLDEN.lines().map(|l| l.split(' ').next().unwrap()) {
+        let m = list.iter().find(|m| m.id == id).unwrap();
+        let v: Vec<String> = render_long(m.model, m.defaults).iter().step_by(GOLDEN_STRIDE).map(|s| format!("{s:e}")).collect();
+        println!("{id} {}", v.join(" "));
+    }
+}
 
 #[test]
 fn every_shipped_model_renders_what_main_rendered() {
     let list = shipped_by_id();
-    for (id, want) in GOLDEN {
+    for line in GOLDEN.lines() {
+        let mut it = line.split(' ');
+        let id = it.next().unwrap();
+        let want: Vec<f32> = it.map(|v| v.parse().unwrap()).collect();
         let m = list.iter().find(|m| m.id == id).unwrap_or_else(|| panic!("{id} not loaded"));
-        let got = fnv(&render_long(m.model, m.defaults));
-        assert_eq!(got, want, "{id} renders differently");
+        let got: Vec<f32> = render_long(m.model, m.defaults).into_iter().step_by(GOLDEN_STRIDE).collect();
+        assert_eq!(got.len(), want.len(), "{id}");
+        let worst = got.iter().zip(&want).map(|(g, w)| (g - w).abs()).fold(0.0f32, f32::max);
+        assert!(worst <= GOLDEN_TOLERANCE, "{id} renders differently: largest difference {worst}");
     }
 }
 
 #[test]
 fn a_file_without_laws_or_with_the_old_tone_name_still_loads() {
-    let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/yamaha-vcm-studio.json")).unwrap();
+    let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/yamaha-vcm-studio.json")).unwrap().replace("\r\n", "\n");
     let start = studio.find("    \"laws\": {").unwrap();
     let end = start + studio[start..].find("    },\n").unwrap() + "    },\n".len();
     let mut old = studio.clone();
