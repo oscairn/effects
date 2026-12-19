@@ -21,7 +21,7 @@ states/lcr-delay-tweak.state 44100 1e-6
 ../tests/states/0.3.8/delay/mode-6.state 44100 1e-6
 states/tempo-mono-tweak.state 44100 1e-6
 # Reverb 2 on Linux (mode-2 below): 1.0e-4 to 1.8e-4 of the peak against the GCC build, 3e-8 with the modulation at 0
-# (checked on linux-arm64), so the cause is the modulation, not found: the delay tap index is a float cut to an integer.
+# (checked on linux-arm64), so the cause is the modulation, not found (oscairn/effects#41): the delay tap index is a float cut to an integer.
 ../tests/states/0.3.8/reverb/mode-1.state 44100 1e-6
 ../tests/states/0.3.8/reverb/mode-2.state 44100 1e-6 linux=3e-4
 ../tests/states/0.3.8/reverb/mode-3.state 44100 1e-6
