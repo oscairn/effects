@@ -3,7 +3,7 @@
 Oscairn's effects in Rust, on the [Oscairn plugin SDK](https://github.com/oscairn/oscairn/tree/main/sdk/rust). This
 repository replaces the C++ effects of the [oscairn/sst-effects](https://github.com/oscairn/sst-effects) fork
 (oscairn/oscairn#445): each effect is ported, proven equal to the C++ build (same plugin ids and parameters, saved
-states loading unchanged, renders compared), and the Effects package (`org.oscairn.effects`, 0.4.0) ships this build in
+states loading unchanged, renders compared), and the Effects package (`org.oscairn.effects`) ships this build in
 place of the C++ one. Every C++ plugin and mode is ported.
 
 ```text
