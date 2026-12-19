@@ -90,9 +90,10 @@ fn sorted(dir: &Path) -> Vec<PathBuf> {
 fn states_saved_by_published_versions_open_in_this_build() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/states");
     let (mut opened, mut rendered) = (0, 0);
-    for version in sorted(&root).into_iter().filter(|p| p.is_dir()) {
-        for plugin in sorted(&version) {
-            for file in sorted(&plugin).into_iter().filter(|f| f.extension().is_some_and(|e| e == "state")) {
+    // tests/states/<plugin id>/<plugin version>/*.state, the layout oscairn/packages' state check reads.
+    for plugin in sorted(&root).into_iter().filter(|p| p.is_dir()) {
+        for version in sorted(&plugin).into_iter().filter(|p| p.is_dir()) {
+            for file in sorted(&version).into_iter().filter(|f| f.extension().is_some_and(|e| e == "state")) {
                 let text = std::fs::read_to_string(&file).unwrap();
                 let id = &text[18..text.find('\n').unwrap()];
                 let Ok(mut h) = Harness::new(&clap_entry, &CString::new(id).unwrap(), 48000.0, 4096) else { continue };
@@ -132,5 +133,5 @@ fn states_saved_by_published_versions_open_in_this_build() {
     }
     eprintln!("{opened} states opened, {rendered} renders matched");
     assert!(opened > 0);
-    assert_eq!(rendered, 153); // 0.2.0 and 0.2.1 (15 each), 0.3.5 to 0.3.9 (21, 24, 24, 27 and 27)
+    assert_eq!(rendered, 153);
 }
