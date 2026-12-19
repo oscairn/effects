@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The C++ build's saved-state test, kept passing by the port (tests/states, from oscairn/sst-effects): every state a
 //! published Effects version saved, for a plugin this build has, loads; every parameter reads back as saved; the
-//! render is finite; and where the newest version's render digest (.render: the RMS of each 1200 frames, left then
-//! right) exists and the state's mode is ported, the port's render matches it within a relative 1e-4. Then each
+//! render is finite; and where the state has a render digest (.render, written by that version's own build: the RMS of
+//! each 1200 frames, left then right) and the state's mode is ported, the port's render matches it within a relative
+//! 1e-4. Every state of 0.2.0 and later has one; the release's RFC 0043 claim (release/release.conf) starts no earlier. Then each
 //! state saved again by the port loads into a fresh instance and renders the same, bit for bit.
 use oscairn_effects::clap_entry;
 use oscairn_plugin::clap_sys::ext::params::{clap_plugin_params, CLAP_EXT_PARAMS};
@@ -131,5 +132,5 @@ fn states_saved_by_published_versions_open_in_this_build() {
     }
     eprintln!("{opened} states opened, {rendered} renders matched");
     assert!(opened > 0);
-    assert_eq!(rendered, 27); // delay (3), reverb (10), eq (3), dynamics (3), tremolo-rotary (3), chorus (3), amp-chain (2) of 0.3.8
+    assert_eq!(rendered, 153); // 0.2.0 and 0.2.1 (15 each), 0.3.5 to 0.3.9 (21, 24, 24, 27 and 27)
 }
