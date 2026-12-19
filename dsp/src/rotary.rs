@@ -15,11 +15,11 @@
 //! reference it was measured from does, so a rotor arrives in a finite time; its horn speeds up as a lightly damped
 //! second-order rise stopped at the target (the reference's own speed state), so its rate rises slowly at first.
 //!
-//! A model with a [`Cabinet`] (the Yamaha VCM models) replaces the setBfree-style signal path's band split, cabinet
+//! A model with a [`Cabinet`] (a measured model's file carries it) replaces the setBfree-style signal path's band split, cabinet
 //! and tone with its measured ones: each band's crossover filter (scaled by the Crossover control), its drive (a gain
 //! into a curve and one out of it from Drive, always in the path) and its speaker's filters, a gain per band, an AM
 //! scale per rotor, the horn heard from two mouths, the drum heard alike by both microphones, a background noise, and
-//! its tone law (Studio's or Classic's).
+//! its tone, drive and horn speed-up laws ([`Laws`]).
 use crate::eq::{first_order_shelf_at, Biquad};
 use crate::math;
 use crate::oversample::{shape, Drive, DRIVE_SLOPE};
@@ -146,8 +146,8 @@ pub struct Cabinet {
     pub noise_lp_q: f64,
     pub noise_drum_rms: f64,
     pub noise_horn_rms: f64,
-    /// The tone law ([`VcmTone`]).
-    pub tone: VcmTone,
+    /// The tone, drive and horn speed-up laws ([`Laws`]).
+    pub laws: Laws,
     /// A preamp before the band filters (Overdrive's): the curve `u / sqrt(1 + u^2)` on the input over its peak
     /// envelope, its gain `pre_drive_db` at the level 0.1 and rising with the envelope to `pre_drive_power` (0: no
     /// preamp), its fundamental divided back out; out at `pre_drive_out_db`, rising with the envelope to
@@ -158,13 +158,47 @@ pub struct Cabinet {
     pub pre_drive_expand: f64,
 }
 
-/// A measured cabinet's tone law: a first-order high shelf at `VCM_TONE_HIGH_HZ`, `VCM_TONE_HIGH_DB` a step over 64,
-/// and a low shelf at `VCM_TONE_LOW_HZ`, `-VCM_TONE_LOW_DB` a step. Classic: the shelves' steps are Tone's. Studio:
-/// Tone sets the shelves' steps and the drum's and horn's gains through `VCM_STUDIO_TONE`.
+/// A measured cabinet's laws, all data from the model file. Tone: a first-order high shelf at `tone_high_hz`,
+/// `tone_high_db` dB a step over 64, and a first-order low shelf at `tone_low_hz`, `-tone_low_db` dB a step; a step
+/// is 1/127 of the control (Tone 0.5 is the reference's 64 of 127). `tone_table` gives, at Tone 0, 1/4, 1/2, 3/4 and
+/// 1 (linear between), the drum's and the horn's gains as powers of ten and the high and low shelves' steps over 64;
+/// the gains are taken against their value at step 64, where the cabinet's gains were measured, and the steps are
+/// truncated to whole ones when `tone_whole_steps`. Drive: the gain into the curve and the gain out of it, in dB, at
+/// Drive 0, 0.1 ... 1.0, linear between. The horn speeding up: a second-order rise toward the target, stopped there,
+/// its natural frequency times the Horn Accel time (rad) `horn_up_rate`, its damping (the speed's change lost per
+/// radian) `horn_up_damping`, and the speed's change when it starts as a fraction of the rate times the speed it
+/// leaves (none from Stop) `horn_up_kick`.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum VcmTone {
-    Studio,
-    Classic,
+pub struct Laws {
+    pub tone_high_hz: f64,
+    pub tone_high_db: f64,
+    pub tone_low_hz: f64,
+    pub tone_low_db: f64,
+    pub tone_table: [[f64; 4]; 5],
+    pub tone_whole_steps: bool,
+    pub drive_in_db: [f64; 11],
+    pub drive_out_db: [f64; 11],
+    pub horn_up_rate: f64,
+    pub horn_up_damping: f64,
+    pub horn_up_kick: f64,
+}
+
+impl Laws {
+    /// Laws that change nothing: flat shelves, a drive curve with no gain change and a plain horn speed-up. What a
+    /// cabinet without `laws` in its file gets, and what a model without a cabinet runs on (they are not read then).
+    pub const NEUTRAL: Laws = Laws {
+        tone_high_hz: 2000.0,
+        tone_high_db: 0.0,
+        tone_low_hz: 200.0,
+        tone_low_db: 0.0,
+        tone_table: [[0.0; 4]; 5],
+        tone_whole_steps: false,
+        drive_in_db: [0.0; 11],
+        drive_out_db: [0.0; 11],
+        horn_up_rate: 1.0,
+        horn_up_damping: 0.0,
+        horn_up_kick: 1.0,
+    };
 }
 
 impl Model {
@@ -179,41 +213,25 @@ impl Default for Model {
     }
 }
 
-/// The VCM tone's shelves: a first-order high shelf at `VCM_TONE_HIGH_HZ`, `VCM_TONE_HIGH_DB` dB a step over 64, and a
-/// first-order low shelf at `VCM_TONE_LOW_HZ`, `-VCM_TONE_LOW_DB` dB a step over 64. A step is 1/127 of the control
-/// (Tone 0.5 is the reference's 64 of 127).
-pub const VCM_TONE_HIGH_HZ: f64 = 2023.0;
-pub const VCM_TONE_HIGH_DB: f64 = 0.16;
-pub const VCM_TONE_LOW_HZ: f64 = 213.0;
-pub const VCM_TONE_LOW_DB: f64 = 0.1;
-/// The Studio tone law: at Tone 0, 1/4, 1/2, 3/4 and 1 (linear between) the drum's and the horn's gains as powers of
-/// ten, and the high and low shelves' steps over 64 (the step is truncated to a whole one, as the reference's is).
-/// The gains are taken against their value at step 64, where the cabinet's gains were measured.
-pub const VCM_STUDIO_TONE: [[f64; 4]; 5] =
-    [[0.3, -0.1425, 26.0, -64.0], [0.24, -0.1425, 26.0, 0.0], [0.075, 0.0, 0.0, 0.0], [0.1216, 0.1216, 15.0, 15.0], [0.1216, 0.0, 63.0, 35.0]];
-/// The VCM drive law: the gain into the curve and the gain out of it, in dB, at Drive 0, 0.1 ... 1.0 (the
-/// reference's Drive 0-127 in tenths), linear between.
-pub const VCM_DRIVE_IN_DB: [f64; 11] = [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0];
-pub const VCM_DRIVE_OUT_DB: [f64; 11] = [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0];
-/// A measured cabinet's horn speeding up, measured through a render: a second-order
-/// rise toward the target, stopped there. Its natural frequency times the Horn Accel time (rad).
-pub const VCM_HORN_UP_RATE: f64 = 0.997;
-/// Its damping: the speed's change lost per radian.
-pub const VCM_HORN_UP_DAMPING: f64 = 0.0395;
-/// The speed's change when it starts, as a fraction of the rate times the speed it leaves (none from Stop).
-pub const VCM_HORN_UP_KICK: f64 = 0.983;
-
-/// The Studio tone at `tone` (0-1): the drum's and the horn's gains (linear) and the high and low shelves' steps over
-/// 64, whole steps (`VCM_STUDIO_TONE`).
-fn studio_tone(tone: f64) -> (f64, f64, f64, f64) {
+/// The tone at `tone` (0-1) from a law's table: the drum's and the horn's gains (linear) and the high and low
+/// shelves' steps over 64.
+fn table_tone(laws: &Laws, tone: f64) -> (f64, f64, f64, f64) {
+    let table = &laws.tone_table;
     let f = tone.clamp(0.0, 1.0) * 4.0;
     let i = (f as usize).min(4);
-    let (a, b, x) = (VCM_STUDIO_TONE[i], VCM_STUDIO_TONE[i.min(3) + 1], f - i as f64);
+    let (a, b, x) = (table[i], table[i.min(3) + 1], f - i as f64);
     let gain = |n: usize| {
         let (p, q) = (math::powf(10.0, a[n]), math::powf(10.0, b[n]));
         p + x * (q - p)
     };
-    let step = |n: usize| math::floor(a[n] + x * (b[n] - a[n]) + 64.0) - 64.0;
+    let step = |n: usize| {
+        let v = a[n] + x * (b[n] - a[n]);
+        if laws.tone_whole_steps {
+            math::floor(v + 64.0) - 64.0
+        } else {
+            v
+        }
+    };
     (gain(0), gain(1), step(2), step(3))
 }
 
@@ -475,6 +493,7 @@ impl Rotary {
         let model_copy = self.model;
         let model = &model_copy;
         let cabinet = model.cabinet.as_ref();
+        let laws = cabinet.map_or(&Laws::NEUTRAL, |c| &c.laws);
         let (horn_target, drum_target) = match math::round(p[SPEED] as f64) as i32 {
             0 => (0.0, 0.0),
             1 => (p[HORN_SLOW] as f64, p[DRUM_SLOW] as f64),
@@ -506,7 +525,7 @@ impl Rotary {
         }
         if (self.cur[TONE] - self.coeff_cabinet).abs() > 1e-3 {
             match cabinet {
-                Some(c) => self.set_vcm_tone(self.cur[TONE], c.tone),
+                Some(c) => self.set_vcm_tone(self.cur[TONE], &c.laws),
                 None => self.set_cabinet(self.cur[TONE], model.cabinet_q),
             }
             self.coeff_cabinet = self.cur[TONE];
@@ -530,7 +549,7 @@ impl Rotary {
         // damped, starting with the speed's change at the rate times the speed it leaves (none from Stop) and
         // stopped at the target. `horn_a` is that rate per sample.
         let horn_spring = cabinet.is_some() && horn_up;
-        let horn_a = VCM_HORN_UP_RATE / ((p[HORN_ACCEL] as f64).max(1e-3) * self.rate);
+        let horn_a = laws.horn_up_rate / ((p[HORN_ACCEL] as f64).max(1e-3) * self.rate);
         let horn_wait = cabinet.map_or(0, |c| (c.horn_up_delay_ms * 1e-3 * self.rate) as usize);
         self.r_h = model.horn_radius * self.cur[DOPPLER];
         self.r_d = model.drum_radius * self.cur[DOPPLER];
@@ -551,7 +570,7 @@ impl Rotary {
             let i = (x as usize).min(9);
             let f = x - i as f64;
             let db = |t: &[f64; 11]| t[i] + f * (t[i + 1] - t[i]);
-            (math::powf(10.0, db(&VCM_DRIVE_IN_DB) / 20.0) as f32, math::powf(10.0, db(&VCM_DRIVE_OUT_DB) / 20.0) as f32)
+            (math::powf(10.0, db(&laws.drive_in_db) / 20.0) as f32, math::powf(10.0, db(&laws.drive_out_db) / 20.0) as f32)
         };
         let (vcm_horn, vcm_drum) = (vcm_law(horn_drive), vcm_law(drum_drive));
         // The reciprocals of each band's ceilings, above and below.
@@ -639,10 +658,10 @@ impl Rotary {
                 // Waiting, `pull` holds the speed it leaves; when the wait ends it becomes the first change.
                 self.horn.wait -= 1;
                 if self.horn.wait == 0 {
-                    self.horn.pull *= VCM_HORN_UP_KICK * horn_a;
+                    self.horn.pull *= laws.horn_up_kick * horn_a;
                 }
             } else if horn_spring {
-                self.horn.pull += horn_a * (horn_a * (horn_target - self.horn.speed) - VCM_HORN_UP_DAMPING * self.horn.pull);
+                self.horn.pull += horn_a * (horn_a * (horn_target - self.horn.speed) - laws.horn_up_damping * self.horn.pull);
                 self.horn.speed = (self.horn.speed + self.horn.pull).min(horn_target);
             } else {
                 self.horn.speed = approach(self.horn.speed, horn_target, horn_aim, horn_k);
@@ -800,22 +819,13 @@ impl Rotary {
 
     /// The VCM tone's shelves (the Studio tone's gains are in `run`); the cabinet's fixed high-pass as
     /// `set_cabinet` builds it.
-    fn set_vcm_tone(&mut self, tone: f64, law: VcmTone) {
+    fn set_vcm_tone(&mut self, tone: f64, laws: &Laws) {
+        let (now, mid) = (table_tone(laws, tone), table_tone(laws, 64.0 / 127.0));
+        self.tone_gains = (now.0 / mid.0, now.1 / mid.1);
         // Each shelf's step over 64.
-        let (high, low) = match law {
-            VcmTone::Studio => {
-                let (now, mid) = (studio_tone(tone), studio_tone(64.0 / 127.0));
-                self.tone_gains = (now.0 / mid.0, now.1 / mid.1);
-                (now.2, now.3)
-            }
-            VcmTone::Classic => {
-                self.tone_gains = (1.0, 1.0);
-                (tone.clamp(0.0, 1.0) * 127.0 - 64.0, tone.clamp(0.0, 1.0) * 127.0 - 64.0)
-            }
-        };
-        let (high, low) = (VCM_TONE_HIGH_DB * high, -VCM_TONE_LOW_DB * low);
-        first_order_shelf_at(&mut self.tone_bq[0], VCM_TONE_HIGH_HZ, high, true, self.rate);
-        first_order_shelf_at(&mut self.tone_bq[1], VCM_TONE_LOW_HZ, low, false, self.rate);
+        let (high, low) = (laws.tone_high_db * now.2, -laws.tone_low_db * now.3);
+        first_order_shelf_at(&mut self.tone_bq[0], laws.tone_high_hz, high, true, self.rate);
+        first_order_shelf_at(&mut self.tone_bq[1], laws.tone_low_hz, low, false, self.rate);
         self.set_cabinet(tone, 0.7);
     }
 

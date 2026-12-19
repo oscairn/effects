@@ -1,9 +1,31 @@
 #![allow(dead_code)]
-use oscairn_effects_dsp::rotary::{Cabinet, Model, VcmTone};
+use oscairn_effects_dsp::rotary::{Cabinet, Laws, Model};
 use serde_json::Value;
 use std::path::Path;
 
-const FILES: [&str; 5] = ["setbfree.json", "custom.json", "yamaha-vcm-studio.json", "yamaha-vcm-classic.json", "yamaha-vcm-overdrive.json"];
+/// Model 0 is the built-in Neutral (`Model::DEFAULT`); the rest are files.
+const FILES: [&str; 5] =
+    ["", "Models/custom.json", "Models-Yamaha/yamaha-vcm-studio.json", "Models-Yamaha/yamaha-vcm-classic.json", "Models-Yamaha/yamaha-vcm-overdrive.json"];
+
+fn arr<const N: usize>(v: &Value) -> [f64; N] {
+    std::array::from_fn(|i| v[i].as_f64().unwrap())
+}
+
+fn laws(v: &Value) -> Laws {
+    Laws {
+        tone_high_hz: f(v, "tone_high_hz"),
+        tone_high_db: f(v, "tone_high_db"),
+        tone_low_hz: f(v, "tone_low_hz"),
+        tone_low_db: f(v, "tone_low_db"),
+        tone_table: std::array::from_fn(|i| arr(&v["tone_table"][i])),
+        tone_whole_steps: v["tone_whole_steps"].as_bool().unwrap(),
+        drive_in_db: arr(&v["drive_in_db"]),
+        drive_out_db: arr(&v["drive_out_db"]),
+        horn_up_rate: f(v, "horn_up_rate"),
+        horn_up_damping: f(v, "horn_up_damping"),
+        horn_up_kick: f(v, "horn_up_kick"),
+    }
+}
 
 fn f(v: &Value, k: &str) -> f64 {
     v[k].as_f64().unwrap_or_else(|| panic!("missing/invalid f64 `{k}`"))
@@ -20,7 +42,10 @@ pub fn shipped_all() -> [Model; 5] {
 
 pub fn shipped(index: usize) -> Model {
     let name = FILES[index.min(FILES.len() - 1)];
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models").join(name);
+    if name.is_empty() {
+        return Model::DEFAULT;
+    }
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(name);
     let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path:?}: {e}"))).unwrap();
     let cabinet = v.get("cabinet").and_then(Value::as_object).map(|c| {
         let c = Value::Object(c.clone());
@@ -57,11 +82,7 @@ pub fn shipped(index: usize) -> Model {
             noise_lp_q: f(&c, "noise_lp_q"),
             noise_drum_rms: f(&c, "noise_drum_rms"),
             noise_horn_rms: f(&c, "noise_horn_rms"),
-            tone: match c["tone"].as_str().unwrap() {
-                "studio" => VcmTone::Studio,
-                "classic" => VcmTone::Classic,
-                other => panic!("unknown tone {other:?}"),
-            },
+            laws: laws(&c["laws"]),
             pre_drive_db: f(&c, "pre_drive_db"),
             pre_drive_power: f(&c, "pre_drive_power"),
             pre_drive_out_db: f(&c, "pre_drive_out_db"),

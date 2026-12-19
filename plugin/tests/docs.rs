@@ -140,9 +140,9 @@ fn parameters_md_matches_the_parameter_lists() {
 #[test]
 fn models_md_matches_the_model() {
     let (first, count, _) = rotary_model();
-    let models_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models");
+    let models_dir = ["Models", "Models-Yamaha"].map(|f| Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(f));
     let mut refused = Vec::new();
-    let shipped = rotary_model::list(&[models_dir], &mut refused);
+    let shipped = rotary_model::list(&models_dir, &mut refused);
     assert!(refused.is_empty(), "shipped Models/ had refused files: {refused:?}");
     assert_eq!(shipped.len(), SHIPPED_IDS.len());
     let doc = rows("../docs/models.md", |c| c.parse::<u32>().is_ok());
@@ -152,7 +152,7 @@ fn models_md_matches_the_model() {
         assert_eq!(row[1], m.name, "docs/models.md name for model {i}");
         assert_eq!(row[2], m.id, "docs/models.md id for model {i}");
         let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(&row[3]);
-        assert!(file.is_file(), "docs/models.md file {} does not exist", row[3]);
+        assert!(row[3] == "built in" || file.is_file(), "docs/models.md file {} does not exist", row[3]);
     }
     // The model's fields are the `count` ids from `first`.
     let fields: BTreeSet<u32> = (first..first + count as u32).collect();

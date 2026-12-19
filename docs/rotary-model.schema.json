@@ -133,7 +133,6 @@
         "noise_lp_q",
         "noise_drum_rms",
         "noise_horn_rms",
-        "tone",
         "pre_drive_db",
         "pre_drive_power",
         "pre_drive_out_db",
@@ -180,11 +179,36 @@
         "noise_lp_q": { "description": "Background noise low-pass Q.", "type": "number", "minimum": 0.1, "maximum": 20 },
         "noise_drum_rms": { "description": "Background noise RMS into the drum band at Noise 0 dB.", "type": "number", "minimum": 0, "maximum": 4 },
         "noise_horn_rms": { "description": "Background noise RMS into the horn band at Noise 0 dB.", "type": "number", "minimum": 0, "maximum": 4 },
-        "tone": { "description": "Tone law: 'studio' (table of band gains and shelf steps) or 'classic' (linear shelf steps).", "enum": ["studio", "classic"] },
+        "tone": { "description": "Older files: 'studio' or 'classic'. Read and ignored; the tone law is in `laws`.", "enum": ["studio", "classic"] },
+        "laws": { "$ref": "#/$defs/laws" },
         "pre_drive_db": { "description": "Preamp drive gain at reference envelope level 0.1, dB.", "type": "number", "minimum": -48, "maximum": 48 },
         "pre_drive_power": { "description": "Preamp drive gain envelope exponent (0 disables the preamp).", "type": "number", "minimum": 0, "maximum": 4 },
         "pre_drive_out_db": { "description": "Preamp output gain, dB.", "type": "number", "minimum": -48, "maximum": 48 },
         "pre_drive_expand": { "description": "Preamp output gain envelope exponent.", "type": "number", "minimum": 0, "maximum": 4 }
+      }
+    },
+    "laws": {
+      "description": "The tone, drive and horn speed-up laws of a measured cabinet. Every field is optional; what a file leaves out is the neutral law (no change).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tone_high_hz": { "description": "High shelf corner, Hz.", "type": "number", "minimum": 20, "maximum": 20000 },
+        "tone_high_db": { "description": "High shelf dB a step over 64 (a step is 1/127 of Tone).", "type": "number", "minimum": -4, "maximum": 4 },
+        "tone_low_hz": { "description": "Low shelf corner, Hz.", "type": "number", "minimum": 20, "maximum": 20000 },
+        "tone_low_db": { "description": "Low shelf: minus this many dB a step over 64.", "type": "number", "minimum": -4, "maximum": 4 },
+        "tone_table": {
+          "description": "At Tone 0, 1/4, 1/2, 3/4 and 1 (linear between): the drum's and the horn's gains as powers of ten (-4 to 4), then the high and low shelves' steps over 64 (-128 to 128).",
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } }
+        },
+        "tone_whole_steps": { "description": "Truncate the shelf steps to whole ones.", "type": "boolean" },
+        "drive_in_db": { "description": "Gain into the drive curve at Drive 0, 0.1 ... 1.0, dB.", "type": "array", "minItems": 11, "maxItems": 11, "items": { "type": "number", "minimum": -48, "maximum": 48 } },
+        "drive_out_db": { "description": "Gain out of the drive curve at Drive 0, 0.1 ... 1.0, dB.", "type": "array", "minItems": 11, "maxItems": 11, "items": { "type": "number", "minimum": -48, "maximum": 48 } },
+        "horn_up_rate": { "description": "The horn speeding up: natural frequency times the Horn Accel time, rad.", "type": "number", "minimum": 0.01, "maximum": 10 },
+        "horn_up_damping": { "description": "The horn speeding up: the speed's change lost per radian.", "type": "number", "minimum": 0, "maximum": 5 },
+        "horn_up_kick": { "description": "The horn speeding up: its first change, as a fraction of the rate times the speed it leaves.", "type": "number", "minimum": 0, "maximum": 5 }
       }
     }
   }
