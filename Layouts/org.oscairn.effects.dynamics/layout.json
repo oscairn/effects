@@ -15,7 +15,7 @@
   "pages": [
     {
       "id": "circuit-compressor",
-      "title": "Circuit Compressor",
+      "title": "Yamaha VCM Compressor 376",
       "elements": [
         {
           "element": "list",
@@ -93,7 +93,7 @@
     },
     {
       "id": "compressor-a",
-      "title": "Compressor A",
+      "title": "Yamaha Classic Compressor",
       "elements": [
         {
           "element": "list",
