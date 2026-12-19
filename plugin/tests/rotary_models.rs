@@ -28,6 +28,26 @@ const PREV_VCM_DEFAULTS: [f64; 9] =
 
 const PREV_DEFAULTS: [[f64; 9]; 5] = [PREV_SETBFREE_DEFAULTS, PREV_SETBFREE_DEFAULTS, PREV_VCM_DEFAULTS, PREV_VCM_DEFAULTS, PREV_VCM_DEFAULTS];
 
+/// The laws as the code had them before they were data.
+const PREV_LAWS_STUDIO: Laws = Laws {
+    tone_high_hz: 2023.0,
+    tone_high_db: 0.16,
+    tone_low_hz: 213.0,
+    tone_low_db: 0.1,
+    tone_table: [[0.3, -0.1425, 26.0, -64.0], [0.24, -0.1425, 26.0, 0.0], [0.075, 0.0, 0.0, 0.0], [0.1216, 0.1216, 15.0, 15.0], [0.1216, 0.0, 63.0, 35.0]],
+    tone_whole_steps: true,
+    drive_in_db: [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0],
+    drive_out_db: [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0],
+    horn_up_rate: 0.997,
+    horn_up_damping: 0.0395,
+    horn_up_kick: 0.983,
+};
+const PREV_LAWS_CLASSIC: Laws = Laws {
+    tone_table: [[0.0, 0.0, -64.0, -64.0], [0.0, 0.0, -32.25, -32.25], [0.0, 0.0, -0.5, -0.5], [0.0, 0.0, 31.25, 31.25], [0.0, 0.0, 63.0, 63.0]],
+    tone_whole_steps: false,
+    ..PREV_LAWS_STUDIO
+};
+
 const PREV_VCM: Cabinet = Cabinet {
     drum_lp: 0.588,
     drum_lp_q: 0.651,
@@ -60,7 +80,7 @@ const PREV_VCM: Cabinet = Cabinet {
     noise_lp_q: 0.707,
     noise_drum_rms: 0.0902,
     noise_horn_rms: 0.0356,
-    tone: VcmTone::Studio,
+    laws: PREV_LAWS_STUDIO,
     pre_drive_db: 0.0,
     pre_drive_power: 0.0,
     pre_drive_out_db: 0.0,
@@ -99,7 +119,7 @@ const PREV_VCM_CLASSIC: Cabinet = Cabinet {
     noise_lp_q: 0.707,
     noise_drum_rms: 0.0902,
     noise_horn_rms: 0.0356,
-    tone: VcmTone::Classic,
+    laws: PREV_LAWS_CLASSIC,
     pre_drive_db: 0.0,
     pre_drive_power: 0.0,
     pre_drive_out_db: 0.0,
@@ -138,7 +158,7 @@ const PREV_VCM_OVERDRIVE: Cabinet = Cabinet {
     noise_lp_q: 0.707,
     noise_drum_rms: 0.17,
     noise_horn_rms: 0.067,
-    tone: VcmTone::Classic,
+    laws: PREV_LAWS_CLASSIC,
     pre_drive_db: 2.0,
     pre_drive_power: 0.5,
     pre_drive_out_db: 2.0,
@@ -199,10 +219,7 @@ fn render_dsp(model: Model, defaults: [f64; 9]) -> Vec<f32> {
 
 #[test]
 fn shipped_models_are_bit_identical_to_compiled_constants() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models");
-    let mut refused = Vec::new();
-    let loaded = rotary_model::list(&[dir], &mut refused);
-    assert!(refused.is_empty(), "refused shipped files: {refused:?}");
+    let loaded = shipped_by_id();
     assert_eq!(loaded.len(), 5);
     for (i, m) in loaded.iter().enumerate() {
         assert_eq!(m.id, SHIPPED_IDS[i], "index {i} id");
@@ -228,7 +245,7 @@ fn with(extra: &str) -> String {
 
 #[test]
 fn hostile_json_is_refused() {
-    let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models/yamaha-vcm-studio.json")).unwrap();
+    let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/yamaha-vcm-studio.json")).unwrap();
     let cases = [
         ("".to_string(), "not valid JSON"),
         ("{".to_string(), "not valid JSON"),
@@ -258,7 +275,12 @@ fn hostile_json_is_refused() {
         (studio.replace(r#""horn_drive_ceiling": 0.62"#, r#""horn_drive_ceiling": -1.0"#), "0.0001 to 100"),
         (studio.replace(r#""drive_asymmetry": 0.947"#, r#""drive_asymmetry": 0.0"#), "0.0001 to 100"),
         (studio.replace(r#""noise_horn_rms": 0.0356"#, r#""noise_horn_rms": 0.0"#), "noise_horn_rms"),
-        (studio.replace(r#""tone": "studio""#, r#""tone": "bright""#), "\"studio\" or \"classic\""),
+        (studio.replace(r#""pre_drive_expand": 0.0"#, r#""pre_drive_expand": 0.0, "tone": "bright""#), "\"studio\" or \"classic\""),
+        (studio.replace(r#""horn_up_rate": 0.997"#, r#""horn_up_rate": 0.0"#), "0.01 to 10"),
+        (studio.replace(r#""tone_whole_steps": true"#, r#""tone_whole_steps": 1"#), "not a boolean"),
+        (studio.replace(r#""tone_high_db": 0.16"#, r#""tone_high_db": 0.16, "extra": 1"#), "unknown field `extra`"),
+        (studio.replace(r#""tone_whole_steps": true,"#, r#""tone_whole_steps": true, "tone_table": [[0.0]],"#), "tone_table"),
+        (studio.replace(r#""drive_in_db": [-9.0,"#, r#""drive_in_db": [-9.0, -9.0,"#), "array of 11"),
         (studio.replace(r#""horn_dip": [0.0, 1.0, 0.0]"#, r#""horn_dip": [0.0, 1.0]"#), "expected [hz, q, db]"),
         (studio.replace(r#""drum_mono": true"#, r#""drum_mono": 1"#), "not a boolean"),
         (studio.replace(r#""pre_drive_expand": 0.0"#, r#""pre_drive_expand": 0.0, "extra": 1"#), "unknown field `extra`"),
@@ -301,8 +323,8 @@ fn hostile_paths_oversized_and_symlinks_are_refused() {
     fs::write(models.join("z-dup.json"), MINIMAL.replace("Test", "Duplicate")).unwrap();
     let mut refused = Vec::new();
     let loaded = rotary_model::list(&[models], &mut refused);
-    assert_eq!(loaded.len(), 1);
-    assert_eq!(loaded[0].name, "Test");
+    assert_eq!(loaded.len(), 2, "Neutral and the one good file");
+    assert_eq!(loaded[1].name, "Test");
     assert!(refused.len() >= 3, "expected bad/huge/dup (and symlink) refused, got {refused:?}");
     let _ = fs::remove_dir_all(&dir);
 }
@@ -349,7 +371,7 @@ unsafe extern "C" fn mock_library_root(host: *const c_void, id: *const c_char, _
     let h = unsafe { &*(host as *const clap_host) };
     let roots = unsafe { &*(h.host_data as *const MockRoots) };
     let id = unsafe { CStr::from_ptr(id) };
-    let chosen = if id == c"org.oscairn.rotary.models" {
+    let chosen = if id == c"org.oscairn.rotary.models" || id == c"org.oscairn.rotary.models-yamaha" {
         &roots.shipped
     } else if id == c"org.oscairn.rotary.user-models" {
         &roots.user
@@ -379,7 +401,7 @@ fn oscairn_assets_discovers_shipped_and_user_models() {
     // Duplicate of a shipped id must be refused so the shipped one stays first.
     fs::write(
         user_models.join("override-setbfree.json"),
-        r#"{"kind":"org.oscairn.rotary/model","version":1,"id":"org.oscairn.rotary.setbfree","name":"Hijack"}"#,
+        r#"{"kind":"org.oscairn.rotary/model","version":1,"id":"org.oscairn.rotary.neutral","name":"Hijack"}"#,
     )
     .unwrap();
 
@@ -413,7 +435,7 @@ fn oscairn_assets_discovers_shipped_and_user_models() {
 
         let mut buf = [0 as c_char; 128];
         assert!((*params).value_to_text.unwrap()(plugin, 1, 0.0, buf.as_mut_ptr(), buf.len() as u32));
-        assert_eq!(CStr::from_ptr(buf.as_ptr()).to_str().unwrap(), "setBfree");
+        assert_eq!(CStr::from_ptr(buf.as_ptr()).to_str().unwrap(), "Neutral");
         assert!((*params).value_to_text.unwrap()(plugin, 1, 5.0, buf.as_mut_ptr(), buf.len() as u32));
         assert_eq!(CStr::from_ptr(buf.as_ptr()).to_str().unwrap(), "Wide Horn");
 
@@ -424,4 +446,102 @@ fn oscairn_assets_discovers_shipped_and_user_models() {
         (*plugin).destroy.unwrap()(plugin);
     }
     let _ = fs::remove_dir_all(&user_root);
+}
+
+/// FNV-1a over the bit patterns of a render.
+fn fnv(samples: &[f32]) -> u64 {
+    samples.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, s| (h ^ s.to_bits() as u64).wrapping_mul(0x0000_0100_0000_01b3))
+}
+
+/// A long render with the drive on, the speed switched up and down, the tone swept and the noise on.
+fn render_long(model: Model, defaults: [f64; 9]) -> Vec<f32> {
+    let rate = 48000.0;
+    let mut r = Rotary::new(rate);
+    r.set_model(model);
+    let mut mem = vec![0.0f32; Rotary::memory(rate)];
+    r.clear(&mut mem);
+    let mut p = [0.0f32; MAX_PARAMS];
+    p[HORN_LEVEL] = 0.8;
+    p[DRUM_LEVEL] = 0.8;
+    for i in 0..9 {
+        p[HORN_SLOW + i] = defaults[i] as f32;
+    }
+    p[DOPPLER] = 0.7;
+    p[AM] = 0.7;
+    p[MIC_DISTANCE] = 0.42;
+    p[MIC_ANGLE] = 90.0;
+    p[MIX] = 1.0;
+    p[DRIVE_HORN] = 1.0;
+    p[DRIVE_ROTOR] = 1.0;
+    p[NOISE] = -40.0;
+    let mut out = Vec::new();
+    for b in 0..600 {
+        p[SPEED] = [1.0, 2.0, 1.0, 2.0, 0.0, 2.0][b / 100];
+        p[TONE] = ((b % 100) as f32) / 99.0;
+        p[DRIVE] = 0.05 + 0.9 * (((b / 7) % 11) as f32) / 10.0;
+        let mut l: Vec<f32> = (0..128).map(|i| ((b * 128 + i) as f32 * 0.045).sin() * 0.4 + ((b * 128 + i) as f32 * 0.13).cos() * 0.2).collect();
+        let mut ri = l.clone();
+        r.run(&p, &mut mem, &mut l, &mut ri);
+        out.extend_from_slice(&l);
+        out.extend_from_slice(&ri);
+    }
+    out
+}
+
+/// The shipped models by id, from `Models/` and, when it is there, `Models-Yamaha/`.
+fn shipped_by_id() -> Vec<rotary_model::RotaryModel> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let folders: Vec<PathBuf> = ["Models", "Models-Yamaha"].iter().map(|f| root.join(f)).collect();
+    let mut refused = Vec::new();
+    let list = rotary_model::list(&folders, &mut refused);
+    assert!(refused.is_empty(), "{refused:?}");
+    list
+}
+
+/// What `origin/main` rendered for each model (hash of 600 blocks' bits, see `render_long`).
+const GOLDEN: [(&str, u64); 5] = [
+    ("org.oscairn.rotary.neutral", 0x9deba77acc66a501),
+    ("org.oscairn.rotary.custom", 0x572159745edd4304),
+    ("org.oscairn.rotary.yamaha-vcm-studio", 0x47552e22bbef6951),
+    ("org.oscairn.rotary.yamaha-vcm-classic", 0x57b0bdf9ac87eefb),
+    ("org.oscairn.rotary.yamaha-vcm-overdrive", 0x9d82a0fb6b3fbefc),
+];
+
+#[test]
+fn every_shipped_model_renders_what_main_rendered() {
+    let list = shipped_by_id();
+    for (id, want) in GOLDEN {
+        let m = list.iter().find(|m| m.id == id).unwrap_or_else(|| panic!("{id} not loaded"));
+        let got = fnv(&render_long(m.model, m.defaults));
+        assert_eq!(got, want, "{id} renders differently");
+    }
+}
+
+#[test]
+fn a_file_without_laws_or_with_the_old_tone_name_still_loads() {
+    let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/yamaha-vcm-studio.json")).unwrap();
+    let start = studio.find("    \"laws\": {").unwrap();
+    let end = start + studio[start..].find("    },\n").unwrap() + "    },\n".len();
+    let mut old = studio.clone();
+    old.replace_range(start..end, "    \"tone\": \"studio\",\n");
+    let m = rotary_model::parse(&old).unwrap();
+    assert_eq!(m.model.cabinet.unwrap().laws, Laws::NEUTRAL, "an older file's cabinet runs on the neutral laws");
+    let mut without = studio;
+    without.replace_range(start..end, "");
+    assert_eq!(rotary_model::parse(&without).unwrap().model, m.model);
+}
+
+#[test]
+fn a_missing_maker_folder_leaves_neutral_and_the_others() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut refused = Vec::new();
+    let list = rotary_model::list(&[root.join("Models"), root.join("Models-Yamaha-not-installed")], &mut refused);
+    assert!(refused.is_empty());
+    let ids: Vec<&str> = list.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(ids, [BUILT_IN_ID, "org.oscairn.rotary.custom"]);
+    // A state naming one of the left-out models is reported and loads Neutral.
+    let notice = rotary_model::find(&list, "org.oscairn.rotary.yamaha-vcm-studio").unwrap_err();
+    assert!(notice.contains("yamaha-vcm-studio") && notice.contains("Neutral"), "{notice}");
+    assert_eq!(rotary_model::find(&list, "org.oscairn.rotary.custom"), Ok(1));
+    assert_eq!(rotary_model::find(&list, "org.oscairn.rotary.setbfree"), Ok(0));
 }
