@@ -161,7 +161,7 @@
     },
     {
       "id": "hall-a",
-      "title": "Hall A",
+      "title": "Yamaha REV-X Hall",
       "elements": [
         {
           "element": "list",
@@ -227,7 +227,7 @@
     },
     {
       "id": "hall-b",
-      "title": "Hall B",
+      "title": "Yamaha SPX Hall",
       "elements": [
         {
           "element": "list",
@@ -373,7 +373,7 @@
     },
     {
       "id": "hall-c",
-      "title": "Hall C",
+      "title": "Yamaha R3 Hall",
       "elements": [
         {
           "element": "list",
@@ -446,7 +446,7 @@
     },
     {
       "id": "hall-d",
-      "title": "Hall D",
+      "title": "Yamaha HD Hall",
       "elements": [
         {
           "element": "list",

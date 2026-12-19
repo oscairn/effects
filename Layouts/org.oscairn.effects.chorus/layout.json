@@ -15,7 +15,7 @@
   "pages": [
     {
       "id": "chorus-a",
-      "title": "Chorus A",
+      "title": "Yamaha G Chorus",
       "elements": [
         {
           "element": "list",
@@ -189,7 +189,7 @@
     },
     {
       "id": "chorus-b",
-      "title": "Chorus B",
+      "title": "Yamaha SPX Chorus",
       "elements": [
         {
           "element": "list",
@@ -363,7 +363,7 @@
     },
     {
       "id": "dual-modulator",
-      "title": "Dual Modulator",
+      "title": "Yamaha 2 Modulator",
       "elements": [
         {
           "element": "list",
@@ -549,7 +549,7 @@
     },
     {
       "id": "chorus-c",
-      "title": "Chorus C",
+      "title": "Yamaha Symphonic",
       "elements": [
         {
           "element": "list",
@@ -699,7 +699,7 @@
     },
     {
       "id": "dual-detune",
-      "title": "Dual Detune",
+      "title": "Yamaha Ensemble Detune",
       "elements": [
         {
           "element": "list",
