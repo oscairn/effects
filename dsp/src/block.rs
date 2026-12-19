@@ -21,7 +21,7 @@ pub struct Framed<K: Kernel> {
 }
 
 /// Any frame other than zero (NaN included).
-fn sound(l: &[f32], r: &[f32]) -> bool {
+pub fn sound(l: &[f32], r: &[f32]) -> bool {
     l.iter().zip(r).fold(false, |any, (a, b)| any | (*a != 0.0) | (*b != 0.0))
 }
 

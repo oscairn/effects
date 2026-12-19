@@ -2,11 +2,12 @@
 //! The per-block cost of one plugin mode, for counting instructions on the device's CPU class (tests/cost-a53.sh).
 //! The Rust counterpart of the C++ build's OscairnEffectsCost tool, with the same arguments and signals:
 //!
-//!   cost <plugin-id> <rate> <blocks> <signal|low|full|silence> ["Module/Name=value" ...]
+//!   cost <plugin-id> <rate> <blocks> <signal|mono|low|full|silence> ["Module/Name=value" ...]
 //!
 //! Activates the plugin at <rate> with 128-frame blocks, runs one second to warm up, then <blocks> blocks inside
 //! `cost_run`, which callgrind (`--toggle-collect=*cost_run*`) counts alone. The signal is deterministic noise (low:
-//! 1/64 of it, full: four times it); silence is zeros, after the warm-up's tail has ended.
+//! 1/64 of it, full: four times it; mono: the same in both channels, where signal has the right one inverted, which
+//! an effect that sums its inputs turns into silence); silence is zeros, after the warm-up's tail has ended.
 use oscairn_effects::clap_entry;
 use oscairn_plugin::clap_sys::audio_buffer::clap_audio_buffer;
 use oscairn_plugin::clap_sys::events::{clap_input_events, clap_output_events};
@@ -26,6 +27,7 @@ struct Host {
     or: Vec<f32>,
     seed: u32,
     gain: f64,
+    mono: bool,
 }
 
 unsafe extern "C" fn no_events(_: *const clap_input_events) -> u32 {
@@ -43,7 +45,7 @@ impl Host {
         for i in 0..FRAMES {
             self.seed = self.seed.wrapping_mul(1664525).wrapping_add(1013904223);
             self.l[i] = if self.gain != 0.0 { ((f64::from(self.seed) / 4294967296.0 - 0.5) * self.gain) as f32 } else { 0.0 };
-            self.r[i] = -self.l[i];
+            self.r[i] = if self.mono { self.l[i] } else { -self.l[i] };
         }
         let mut ins = [self.l.as_mut_ptr(), self.r.as_mut_ptr()];
         let mut outs = [self.ol.as_mut_ptr(), self.or.as_mut_ptr()];
@@ -120,7 +122,7 @@ fn stage_models() {
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 5 {
-        eprintln!("usage: {} <plugin-id> <rate> <blocks> <signal|low|full|silence> [\"Module/Name=value\" ...]", a[0]);
+        eprintln!("usage: {} <plugin-id> <rate> <blocks> <signal|mono|low|full|silence> [\"Module/Name=value\" ...]", a[0]);
         std::process::exit(2);
     }
     let rate: f64 = a[2].parse().unwrap();
@@ -144,7 +146,7 @@ fn main() {
         "full" => 2.0,
         _ => 0.5,
     };
-    let mut host = Host { h, l: vec![0.0; FRAMES], r: vec![0.0; FRAMES], ol: vec![0.0; FRAMES], or: vec![0.0; FRAMES], seed: 1, gain };
+    let mut host = Host { h, l: vec![0.0; FRAMES], r: vec![0.0; FRAMES], ol: vec![0.0; FRAMES], or: vec![0.0; FRAMES], seed: 1, gain, mono: a[4] == "mono" };
     let warm = (rate / FRAMES as f64).ceil() as usize;
     (0..warm).for_each(|_| host.block());
     if a[4] == "silence" {
@@ -153,4 +155,6 @@ fn main() {
     }
     // Callgrind counts only inside the measured calls, and they are the last thing the process does.
     cost_run(&mut host, blocks);
+    // Where a parameter should change the sound, this tells whether it did.
+    eprintln!("last block: sum |out| {:.6}", host.ol.iter().chain(&host.or).map(|x| f64::from(x.abs())).sum::<f64>());
 }

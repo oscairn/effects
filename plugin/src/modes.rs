@@ -6,6 +6,7 @@
 use crate::denormals::Ftz;
 use crate::tables;
 use crate::text::Fmt;
+use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{amp_chain, chorus, cross, delays, dynamics, eqs, hall, monotank, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS};
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
@@ -354,7 +355,7 @@ impl<C: Category> Plugin for ModeFx<C> {
         // Asleep and nothing coming in: a host honoring CLAP_PROCESS_SLEEP would not make this call, so it plays
         // silence and changes nothing. (shortcut: per run, where the C++ build looks at the whole host block; they
         // differ only in a block with an event after silent frames.)
-        if asleep && left.iter().chain(right.iter()).all(|&x| x == 0.0) {
+        if asleep && !sound(left, right) {
             left.fill(0.0);
             right.fill(0.0);
             return;
