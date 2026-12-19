@@ -15,7 +15,7 @@
   "pages": [
     {
       "id": "rotary-a",
-      "title": "Rotary A",
+      "title": "Yamaha Rotary Speaker 1",
       "elements": [
         {
           "element": "list",
@@ -153,7 +153,7 @@
     },
     {
       "id": "rotary-a-eq",
-      "title": "Rotary A EQ",
+      "title": "Yamaha Rotary Speaker 1 EQ",
       "elements": [
         {
           "element": "slider",
@@ -219,7 +219,7 @@
     },
     {
       "id": "auto-pan",
-      "title": "Auto Pan",
+      "title": "Yamaha Auto Pan",
       "elements": [
         {
           "element": "list",
@@ -393,7 +393,7 @@
     },
     {
       "id": "tremolo",
-      "title": "Tremolo",
+      "title": "Yamaha Tremolo",
       "elements": [
         {
           "element": "list",
