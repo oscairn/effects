@@ -3,8 +3,8 @@
 Oscairn's effects in Rust, on the [Oscairn plugin SDK](https://github.com/oscairn/oscairn/tree/main/sdk/rust). This
 repository replaces the C++ effects of the [oscairn/sst-effects](https://github.com/oscairn/sst-effects) fork
 (oscairn/oscairn#445): each effect is ported, proven equal to the C++ build (same plugin ids and parameters, saved
-states loading unchanged, renders compared), and only then does the Effects package switch to this build. The port is
-in progress; the C++ build is still the one Oscairn ships.
+states loading unchanged, renders compared), and the Effects package (`org.oscairn.effects`, 0.4.0) ships this build in
+place of the C++ one. Every C++ plugin and mode is ported.
 
 ```text
 dsp/       oscairn-effects-dsp: the effect kernels, no_std, no allocation
@@ -16,27 +16,25 @@ release/   the release manifest and its RFC 0043 claims
 
 Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates.
 
-## Ported so far
+## Plugins
 
-| Plugin | Id | Ported | Not yet |
-| --- | --- | --- | --- |
-| Oscairn FX Delay | `org.oscairn.effects.delay` | all (modes 1-6: Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono) | |
-| Oscairn FX Reverb | `org.oscairn.effects.reverb` | all (modes 1-9: Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall (tank), Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate (mono tank)) | |
-| Oscairn FX EQ | `org.oscairn.effects.eq` | all (modes 1-4: Yamaha VCM EQ 501, Two-band, Three-band, Master EQ) | |
-| Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | all (modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor) | |
-| Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | all (modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo) | |
-| Oscairn FX Chorus | `org.oscairn.effects.chorus` | all (modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune) | |
-| Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | all (mode 1: Yamaha Multi FX) | |
-| Oscairn Delay | `org.oscairn.delay` | all (moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441) | |
-
-All C++ plugins and modes are now ported.
+| Plugin | Id | Modes |
+| --- | --- | --- |
+| Oscairn FX Delay | `org.oscairn.effects.delay` | modes 1-6: Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono |
+| Oscairn FX Reverb | `org.oscairn.effects.reverb` | modes 1-9: Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall (tank), Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate (mono tank) |
+| Oscairn FX EQ | `org.oscairn.effects.eq` | modes 1-4: Yamaha VCM EQ 501, Two-band, Three-band, Master EQ |
+| Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor |
+| Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo |
+| Oscairn FX Chorus | `org.oscairn.effects.chorus` | modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune |
+| Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | mode 1: Yamaha Multi FX |
+| Oscairn Delay | `org.oscairn.delay` | moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441 |
 
 Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and models are documented in
 [docs/rotary.md](docs/rotary.md), which a test keeps in step with the code.
 
 Every plugin lists all of its C++ counterpart's parameters, with the same ids, names, modules, ranges, defaults,
 flags and value texts (`plugin/src/tables.rs`, written by `compare/tables/gen.py` from the C++ build's own
-parameter list). A mode not ported yet passes its input through.
+parameter list).
 Every parameter of every plugin is documented in [docs/parameters.md](docs/parameters.md), and the rotary's
 models in [docs/models.md](docs/models.md); `plugin/tests/docs.rs` fails when the docs and the code disagree.
 
@@ -54,8 +52,9 @@ models in [docs/models.md](docs/models.md); `plugin/tests/docs.rs` fails when th
 ## Equal to the C++ build
 
 - `cargo test` runs the C++ build's saved-state test against the port: every state every published version saved
-  (`tests/states`) loads and reads back, renders finite, and saved again by the port renders the same; where 0.3.8's
-  render digest exists for a ported mode, the render matches it within a relative 1e-4.
+  (`tests/states`) loads and reads back, renders finite, and saved again by the port renders the same; every state of
+  0.2.0 and later also has the render digest its own published build wrote, and the port's render matches it within a
+  relative 1e-4. `effects-compare save` writes a state as a given build saves it (how 0.3.9's were made).
 - `effects-compare check` renders states through the published C++ build and the port in the same in-process host
   (4 s of the state test's signal, 37-frame blocks, at 44.1, 48 and 96 kHz) and compares parameters and value texts.
   The cases are `compare/cases-effects.txt` (against org.oscairn.effects 0.3.8, pinned by sha256 in
@@ -72,7 +71,7 @@ target/release/effects-compare check ref/oscairn-effects-macos-arm64.clap target
 target/release/effects-compare check ref/oscairn-delay-macos-arm64.clap target/release/liboscairn_effects.dylib compare/cases-delay.txt
 ```
 
-## Before the switch
+## Still open
 
 What the C++ plugins do that the SDK cannot yet (oscairn/oscairn#403's next slices):
 
@@ -81,7 +80,7 @@ What the C++ plugins do that the SDK cannot yet (oscairn/oscairn#403's next slic
 - text to value for named steps (the SDK parses numbers only).
 
 And in this repository: the rate matcher's work on a worker thread (it matches on the audio thread now, as the C++
-build did offline), the remaining modes and plugins, and the reverb modes replacing the stock SST ones.
+build did offline).
 
 ## Cost
 
