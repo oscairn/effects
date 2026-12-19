@@ -5,6 +5,7 @@
 //!   effects-compare check <reference.clap> <port.clap> <cases.txt>
 //!   effects-compare dump <plugin.clap> <plugin-id>
 //!   effects-compare render <plugin.clap> <state> <rate> <out.f32>
+//!   effects-compare save <plugin.clap> <plugin-id> <state in, or - for the defaults> <state out>
 //!
 //! cases.txt: one case a line, `<state file> <rate> <tolerance> [linux=<tolerance>]` (paths relative to the file, # comments), and
 //! `unported <module>` for a mode whose value texts the port does not reproduce yet (its parameters' info is still
@@ -291,9 +292,16 @@ fn main() -> ExitCode {
             std::fs::write(&a[5], bytes).unwrap();
             ExitCode::SUCCESS
         }
+        Some("save") if a.len() == 6 => {
+            // The state as this build saves it: what a build of that version wrote, for the states in tests/states.
+            let mut h = harness(&a[2], &a[3], 48000.0);
+            assert!(a[4] == "-" || h.load(&std::fs::read(&a[4]).unwrap()), "{} refused the state", a[2]);
+            std::fs::write(&a[5], h.save().unwrap()).unwrap();
+            ExitCode::SUCCESS
+        }
         _ => {
             eprintln!(
-                "usage: effects-compare check <reference.clap> <port.clap> <cases.txt>\n       effects-compare dump <plugin.clap> <plugin-id>\n       effects-compare render <plugin.clap> <state> <rate> <out.f32>"
+                "usage: effects-compare check <reference.clap> <port.clap> <cases.txt>\n       effects-compare dump <plugin.clap> <plugin-id>\n       effects-compare render <plugin.clap> <state> <rate> <out.f32>\n       effects-compare save <plugin.clap> <plugin-id> <state in or -> <state out>"
             );
             ExitCode::FAILURE
         }
