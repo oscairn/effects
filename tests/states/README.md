@@ -10,7 +10,8 @@ parameter).
 | Package version | Plugins in it |
 | --- | --- |
 | 0.1.0, 0.1.1 | reverb, eq, delay, dynamics |
-| 0.3.5, 0.3.6, 0.3.7, 0.3.8 | reverb, eq, delay, dynamics, tremolo-rotary, chorus, amp-chain |
+| 0.2.0, 0.2.1 | reverb, eq, delay, dynamics, tremolo-rotary |
+| 0.3.5, 0.3.6, 0.3.7, 0.3.8, 0.3.9 | reverb, eq, delay, dynamics, tremolo-rotary, chorus, amp-chain |
 
 Per plugin: `default.state` (nothing changed), then non-default states. Reverb has
 `mode-N.state` for every mode that version has (Mode set, plus two of the mode's parameters
@@ -24,10 +25,18 @@ except Mode, whose range only grew (modes are never renumbered), and the current
 unknown ids and keeps defaults for missing ones. No published version needs a conversion.
 
 Every `.state` is loaded by the test "States saved by published package versions open in
-this build" (`../OscairnEffectsTests.cpp`): it must load, every parameter must read back as
-saved, and the plugin must render a finite signal. The 0.3.8 states (the newest published
-format) also have a `.render` file written by the published 0.3.8 build: the RMS of each 1200
+this build" (`plugin/tests/states.rs`): it must load, every parameter must read back as
+saved, and the plugin must render a finite signal. Every state of 0.2.0 and later also has a
+`.render` file written by that version's own published macOS arm64 build: the RMS of each 1200
 samples of the left, then the right channel, for the test's own signal at 48 kHz in 37-sample
 blocks. The current build must match within a relative 1e-4.
+
+0.2.0, 0.2.1 and 0.3.9 were made with their published builds (release asset sha256 as in the
+release record) by `effects-compare save <build> <plugin id> <state> <out>`: the state of the
+nearest later version loaded into that build and saved again (the 0.3.8 states into 0.3.9, the
+0.3.5 states into 0.2.x, skipping what the build does not have: chorus and amp-chain, dynamics
+mode 2). The `.render` files come from `effects-compare render` on the same build; the
+0.3.8 ones, redone that way, came out byte for byte as they were. The 0.3.9 states are the
+0.3.8 states byte for byte (0.3.9 saves the same text).
 
 When a version is published, add its directory the same way and keep the older ones.
