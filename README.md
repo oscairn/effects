@@ -83,6 +83,23 @@ What the C++ plugins do that the SDK cannot yet (oscairn/oscairn#403's next slic
 And in this repository: the rate matcher's work on a worker thread (it matches on the audio thread now, as the C++
 build did offline), the remaining modes and plugins, and the reverb modes replacing the stock SST ones.
 
+## Cost
+
+The effects must not cost more CPU than the C++ build did on the device (a Cortex-A53). `tests/cost-gate.sh` counts the
+instructions of one 128-frame block at 48 kHz, for each of the 78 cases in `tests/cost-cases.txt` (every plugin and
+mode, with a signal and with silence), with callgrind on arm64 Linux in Docker, and fails a case more than 2 % over
+`tests/cost-baseline.txt` (the C++ gate's tolerance). It needs an arm64 Docker with the images `rust:1.95-bookworm` and
+one holding valgrind (`fm-cost-img`: Ubuntu 24.04 arm64, valgrind, g++, cmake, git):
+
+```sh
+tests/cost-gate.sh fm-cost-img            # check against the baseline (about 3 minutes)
+tests/cost-gate.sh fm-cost-img --update   # recount and rewrite the baseline, after a change meant to move it
+DOCKER=<command> tests/cost-gate.sh ...   # a docker wrapper, if the machine needs one
+```
+
+Run it before every release, and after any change to a kernel; it is not in CI. `tests/cost-vs-cpp.txt` compares the
+baseline with the C++ 0.3.9 build, counted by `tests/cost-cpp.sh` the same way (the C++ checkout is only read).
+
 ## License
 
 AGPL-3.0-or-later (LICENSE). The SDK and its CLAP bindings are MIT; their license files ship in each release.
