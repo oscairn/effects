@@ -230,6 +230,7 @@ pub struct ModeFx<C: Category> {
     unheard: bool,      // no block since activation or reset: a state loaded now rebuilds, as on a fresh instance
     asked: bool,        // a main-thread callback is pending
     events: Cell<bool>, // an event came in this block
+    dirty: bool,        // values changed since the kernel's table was loaded
     _category: PhantomData<C>,
 }
 
@@ -250,10 +251,12 @@ impl<C: Category> ModeFx<C> {
             return;
         }
         self.values[i] = C::PARAMS[i].clamp(value) as f32;
+        self.dirty = true;
     }
     /// The selected mode's values into its kernel's table.
     fn load_values(&mut self) {
         let Some(fx) = self.fx.as_mut() else { return };
+        self.dirty = false;
         let table = fx.params();
         for (p, v) in C::PARAMS.iter().zip(&self.values) {
             if p.id >> 8 == self.fx_mode {
@@ -270,6 +273,7 @@ impl<C: Category> ModeFx<C> {
         }
     }
     fn take_values(&mut self, params: &Params) {
+        self.dirty = true;
         for (i, p) in C::PARAMS.iter().enumerate() {
             self.values[i] = params.at(i) as f32;
             if p.id == 1 {
@@ -307,6 +311,7 @@ impl<C: Category> Plugin for ModeFx<C> {
             unheard: false,
             asked: false,
             events: Cell::new(false),
+            dirty: true,
             _category: PhantomData,
         };
         for p in C::PARAMS {
@@ -349,7 +354,9 @@ impl<C: Category> Plugin for ModeFx<C> {
         }
         self.unheard = false;
         let tempo = block.transport().filter(|t| t.flags & CLAP_TRANSPORT_HAS_TEMPO != 0 && t.tempo > 0.0).map_or(120.0, |t| t.tempo);
-        self.load_values();
+        if self.dirty {
+            self.load_values();
+        }
         let asleep = self.asleep() && !self.events.get();
         let Some([left, right]) = block.outputs::<2>(0) else { return };
         // Asleep and nothing coming in: a host honoring CLAP_PROCESS_SLEEP would not make this call, so it plays
