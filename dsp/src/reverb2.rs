@@ -156,9 +156,15 @@ impl BlockLipol {
     // BlockInterpolators.h: set_target_smoothed and updateLine.
     fn set_target_smoothed(&mut self, f: f32) {
         self.current = self.target;
+        #[cfg(not(target_os = "linux"))]
         let p1 = 0.25f32 * f;
         let p2 = 0.75f32 * self.target;
-        self.target = p1 + p2;
+        // GCC contracts p1 + p2 on Linux; Apple Clang keeps the separate operations.
+        #[cfg(target_os = "linux")]
+        let target = madd(f, 0.25f32, p2);
+        #[cfg(not(target_os = "linux"))]
+        let target = p1 + p2;
+        self.target = target;
         self.update_line();
     }
     fn update_line(&mut self) {
@@ -190,18 +196,51 @@ impl QuadrOsc {
         Self { r: 0.0, i: -1.0, dr: 1.0, di: 0.0 }
     }
     fn set_rate(&mut self, w: f32) {
-        self.dr = math::cosf(w);
-        self.di = math::sinf(w);
+        // GCC promotes these C++ math calls to double on Linux; Apple Clang keeps the float overloads.
+        #[cfg(target_os = "linux")]
+        {
+            self.dr = math::cos(w as f64) as f32;
+            self.di = math::sin(w as f64) as f32;
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            self.dr = math::cosf(w);
+            self.di = math::sinf(w);
+        }
         let sum = madd(self.r, self.r, self.i * self.i);
-        let n = 1.0f32 / math::sqrtf(sum);
-        self.r *= n;
-        self.i *= n;
+        #[cfg(target_os = "linux")]
+        {
+            let n = 1.0f64 / math::sqrt(sum as f64);
+            self.r = (self.r as f64 * n) as f32;
+            self.i = (self.i as f64 * n) as f32;
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let n = 1.0f32 / math::sqrtf(sum);
+            self.r *= n;
+            self.i *= n;
+        }
     }
     fn process(&mut self) {
         let lr = self.r;
         let li = self.i;
-        self.r = madd(self.dr, lr, -(self.di * li));
-        self.i = madd(self.dr, li, self.di * lr);
+        #[cfg(all(feature = "std", target_os = "linux", any(target_arch = "aarch64", target_feature = "fma")))]
+        {
+            let r_product = self.dr * lr;
+            self.r = (-self.di).mul_add(li, r_product);
+            let i_product = self.dr * li;
+            self.i = self.di.mul_add(lr, i_product);
+        }
+        #[cfg(all(target_os = "linux", not(all(feature = "std", any(target_arch = "aarch64", target_feature = "fma")))))]
+        {
+            self.r = self.dr * lr - self.di * li;
+            self.i = self.dr * li + self.di * lr;
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            self.r = madd(self.dr, lr, -(self.di * li));
+            self.i = madd(self.dr, li, self.di * lr);
+        }
     }
 }
 
