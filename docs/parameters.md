@@ -125,12 +125,12 @@ parameter itself is id 1).
 ## Oscairn FX Delay (`org.oscairn.effects.delay`)
 
 The delay has six modes (Mode 1-6) and lists every mode's parameters, as the C++ build does; the port
-implements mode 1 (Yamaha Tempo Cross Delay) and passes the other modes' input through. Ids are `mode << 8 | index`
+implements all six modes. Ids are `mode << 8 | index`
 (the Mode parameter itself is id 1).
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Mode | 1.0 | 6.0 | 1.0 | yes | Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono | none | no | no | Which mode plays: 1 Yamaha Tempo Cross Delay, 2 Yamaha Cross Delay, 3 Yamaha Tempo Delay Stereo, 4 Yamaha Delay LR, 5 Yamaha Delay LCR, 6 Yamaha Tempo Delay Mono. Only mode 1 is ported; the other modes pass their input through (`modes.rs`, `Delay::MODES`). |
+| 1 | Mode | 1.0 | 6.0 | 1.0 | yes | Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono | none | no | no | Which mode plays: 1 Yamaha Tempo Cross Delay, 2 Yamaha Cross Delay, 3 Yamaha Tempo Delay Stereo, 4 Yamaha Delay LR, 5 Yamaha Delay LCR, 6 Yamaha Tempo Delay Mono. Modes 1-6 are ported (`modes.rs`, `Delay::MODES`). |
 | 256 | Time L>R | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time L>R: the left-to-right line's length, one of 20 note values (`NOTE_BEATS`, `dsp/src/cross.rs`). |
 | 257 | Time R>L | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time R>L: the right-to-left line's length, one of 20 note values (`NOTE_BEATS`). |
 | 258 | Feedback | -63.0 | 63.0 | 16.0 | yes | -63 to 63 | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Feedback: the feedback gain per crossing, v x 516 / 32768 (`feedback_gain`). |
