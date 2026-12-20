@@ -41,13 +41,15 @@ pub fn canonical_id(id: &str) -> &str {
 /// Convention, 2009) as setBfree uses them, and 800 Hz.
 pub const DEFAULT_ROTOR: [f64; 9] = [0.672, 7.056, 0.161, 0.321, 0.6, 5.955, 4.127, 1.371, 800.0];
 
-/// Canonical order of the five shipped models so existing saved states (indices 0-4) stay stable.
-pub const SHIPPED_IDS: [&str; 5] = [
+/// Canonical order of the seven shipped models so existing saved states (indices 0-4) stay stable.
+pub const SHIPPED_IDS: [&str; 7] = [
     BUILT_IN_ID,
     "org.oscairn.rotary.custom",
     "org.oscairn.rotary.yamaha-vcm-studio",
     "org.oscairn.rotary.yamaha-vcm-classic",
     "org.oscairn.rotary.yamaha-vcm-overdrive",
+    "org.oscairn.rotary.yamaha-rotary-speaker-1",
+    "org.oscairn.rotary.yamaha-rotary-speaker-2",
 ];
 
 /// Every allowed top-level field of a rotary model file.

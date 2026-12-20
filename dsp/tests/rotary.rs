@@ -473,7 +473,7 @@ fn the_models_are_the_cited_numbers() {
     // Yamaha VCM Studio, Classic and Overdrive, are measured (tests/rotary_vcm.rs compares them with the reference);
     // setBfree and Custom have no measured cabinet.
     let models = common::shipped_all();
-    assert_eq!(models.len(), 5, "the model list is setBfree, Custom and the three Yamaha VCM types");
+    assert_eq!(models.len(), 7, "the model list is setBfree, Custom, the three Yamaha VCM types, and Rotary Speaker 1 and 2");
     assert!(models[0].cabinet.is_none() && models[1].cabinet.is_none() && models[2..].iter().all(|m| m.cabinet.is_some()));
     assert_eq!(models[0].horn_radius, 0.192, "model 0 horn radius is setBfree's 19.2 cm");
     assert_eq!(models[0].drum_radius, 0.22, "model 0 drum radius is setBfree's 22 cm");
