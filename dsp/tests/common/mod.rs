@@ -4,8 +4,15 @@ use serde_json::Value;
 use std::path::Path;
 
 /// Model 0 is the built-in Neutral (`Model::DEFAULT`); the rest are files.
-const FILES: [&str; 5] =
-    ["", "Models/custom.json", "Models-Yamaha/yamaha-vcm-studio.json", "Models-Yamaha/yamaha-vcm-classic.json", "Models-Yamaha/yamaha-vcm-overdrive.json"];
+const FILES: [&str; 7] = [
+    "",
+    "Models/custom.json",
+    "Models-Yamaha/yamaha-vcm-studio.json",
+    "Models-Yamaha/yamaha-vcm-classic.json",
+    "Models-Yamaha/yamaha-vcm-overdrive.json",
+    "Models-Yamaha/yamaha-rotary-speaker-1.json",
+    "Models-Yamaha/yamaha-rotary-speaker-2.json",
+];
 
 fn arr<const N: usize>(v: &Value) -> [f64; N] {
     std::array::from_fn(|i| v[i].as_f64().unwrap())
@@ -36,7 +43,7 @@ fn dip(v: &Value) -> (f64, f64, f64) {
     (a[0].as_f64().unwrap(), a[1].as_f64().unwrap(), a[2].as_f64().unwrap())
 }
 
-pub fn shipped_all() -> [Model; 5] {
+pub fn shipped_all() -> [Model; 7] {
     std::array::from_fn(shipped)
 }
 
