@@ -20,10 +20,8 @@ states/lcr-delay-default.state 44100 1e-6
 states/lcr-delay-tweak.state 44100 1e-6
 ../tests/states/org.oscairn.effects.delay/0.2.10/mode-6.state 44100 1e-6
 states/tempo-mono-tweak.state 44100 1e-6
-# Reverb 2 on Linux (mode-2 below): 1.0e-4 to 1.8e-4 of the peak against the GCC build, 3e-8 with the modulation at 0
-# (checked on linux-arm64), so the cause is the modulation, not found (oscairn/effects#41): the delay tap index is a float cut to an integer.
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-1.state 44100 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 44100 1e-6 linux=3e-4
+../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 44100 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-3.state 44100 1e-6
 states/hall-small.state 44100 1e-6
 states/hall-long.state 44100 1e-6
@@ -56,7 +54,7 @@ states/lcr-delay-tweak.state 48000 1e-6
 ../tests/states/org.oscairn.effects.delay/0.2.10/mode-6.state 48000 1e-6
 states/tempo-mono-tweak.state 48000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-1.state 48000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 48000 1e-6 linux=3e-4
+../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 48000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-3.state 48000 1e-6
 states/hall-small.state 48000 1e-6
 states/hall-long.state 48000 1e-6
@@ -89,7 +87,7 @@ states/lcr-delay-tweak.state 96000 1e-6
 ../tests/states/org.oscairn.effects.delay/0.2.10/mode-6.state 96000 1e-6
 states/tempo-mono-tweak.state 96000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-1.state 96000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 96000 1e-6 linux=3e-4
+../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 96000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-3.state 96000 1e-6
 states/hall-small.state 96000 1e-6
 states/hall-long.state 96000 1e-6
