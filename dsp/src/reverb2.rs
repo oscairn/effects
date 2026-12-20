@@ -366,7 +366,7 @@ impl Reverb2 {
         let pdlyt = (math::exp2f(p[params::PREDELAY]) * ts).max(0.1) * 2.0;
         let dcyt = math::exp2f(p[params::DECAY_TIME]).max(1.0) * 2.0;
         let t = (self.rate * (dcyt + pdlyt) as f64) / BLOCK as f64;
-        self.ringout_time = t as i32;
+        self.ringout_time = (t as f32) as i32; // the reference's t is a float
     }
 
     pub fn ringout_time(&self) -> i32 {
@@ -400,7 +400,7 @@ impl Reverb2 {
         let w = ((2.0f64 * core::f64::consts::PI) * (math::exp2f(-2.0) as f64) / self.rate) as f32;
         self.lfo.set_rate(w);
         let pre_delay = self.rate * (math::exp2f(p[params::PREDELAY]) as f64) * (1.0f32 as f64);
-        let pdt = (pre_delay as i32).clamp(1, self.lines.pre.len as i32 - 1);
+        let pdt = (pre_delay as i32).clamp(1, (self.lines.pre.len as i32).min(48000 * 8 * 3) - 1); // PREDELAY_BUFFER_SIZE_LIMIT
 
         let mut wet_l = [0.0f32; BLOCK];
         let mut wet_r = [0.0f32; BLOCK];
