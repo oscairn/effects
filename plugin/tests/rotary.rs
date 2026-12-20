@@ -163,7 +163,8 @@ fn a_state_with_a_model_past_the_end_loads() {
     let mut h = harness();
     assert!(h.load(&old), "the state with model 7 loads");
     let values = oscairn_plugin::read_state(&h.save().unwrap()).unwrap().unwrap().values;
-    assert_eq!(values.iter().find(|(i, _)| *i == 1), Some(&(1, 4.0)), "model 7 loads as 4, the last");
+    let last = (oscairn_effects::rotary_model::SHIPPED_IDS.len() - 1) as f64;
+    assert_eq!(values.iter().find(|(i, _)| *i == 1), Some(&(1, last)), "model 7 loads as {last}, the last");
     // And it renders.
     let mut input = vec![vec![0.0f32; 512]; 2];
     let mut output = vec![vec![0.0f32; 512]; 2];
