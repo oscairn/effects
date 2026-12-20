@@ -27,7 +27,7 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 
 Neutral is part of the plugin and cannot be left out. The Yamaha models are data files in `Models-Yamaha/`, a part of
 the package of their own (`org.oscairn.rotary.models-yamaha`): a build or package that leaves the folder out (and a
-host that does not install that library) loses those three models and nothing else. Every number and law of a model is
+host that does not install that library) loses those five models and nothing else. Every number and law of a model is
 in its file (`cabinet.laws` holds the tone, drive and horn speed-up laws), so the code holds no maker's constants.
 
 | Model | Name | Id | File | Source |
@@ -37,6 +37,8 @@ in its file (`cabinet.laws` holds the tone, drive and horn speed-up laws), so th
 | 2 | Yamaha VCM Studio | `org.oscairn.rotary.yamaha-vcm-studio` | `Models-Yamaha/yamaha-vcm-studio.json` | measured from renders of Yamaha's VCM Rotary Speaker, type Studio (`data/measurements/vcm-rotary`, `data/measurements/vcm-rotary-gaps`) |
 | 3 | Yamaha VCM Classic | `org.oscairn.rotary.yamaha-vcm-classic` | `Models-Yamaha/yamaha-vcm-classic.json` | the same reference, type Classic (`data/measurements/vcm-rotary-gaps`) |
 | 4 | Yamaha VCM Overdrive | `org.oscairn.rotary.yamaha-vcm-overdrive` | `Models-Yamaha/yamaha-vcm-overdrive.json` | the same reference, type Overdrive (`data/measurements/vcm-rotary-gaps`) |
+| 5 | Yamaha Rotary Speaker 1 | `org.oscairn.rotary.yamaha-rotary-speaker-1` | `Models-Yamaha/yamaha-rotary-speaker-1.json` | measured from renders of Yamaha's Rotary Speaker 1 (type `06 20`) |
+| 6 | Yamaha Rotary Speaker 2 | `org.oscairn.rotary.yamaha-rotary-speaker-2` | `Models-Yamaha/yamaha-rotary-speaker-2.json` | measured from renders of Yamaha's Rotary Speaker 2 (type `06 30`) |
 
 ## The fields
 
@@ -77,7 +79,7 @@ When an instance initializes:
   state loads with Neutral and the plugin logs `rotary model <id> is not installed: loaded with Neutral` through
   `clap.log`. The ids `org.oscairn.rotary.default` and `org.oscairn.rotary.setbfree` (what Neutral was before) name
   Neutral.
-- Shipped models are ordered canonically (`0..=4`: Neutral, Custom, then the Yamaha ones) so existing saved states
+- Shipped models are ordered canonically (`0..=6`: Neutral, Custom, then the Yamaha ones) so existing saved states
   (versions 1-3) keep the exact same model indices when all are installed. User models follow in filename order, up to 256 models total. Invalid files, symlinks, files
   over 64 KiB, and duplicate ids are refused (with a warning via `clap.log` when available); the first model
   with a given id is kept.

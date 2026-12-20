@@ -220,20 +220,22 @@ fn render_dsp(model: Model, defaults: [f64; 9]) -> Vec<f32> {
 #[test]
 fn shipped_models_are_bit_identical_to_compiled_constants() {
     let loaded = shipped_by_id();
-    assert_eq!(loaded.len(), 5);
+    assert_eq!(loaded.len(), SHIPPED_IDS.len());
     for (i, m) in loaded.iter().enumerate() {
         assert_eq!(m.id, SHIPPED_IDS[i], "index {i} id");
-        assert_eq!(m.model, PREV_MODELS[i], "index {i} ({}) Model struct mismatch", m.id);
-        for (j, (&got_d, &want_d)) in m.defaults.iter().zip(&PREV_DEFAULTS[i]).enumerate() {
-            assert_eq!(got_d.to_bits(), want_d.to_bits(), "index {i} ({}) default[{j}] bit mismatch: {got_d} vs {want_d}", m.id);
-        }
         let got = render_dsp(m.model, m.defaults);
-        let want = render_dsp(PREV_MODELS[i], PREV_DEFAULTS[i]);
-        assert_eq!(got.len(), want.len());
-        for (s, (&a, &b)) in got.iter().zip(&want).enumerate() {
-            assert_eq!(a.to_bits(), b.to_bits(), "model {i} ({}) sample {s} differs: {a} vs {b}", m.id);
+        assert!(got.iter().all(|x| x.is_finite()), "model {i} ({}) non-finite output", m.id);
+        if i < PREV_MODELS.len() {
+            assert_eq!(m.model, PREV_MODELS[i], "index {i} ({}) Model struct mismatch", m.id);
+            for (j, (&got_d, &want_d)) in m.defaults.iter().zip(&PREV_DEFAULTS[i]).enumerate() {
+                assert_eq!(got_d.to_bits(), want_d.to_bits(), "index {i} ({}) default[{j}] bit mismatch: {got_d} vs {want_d}", m.id);
+            }
+            let want = render_dsp(PREV_MODELS[i], PREV_DEFAULTS[i]);
+            assert_eq!(got.len(), want.len());
+            for (s, (&a, &b)) in got.iter().zip(&want).enumerate() {
+                assert_eq!(a.to_bits(), b.to_bits(), "model {i} ({}) sample {s} differs: {a} vs {b}", m.id);
+            }
         }
-        assert!(got.iter().all(|x| x.is_finite()));
     }
 }
 
@@ -431,17 +433,17 @@ fn oscairn_assets_discovers_shipped_and_user_models() {
         let mut info: clap_param_info = std::mem::zeroed();
         assert!((*params).get_info.unwrap()(plugin, 0, &mut info));
         assert_eq!(info.id, 1);
-        assert_eq!(info.max_value, 5.0, "5 shipped + 1 user model = indices 0..=5");
+        assert_eq!(info.max_value, 7.0, "7 shipped + 1 user model = indices 0..=7");
 
         let mut buf = [0 as c_char; 128];
         assert!((*params).value_to_text.unwrap()(plugin, 1, 0.0, buf.as_mut_ptr(), buf.len() as u32));
         assert_eq!(CStr::from_ptr(buf.as_ptr()).to_str().unwrap(), "Neutral");
-        assert!((*params).value_to_text.unwrap()(plugin, 1, 5.0, buf.as_mut_ptr(), buf.len() as u32));
+        assert!((*params).value_to_text.unwrap()(plugin, 1, 7.0, buf.as_mut_ptr(), buf.len() as u32));
         assert_eq!(CStr::from_ptr(buf.as_ptr()).to_str().unwrap(), "Wide Horn");
 
         let mut val = -1.0f64;
         assert!((*params).text_to_value.unwrap()(plugin, 1, c"wide horn".as_ptr(), &mut val));
-        assert_eq!(val, 5.0);
+        assert_eq!(val, 7.0);
 
         (*plugin).destroy.unwrap()(plugin);
     }
