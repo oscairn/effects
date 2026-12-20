@@ -37,7 +37,7 @@ fn rows(keep: impl Fn(&str) -> bool) -> Vec<Vec<String>> {
 #[test]
 fn the_parameter_table_is_the_parameter_list() {
     let doc = rows(|c| c.parse::<u32>().is_ok());
-    // The defaults table's rows also start with an id (7 cells): the parameter table's rows are the ones with 8.
+    // The defaults table's rows also start with an id (2 + SHIPPED_IDS.len() cells): the parameter table's rows have 8.
     let doc: Vec<_> = doc.into_iter().filter(|c| c.len() == 8).collect();
     let params = OscairnRotary::PARAMS;
     assert_eq!(doc.len(), params.len(), "docs/rotary.md lists {} parameters, the plugin {}", doc.len(), params.len());
@@ -56,7 +56,7 @@ fn the_parameter_table_is_the_parameter_list() {
 #[test]
 fn the_defaults_table_is_each_model_s() {
     let models = shipped();
-    let doc: Vec<_> = rows(|c| c.parse::<u32>().is_ok()).into_iter().filter(|c| c.len() == 7).collect();
+    let doc: Vec<_> = rows(|c| c.parse::<u32>().is_ok()).into_iter().filter(|c| c.len() == 2 + SHIPPED_IDS.len()).collect();
     let ids: Vec<u32> = doc.iter().map(|c| c[0].parse().unwrap()).collect();
     assert_eq!(ids, (5..=13).collect::<Vec<_>>(), "the defaults table lists ids 5-13");
     for (model, m) in models.iter().enumerate() {
@@ -96,6 +96,8 @@ fn model_value(m: &RotaryModel, field: &str) -> String {
             Some("org.oscairn.rotary.yamaha-vcm-studio") => "Some(VCM)".into(),
             Some("org.oscairn.rotary.yamaha-vcm-classic") => "Some(VCM_CLASSIC)".into(),
             Some("org.oscairn.rotary.yamaha-vcm-overdrive") => "Some(VCM_OVERDRIVE)".into(),
+            Some("org.oscairn.rotary.yamaha-rotary-speaker-1") => "Some(RS1)".into(),
+            Some("org.oscairn.rotary.yamaha-rotary-speaker-2") => "Some(RS2)".into(),
             Some(other) => panic!("a cabinet the docs test does not know: {other}"),
         },
         _ => panic!("Model.{field} has no value here: add it to model_value"),
@@ -165,7 +167,7 @@ fn laws_value(l: &Laws, field: &str) -> String {
 fn the_field_tables_are_the_model_structs() {
     let models = shipped();
     let cabinets: Vec<&Cabinet> = models.iter().filter_map(|m| m.model.cabinet.as_ref()).collect();
-    assert_eq!(cabinets.len(), 3);
+    assert_eq!(cabinets.len(), 5);
     for (strukt, header, columns) in
         [("Model", "pub struct Model {", models.len()), ("Cabinet", "pub struct Cabinet {", cabinets.len()), ("Laws", "pub struct Laws {", cabinets.len())]
     {
