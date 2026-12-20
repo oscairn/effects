@@ -35,7 +35,7 @@ def fmt_float(v, dp, unit):
 
 
 def infer(lo, hi, default, flags, texts, module, pname):
-    # Reverb2.h's paramAt uses these ParamMetaData formats; Reverb 1 stays unported.
+    # Reverb2.h's paramAt uses these ParamMetaData formats.
     if module == "Reverb 2":
         if pname in {"Pre-Delay", "Decay Time"}:
             return "Fmt::Log2Seconds"
