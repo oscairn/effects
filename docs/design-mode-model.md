@@ -203,7 +203,7 @@ that test passes unchanged after each slice. Pins:
 
 ## 3. Model data format per effect type
 
-Evidence in the prototype (branch `model-data-proto` in `../effects-rs-modeldata`, `proto-bench/`, `dsp/src/graph.rs`):
+Evidence in the prototype (`proto-bench/`, `dsp/src/graph.rs`):
 only **rotary laws** and **two reverbs, REV-X Hall (Hall A) and SPX Hall (Hall B)**, were put in data. Everything else
 below is a guess about the same method and is marked.
 
@@ -225,7 +225,7 @@ below is a guess about the same method and is marked.
   block sizes, printing the count of differing samples and the largest difference; `sweepb` does the same for Hall B.
   The commit says "equal over a sweep" for both. I did not rerun them for this page: unverified here.
 
-### Cost evidence (FANTOM, notes/fantom-modeldata-bench-2026-12-19.md)
+### Cost evidence (FANTOM-0, 2026-12-19)
 
 `bench 20000`, 128-frame blocks at 48 kHz, ns per block, median, run through the owner's scripts on the test unit with
 the unit's Oscairn left running (load average 2.4-2.6 before). A block is 2667 us of audio, so 92 us is 3.5 %.
