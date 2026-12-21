@@ -993,6 +993,58 @@ fn slice10_dynamics_builtin_compressor_selects_compresses_and_stays_allocation_f
 }
 
 #[test]
+fn slice10_tremolo_rotary_builtin_models_select_modulate_and_stay_allocation_free() {
+    let plugin = "org.oscairn.effects.tremolo-rotary";
+    for (mode, speed_id, depth_id, expected_type, expected_model) in
+        [(2, 512, 513, 1, "org.oscairn.tremolo-rotary.oscairn-auto-pan"), (3, 768, 769, 2, "org.oscairn.tremolo-rotary.oscairn-tremolo")]
+    {
+        let state = format!("oscairn-effects-1 {plugin}\n1={mode}\n{speed_id}=8\n{depth_id}=100\n");
+        let h = Draft5EffectHost::new(plugin, Vec::new());
+        assert!(h.load(state.as_bytes()), "{expected_model}: legacy state must load without Yamaha items");
+        h.set_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_MODEL_FORMAT, None).unwrap();
+
+        let mut il = [0.1f32; 64];
+        let mut ir = [-0.1f32; 64];
+        let mut ol = [0.0f32; 64];
+        let mut or = [0.0f32; 64];
+        THREAD_ALLOCS.with(|c| c.set(0));
+        COUNT_THIS_THREAD.with(|c| c.set(true));
+        h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+        COUNT_THIS_THREAD.with(|c| c.set(false));
+        assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "{expected_model}: NULL swap allocated");
+        h.on_main_thread();
+
+        THREAD_ALLOCS.with(|c| c.set(0));
+        COUNT_THIS_THREAD.with(|c| c.set(true));
+        h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+        COUNT_THIS_THREAD.with(|c| c.set(false));
+        assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "{expected_model}: steady process allocated");
+        assert_eq!(h.param_value(TYPE_PARAM_ID), expected_type as f64);
+        assert!(h.get_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID).is_none(), "built-in must report get_item -> false");
+        assert!(model_by_id(plugin, expected_model).is_some_and(|m| m.built_in));
+
+        let saved = h.save();
+        let pos = saved.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
+        let choice = decode_state_model_body(&saved[pos..]).unwrap().unwrap();
+        assert_eq!(choice.effect_type, expected_type as u32);
+        assert_eq!(choice.model_id, expected_model);
+
+        // The same host with zero depth is the control for audible modulation.
+        let plain_state = format!("oscairn-effects-1 {plugin}\n1={mode}\n{speed_id}=8\n{depth_id}=0\n");
+        let plain = Draft5EffectHost::new(plugin, Vec::new());
+        assert!(plain.load(plain_state.as_bytes()));
+        plain.set_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_MODEL_FORMAT, None).unwrap();
+        plain.process_block(&mut il, &mut ir, &mut ol, &mut or);
+        plain.on_main_thread();
+        let modulated = render_draft5(&h, 4096);
+        let unmodulated = render_draft5(&plain, 4096);
+        assert!(modulated.iter().flatten().all(|x| x.is_finite()));
+        let changed = modulated[0].iter().zip(&unmodulated[0]).chain(modulated[1].iter().zip(&unmodulated[1])).any(|(a, b)| (*a - *b).abs() > 1e-4);
+        assert!(changed, "{expected_model}: depth had no audible effect");
+    }
+}
+
+#[test]
 fn all_seven_effect_plugins_states_render_bit_identically_with_models_yamaha_installed_via_draft5() {
     let items = all_shipped_yamaha_items();
     let plugins = [
