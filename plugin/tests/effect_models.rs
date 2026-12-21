@@ -910,6 +910,83 @@ fn slice9b_eq_item_choice_builtin_parametric_eq_zero_alloc_and_missing_fallback(
 }
 
 #[test]
+fn slice10_dynamics_builtin_compressor_selects_compresses_and_stays_allocation_free() {
+    let items = shipped_yamaha_bridge_items(&DYNAMICS_SPEC);
+    assert_eq!(items.len(), 2, "expected the two shipped Dynamics bridge items");
+    let configure = |ratio: f64| {
+        let h = Draft5EffectHost::new("org.oscairn.effects.dynamics", items.clone());
+        let state = format!("oscairn-effects-1 org.oscairn.effects.dynamics\n1=2\n512=1\n513=10\n514=-12\n515={ratio}\n516=0\n");
+        assert!(h.load(state.as_bytes()), "Dynamics test state must load");
+        h.set_item(DEFAULT_MODEL_PICKER_ID, DYNAMICS_MODEL_FORMAT, None).unwrap();
+        let mut zeros_l = [0.0f32; 64];
+        let mut zeros_r = [0.0f32; 64];
+        let mut out_l = [0.0f32; 64];
+        let mut out_r = [0.0f32; 64];
+        THREAD_ALLOCS.with(|c| c.set(0));
+        COUNT_THIS_THREAD.with(|c| c.set(true));
+        h.process_block(&mut zeros_l, &mut zeros_r, &mut out_l, &mut out_r);
+        COUNT_THIS_THREAD.with(|c| c.set(false));
+        assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "Dynamics NULL swap allocated");
+        h.on_main_thread();
+        assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "built-in compressor must report get_item -> false");
+        assert_eq!(h.param_value(TYPE_PARAM_ID), 0.0);
+        h
+    };
+    let unity = configure(1.0);
+    let hot = configure(4.0);
+
+    let frames = 4096;
+    let unity_out = render_draft5(&unity, frames);
+    let hot_out = render_draft5(&hot, frames);
+    let input = test_signal(frames);
+    for channel in &unity_out {
+        for &x in channel.iter().take(16) {
+            assert_eq!(x, 0.0);
+        }
+    }
+    for i in 16..frames {
+        assert_eq!(unity_out[0][i], input[0][i - 16], "unity render is not the framed pass-through at {i}");
+        assert_eq!(unity_out[1][i], input[1][i - 16], "unity render is not the framed pass-through at {i}");
+    }
+    let changed = (16..frames).any(|i| (hot_out[0][i] - unity_out[0][i]).abs() > 1e-4 || (hot_out[1][i] - unity_out[1][i]).abs() > 1e-4);
+    assert!(changed, "hot signal was not compressed");
+    assert!(hot_out.iter().flatten().all(|x| x.is_finite()));
+
+    let saved = hot.save();
+    let pos = saved.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
+    let choice = decode_state_model_body(&saved[pos..]).unwrap().unwrap();
+    assert_eq!(choice.model_id, "org.oscairn.dynamics.oscairn-comp");
+    assert_eq!(choice.effect_type, 0);
+
+    // A steady audio block, after the swap, also allocates nothing.
+    let mut il = vec![0.5f32; 64];
+    let mut ir = vec![-0.5f32; 64];
+    let mut ol = [0.0f32; 64];
+    let mut or = [0.0f32; 64];
+    THREAD_ALLOCS.with(|c| c.set(0));
+    COUNT_THIS_THREAD.with(|c| c.set(true));
+    hot.process_block(&mut il, &mut ir, &mut ol, &mut or);
+    COUNT_THIS_THREAD.with(|c| c.set(false));
+    assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "Dynamics process allocated");
+
+    // Both legacy modes still resolve to their shipped Yamaha kernels when items are installed.
+    for (target_id, mode) in [("org.oscairn.dynamics.yamaha-vcm-compressor-376", 1.0), ("org.oscairn.dynamics.yamaha-classic-compressor", 2.0)] {
+        let h = Draft5EffectHost::new("org.oscairn.effects.dynamics", items.clone());
+        let target = items.iter().find(|i| i.id == target_id).unwrap();
+        let target_c = make_oscairn_item(target);
+        h.set_item(DEFAULT_MODEL_PICKER_ID, DYNAMICS_MODEL_FORMAT, Some(&target_c)).unwrap();
+        let mut zeros_l = [0.0f32; 64];
+        let mut zeros_r = [0.0f32; 64];
+        let mut out_l = [0.0f32; 64];
+        let mut out_r = [0.0f32; 64];
+        h.process_block(&mut zeros_l, &mut zeros_r, &mut out_l, &mut out_r);
+        h.on_main_thread();
+        assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID), Some((target.id.clone(), target.sha256.clone())));
+        assert_eq!(h.param_value(MODE_PARAM_ID), mode);
+    }
+}
+
+#[test]
 fn all_seven_effect_plugins_states_render_bit_identically_with_models_yamaha_installed_via_draft5() {
     let items = all_shipped_yamaha_items();
     let plugins = [
