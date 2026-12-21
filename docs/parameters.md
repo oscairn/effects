@@ -303,6 +303,47 @@ Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run
 | 1038 | Band 5 Frequency | 500.0 | 20000.0 | 8000.0 | no | 500.0 Hz to 20000.0 Hz | Master EQ | no | no | Master EQ Band 5 Frequency control. |
 | 1039 | Band 5 Q | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.10 to 12.00 | Master EQ | no | no | Master EQ Band 5 Q control. |
 | 1040 | Band 5 Shape | 0.0 | 1.0 | 0.0 | yes | Shelf, Peak | Master EQ | no | no | Master EQ Band 5 Shape control. |
+| 1280 | Band 1 Enabled | 0.0 | 1.0 | 1.0 | yes | Off, On | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 1 enable switch. |
+| 1281 | Band 1 Type | 0.0 | 4.0 | 0.0 | yes | Low Shelf, Peak, High Shelf, Low-pass 6 dB, High-pass 6 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 1 filter type. |
+| 1282 | Band 1 Frequency | 20.0 | 20000.0 | 100.0 | no | 20.0 Hz to 20000.0 Hz | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 1 center/corner frequency. |
+| 1283 | Band 1 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 1 gain. |
+| 1284 | Band 1 Q | 0.1 | 12.0 | 0.7 | no | 0.10 to 12.00 | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 1 Q factor. |
+| 1285 | Band 2 Enabled | 0.0 | 1.0 | 1.0 | yes | Off, On | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 2 enable switch. |
+| 1286 | Band 2 Type | 0.0 | 4.0 | 1.0 | yes | Low Shelf, Peak, High Shelf, Low-pass 6 dB, High-pass 6 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 2 filter type. |
+| 1287 | Band 2 Frequency | 20.0 | 20000.0 | 1000.0 | no | 20.0 Hz to 20000.0 Hz | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 2 center/corner frequency. |
+| 1288 | Band 2 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 2 gain. |
+| 1289 | Band 2 Q | 0.1 | 12.0 | 0.7 | no | 0.10 to 12.00 | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 2 Q factor. |
+| 1290 | Band 3 Enabled | 0.0 | 1.0 | 1.0 | yes | Off, On | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 3 enable switch. |
+| 1291 | Band 3 Type | 0.0 | 4.0 | 2.0 | yes | Low Shelf, Peak, High Shelf, Low-pass 6 dB, High-pass 6 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 3 filter type. |
+| 1292 | Band 3 Frequency | 20.0 | 20000.0 | 8000.0 | no | 20.0 Hz to 20000.0 Hz | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 3 center/corner frequency. |
+| 1293 | Band 3 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 3 gain. |
+| 1294 | Band 3 Q | 0.1 | 12.0 | 0.7 | no | 0.10 to 12.00 | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 3 Q factor. |
+| 1295 | Band 4 Enabled | 0.0 | 1.0 | 0.0 | yes | Off, On | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 4 enable switch. |
+| 1296 | Band 4 Type | 0.0 | 4.0 | 1.0 | yes | Low Shelf, Peak, High Shelf, Low-pass 6 dB, High-pass 6 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 4 filter type. |
+| 1297 | Band 4 Frequency | 20.0 | 20000.0 | 250.0 | no | 20.0 Hz to 20000.0 Hz | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 4 center/corner frequency. |
+| 1298 | Band 4 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 4 gain. |
+| 1299 | Band 4 Q | 0.1 | 12.0 | 0.7 | no | 0.10 to 12.00 | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 4 Q factor. |
+| 1300 | Band 5 Enabled | 0.0 | 1.0 | 0.0 | yes | Off, On | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 5 enable switch. |
+| 1301 | Band 5 Type | 0.0 | 4.0 | 1.0 | yes | Low Shelf, Peak, High Shelf, Low-pass 6 dB, High-pass 6 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 5 filter type. |
+| 1302 | Band 5 Frequency | 20.0 | 20000.0 | 500.0 | no | 20.0 Hz to 20000.0 Hz | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 5 center/corner frequency. |
+| 1303 | Band 5 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 5 gain. |
+| 1304 | Band 5 Q | 0.1 | 12.0 | 0.7 | no | 0.10 to 12.00 | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 5 Q factor. |
+| 1305 | Band 6 Enabled | 0.0 | 1.0 | 0.0 | yes | Off, On | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 6 enable switch. |
+| 1306 | Band 6 Type | 0.0 | 4.0 | 1.0 | yes | Low Shelf, Peak, High Shelf, Low-pass 6 dB, High-pass 6 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 6 filter type. |
+| 1307 | Band 6 Frequency | 20.0 | 20000.0 | 2000.0 | no | 20.0 Hz to 20000.0 Hz | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 6 center/corner frequency. |
+| 1308 | Band 6 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 6 gain. |
+| 1309 | Band 6 Q | 0.1 | 12.0 | 0.7 | no | 0.10 to 12.00 | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 6 Q factor. |
+| 1310 | Band 7 Enabled | 0.0 | 1.0 | 0.0 | yes | Off, On | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 7 enable switch. |
+| 1311 | Band 7 Type | 0.0 | 4.0 | 1.0 | yes | Low Shelf, Peak, High Shelf, Low-pass 6 dB, High-pass 6 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 7 filter type. |
+| 1312 | Band 7 Frequency | 20.0 | 20000.0 | 4000.0 | no | 20.0 Hz to 20000.0 Hz | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 7 center/corner frequency. |
+| 1313 | Band 7 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 7 gain. |
+| 1314 | Band 7 Q | 0.1 | 12.0 | 0.7 | no | 0.10 to 12.00 | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 7 Q factor. |
+| 1315 | Band 8 Enabled | 0.0 | 1.0 | 0.0 | yes | Off, On | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 8 enable switch. |
+| 1316 | Band 8 Type | 0.0 | 4.0 | 1.0 | yes | Low Shelf, Peak, High Shelf, Low-pass 6 dB, High-pass 6 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 8 filter type. |
+| 1317 | Band 8 Frequency | 20.0 | 20000.0 | 12000.0 | no | 20.0 Hz to 20000.0 Hz | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 8 center/corner frequency. |
+| 1318 | Band 8 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 8 gain. |
+| 1319 | Band 8 Q | 0.1 | 12.0 | 0.7 | no | 0.10 to 12.00 | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 8 Q factor. |
+| 1320 | Output Level | -24.0 | 24.0 | 0.0 | no | -24.0 dB to 24.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ output trim gain. |
 
 ## Oscairn FX Dynamics (`org.oscairn.effects.dynamics`)
 

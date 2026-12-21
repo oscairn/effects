@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.eq-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.eq.yamaha-vcm-eq-501",
+    "name": "Yamaha VCM EQ 501",
+    "description": "Compiled kernel bridge for the Yamaha VCM EQ 501 five-band equalizer model.",
+    "tags": [
+      "yamaha",
+      "eq",
+      "parametric"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 0
+    }
+  },
+  "type": "Parametric EQ",
+  "kernel": "five-band-eq"
+}

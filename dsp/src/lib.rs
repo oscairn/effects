@@ -31,8 +31,8 @@ pub mod rotary;
 pub mod tank;
 pub mod tremolo_rotary;
 
-/// The parameter slots a kernel's table has (the C++ effects' `maxParamCount`).
-pub const MAX_PARAMS: usize = 32;
+/// The parameter slots a kernel's table has (expanded from 32 to 64 to fit the 8-band Parametric EQ's 41 parameters).
+pub const MAX_PARAMS: usize = 64;
 /// The block a kernel processes at once, in frames; the glue buffers the host's blocks into these.
 pub const BLOCK: usize = 16;
 
