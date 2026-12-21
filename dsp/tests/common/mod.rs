@@ -6,12 +6,12 @@ use std::path::Path;
 /// Model 0 is the built-in Neutral (`Model::DEFAULT`); the rest are files.
 const FILES: [&str; 7] = [
     "",
-    "Models/custom.json",
-    "Models-Yamaha/yamaha-vcm-studio.json",
-    "Models-Yamaha/yamaha-vcm-classic.json",
-    "Models-Yamaha/yamaha-vcm-overdrive.json",
-    "Models-Yamaha/yamaha-rotary-speaker-1.json",
-    "Models-Yamaha/yamaha-rotary-speaker-2.json",
+    "Models/Custom.orotary-model/model.json",
+    "Models-Yamaha/Yamaha VCM Studio.orotary-model/model.json",
+    "Models-Yamaha/Yamaha VCM Classic.orotary-model/model.json",
+    "Models-Yamaha/Yamaha VCM Overdrive.orotary-model/model.json",
+    "Models-Yamaha/Yamaha Rotary Speaker 1.orotary-model/model.json",
+    "Models-Yamaha/Yamaha Rotary Speaker 2.orotary-model/model.json",
 ];
 
 fn arr<const N: usize>(v: &Value) -> [f64; N] {

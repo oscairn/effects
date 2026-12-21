@@ -1,0 +1,16 @@
+{
+  "format": "oscairn.type",
+  "version": 1,
+  "id": "org.oscairn.effects.rotary-model",
+  "name": "Rotary Model",
+  "plural": "Rotary Models",
+  "recognize": {
+    "folder": ".orotary-model",
+    "document": "model.json",
+    "format": "org.oscairn.effects.rotary-model"
+  },
+  "storage": "managed",
+  "folder": "RotaryModels",
+  "identity": "id",
+  "fields": []
+}

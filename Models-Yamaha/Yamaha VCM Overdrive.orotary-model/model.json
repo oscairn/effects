@@ -1,9 +1,17 @@
 {
-  "kind": "org.oscairn.rotary/model",
+  "format": "org.oscairn.effects.rotary-model",
   "version": 1,
-  "id": "org.oscairn.rotary.yamaha-vcm-overdrive",
-  "name": "Yamaha VCM Overdrive",
-  "notes": "Measured from renders of Yamaha's VCM Rotary Speaker, type Overdrive (data/measurements/vcm-rotary-gaps): Classic's tone law with its own band filters, depths, speaker dips, second horn mouth, noise and a preamp stage before the band filters.",
+  "info": {
+    "id": "org.oscairn.rotary.yamaha-vcm-overdrive",
+    "name": "Yamaha VCM Overdrive",
+    "description": "Measured from renders of Yamaha's VCM Rotary Speaker, type Overdrive (data/measurements/vcm-rotary-gaps): Classic's tone law with its own band filters, depths, speaker dips, second horn mouth, noise and a preamp stage before the band filters.",
+    "tags": [],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null
+  },
   "horn_radius": 0.0095,
   "drum_radius": 0.0193,
   "horn_squarings": 2,
@@ -40,8 +48,23 @@
     "drum_aim_up": 0.84,
     "drum_aim_down": 0.45,
     "drum_mono": true,
-    "drum_dips": [[605.0, 8.0, -12.0], [165.0, 4.0, -5.0]],
-    "horn_dip": [1000.0, 4.0, -8.0],
+    "drum_dips": [
+      [
+        605.0,
+        8.0,
+        -12.0
+      ],
+      [
+        165.0,
+        4.0,
+        -5.0
+      ]
+    ],
+    "horn_dip": [
+      1000.0,
+      4.0,
+      -8.0
+    ],
     "horn_second_gain": 0.888,
     "horn_second_delay_ms": 0.078,
     "horn_second_angle": 186.0,
@@ -58,15 +81,64 @@
       "tone_low_hz": 213.0,
       "tone_low_db": 0.1,
       "tone_table": [
-        [0.0, 0.0, -64.0, -64.0],
-        [0.0, 0.0, -32.25, -32.25],
-        [0.0, 0.0, -0.5, -0.5],
-        [0.0, 0.0, 31.25, 31.25],
-        [0.0, 0.0, 63.0, 63.0]
+        [
+          0.0,
+          0.0,
+          -64.0,
+          -64.0
+        ],
+        [
+          0.0,
+          0.0,
+          -32.25,
+          -32.25
+        ],
+        [
+          0.0,
+          0.0,
+          -0.5,
+          -0.5
+        ],
+        [
+          0.0,
+          0.0,
+          31.25,
+          31.25
+        ],
+        [
+          0.0,
+          0.0,
+          63.0,
+          63.0
+        ]
       ],
       "tone_whole_steps": false,
-      "drive_in_db": [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0],
-      "drive_out_db": [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0],
+      "drive_in_db": [
+        -9.0,
+        -6.0,
+        -3.0,
+        0.0,
+        3.0,
+        6.0,
+        9.0,
+        12.0,
+        15.0,
+        18.0,
+        21.0
+      ],
+      "drive_out_db": [
+        9.0,
+        6.0,
+        3.0,
+        1.0,
+        -0.5,
+        -2.0,
+        -3.0,
+        -5.0,
+        -7.0,
+        -10.0,
+        -12.0
+      ],
       "horn_up_rate": 0.997,
       "horn_up_damping": 0.0395,
       "horn_up_kick": 0.983

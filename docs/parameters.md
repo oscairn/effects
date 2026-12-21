@@ -218,7 +218,7 @@ The same parameters, with the models' fields and JSON schema, are in [rotary.md]
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Model | 0.0 | 255.0 | 0.0 | yes | 0 to 255 | Model | no | no | The fixed voicing ([Models](models.md)). Loading one sets ids 5-13 to its values and reports them as their defaults. |
+| 1 | Model | 0.0 | 255.0 | 0.0 | yes | 0 to 255 | Model | no | yes | The fixed voicing ([Models](models.md)). Chosen through the host's item picker (`oscairn.item-choice/draft-1`, picker `"model"`, type `org.oscairn.effects.rotary-model`); hidden parameter kept for state compatibility. Loading one sets ids 5-13 to its values and reports them as their defaults. |
 | 2 | Speed (Stop/Slow/Fast) | 0.0 | 2.0 | 1.0 | yes | Stop, Slow, Fast | Speed | no | yes | The speed control before state version 3; it still plays, and sets Speed and Stop. |
 | 3 | Horn Level | 0.0 | 1.0 | 0.8 | no | 0.00 to 1.00 | Horn | no | no | The horn's gain into the mix. |
 | 4 | Drum Level | 0.0 | 1.0 | 0.8 | no | 0.00 to 1.00 | Drum | no | no | The drum's gain into the mix. |

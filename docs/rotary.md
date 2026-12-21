@@ -14,7 +14,7 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 
 | Id | Name | Min | Max | Default | Unit / labels | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Model | 0 | 255 | 0 | | no | The fixed voicing ([Models](#models)). At runtime `get_info` caps `max_value` to the installed count minus one and `value_to_text` shows each model's name. Loading one sets ids 5-13 to its values and reports them as their defaults. |
+| 1 | Model | 0 | 255 | 0 | | yes | The fixed voicing ([Models](#models)). Chosen through the host's item picker (`oscairn.item-choice/draft-1`, picker `"model"`, type `org.oscairn.effects.rotary-model`); hidden parameter kept for legacy hosts and state compatibility. Loading one sets ids 5-13 to its values and reports them as their defaults. |
 | 2 | Speed (Stop/Slow/Fast) | 0 | 2 | 1 | Stop, Slow, Fast | yes | The speed control before state version 3; it still plays, and sets Speed and Stop. |
 | 3 | Horn Level | 0 | 1 | 0.8 | | no | The horn's gain into the mix. |
 | 4 | Drum Level | 0 | 1 | 0.8 | | no | The drum's gain into the mix. |

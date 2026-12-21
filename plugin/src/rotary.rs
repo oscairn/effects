@@ -14,8 +14,8 @@
 //! drive it; Stop is its own switch. Before version 3 one stepped control held all three (0 Stop, 1 Slow, 2 Fast):
 //! it stays, hidden, so an assignment made to it still plays, and it sets the two new ones.
 use crate::denormals::Ftz;
-use crate::rotary_model::{self, RotaryModel, MAX_MODELS};
-use oscairn_effects_dsp::rotary::Rotary;
+use crate::rotary_model::{self, RotaryModel, BUILT_IN_ID, MAX_MODELS};
+use oscairn_effects_dsp::rotary::{Model, Rotary};
 use oscairn_effects_dsp::MAX_PARAMS;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
 use oscairn_plugin::clap_sys::ext::params::{
@@ -25,6 +25,9 @@ use oscairn_plugin::clap_sys::host::clap_host;
 use oscairn_plugin::sys::oscairn_role::OSCAIRN_ROLE_MIX;
 use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
 use std::ffi::CString;
+use std::ptr::null_mut;
+use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
+use std::sync::{Arc, Mutex};
 
 const MODEL: u32 = 1;
 /// The old three-state speed control (0 Stop, 1 Slow, 2 Fast), hidden since version 3.
@@ -40,16 +43,162 @@ const STOP: u32 = 25;
 /// Magic prefix for the active model id in state version 4's body.
 const STATE_MODEL_MAGIC: &[u8; 4] = b"MDL1";
 
+/// Main-thread model state shared between `RotaryPlugin` (`oscairn.item-choice/draft-1`) and `OscairnRotary`.
+#[derive(Clone)]
+pub(crate) struct MainModelState {
+    pub active_id: String,
+    pub active_sha256: String,
+    pub active_model: Model,
+    pub active_defaults: [f64; 9],
+    pub is_built_in: bool,
+}
+
+impl MainModelState {
+    fn from_model(m: &RotaryModel) -> Self {
+        Self { active_id: m.id.clone(), active_sha256: m.sha256.clone(), active_model: m.model, active_defaults: m.defaults, is_built_in: m.id == BUILT_IN_ID }
+    }
+}
+
+/// Lock-free payload handed from main thread (`set_item`) to audio thread (`render`) and retired back.
+struct AudioModelUpdate {
+    model: Model,
+    defaults: [f64; 9],
+    set_values: bool,
+    next: *mut AudioModelUpdate,
+}
+
+/// Shared bridge between the outer `RotaryPlugin` wrapper (main thread `item-choice`) and `OscairnRotary`.
+/// The audio thread touches only `pending`, `retired`, and `param_model_dirty` (all lock-free, zero allocations).
+pub(crate) struct RotaryBridge {
+    main: Mutex<MainModelState>,
+    pending: AtomicPtr<AudioModelUpdate>,
+    retired: AtomicPtr<AudioModelUpdate>,
+    param_model_dirty: AtomicBool,
+}
+
+// SAFETY: `AudioModelUpdate` contains only plain `Copy` fields and a raw link owned by `RotaryBridge`;
+// ownership transfers cleanly via atomic swaps and all allocations/drops happen on the main thread.
+unsafe impl Send for RotaryBridge {}
+unsafe impl Sync for RotaryBridge {}
+
+impl RotaryBridge {
+    pub(crate) fn new(initial: &RotaryModel) -> Self {
+        Self {
+            main: Mutex::new(MainModelState::from_model(initial)),
+            pending: AtomicPtr::new(null_mut()),
+            retired: AtomicPtr::new(null_mut()),
+            param_model_dirty: AtomicBool::new(false),
+        }
+    }
+
+    /// Main thread: install a model chosen via `oscairn.item-choice/draft-1` (`set_item`).
+    pub(crate) fn set_from_choice(&self, m: &RotaryModel, set_values: bool) {
+        self.param_model_dirty.store(false, Ordering::Release);
+        if let Ok(mut guard) = self.main.lock() {
+            *guard = MainModelState::from_model(m);
+        }
+        let node = Box::into_raw(Box::new(AudioModelUpdate { model: m.model, defaults: m.defaults, set_values, next: null_mut() }));
+        let prev = self.pending.swap(node, Ordering::AcqRel);
+        if !prev.is_null() {
+            // SAFETY: `prev` was never consumed by the audio thread and was allocated via `Box::into_raw`.
+            unsafe { drop(Box::from_raw(prev)) };
+        }
+        self.reclaim();
+    }
+
+    /// Main thread: update main-thread state (e.g. on `load` or syncing a legacy param 1 change).
+    pub(crate) fn set_main_from_model(&self, m: &RotaryModel) {
+        if let Ok(mut guard) = self.main.lock() {
+            *guard = MainModelState::from_model(m);
+        }
+    }
+
+    /// Main thread: clear any unconsumed pending audio update (used on `activate`/`load`).
+    pub(crate) fn clear_pending(&self) {
+        let prev = self.pending.swap(null_mut(), Ordering::AcqRel);
+        if !prev.is_null() {
+            // SAFETY: `prev` was allocated via `Box::into_raw` and is now exclusively owned here.
+            unsafe { drop(Box::from_raw(prev)) };
+        }
+        self.reclaim();
+    }
+
+    /// Main thread: read the active `(id, sha256)` for `get_item`; `None` when built-in Neutral is active.
+    pub(crate) fn active_item(&self) -> Option<(String, String)> {
+        let guard = self.main.lock().ok()?;
+        if guard.is_built_in {
+            None
+        } else {
+            Some((guard.active_id.clone(), guard.active_sha256.clone()))
+        }
+    }
+
+    /// Main thread: snapshot of the current main-thread model state.
+    pub(crate) fn snapshot(&self) -> MainModelState {
+        self.main.lock().expect("rotary bridge lock").clone()
+    }
+
+    /// Audio thread: take a pending update if one was published by `set_item`, and retire the node.
+    fn take_pending_audio(&self) -> Option<(Model, [f64; 9], bool)> {
+        let ptr = self.pending.swap(null_mut(), Ordering::AcqRel);
+        if ptr.is_null() {
+            return None;
+        }
+        // SAFETY: `ptr` was exclusively acquired from `pending` and is valid until retired and reclaimed.
+        let (model, defaults, set_values) = unsafe { ((*ptr).model, (*ptr).defaults, (*ptr).set_values) };
+        // Push `ptr` onto the lock-free retired stack for main-thread reclamation.
+        let mut head = self.retired.load(Ordering::Relaxed);
+        loop {
+            // SAFETY: `ptr` is uniquely owned by this thread until CAS succeeds.
+            unsafe { (*ptr).next = head };
+            match self.retired.compare_exchange_weak(head, ptr, Ordering::Release, Ordering::Relaxed) {
+                Ok(_) => break,
+                Err(actual) => head = actual,
+            }
+        }
+        Some((model, defaults, set_values))
+    }
+
+    /// Main thread: reclaim all retired `AudioModelUpdate` nodes.
+    pub(crate) fn reclaim(&self) {
+        let mut head = self.retired.swap(null_mut(), Ordering::AcqRel);
+        while !head.is_null() {
+            // SAFETY: every node in `retired` was allocated with `Box::into_raw` and is now exclusively owned here.
+            unsafe {
+                let next = (*head).next;
+                drop(Box::from_raw(head));
+                head = next;
+            }
+        }
+    }
+}
+
+impl Drop for RotaryBridge {
+    fn drop(&mut self) {
+        self.clear_pending();
+    }
+}
+
 pub struct OscairnRotary {
     rotary: Option<Rotary>,
     memory: Vec<f32>,
     host: Host,
     /// Loaded models (always non-empty; falls back to the built-in default if no asset directory exists).
     models: Vec<RotaryModel>,
-    /// Index into `models` of the active model.
+    /// Index into `models` of the active model (for legacy param 1).
     model: usize,
+    /// Shared bridge for `oscairn.item-choice/draft-1`.
+    bridge: Arc<RotaryBridge>,
     /// The rescan flags owed to the host, sent from the main thread.
     rescan: u32,
+}
+
+impl OscairnRotary {
+    fn sync_param_model_to_bridge(&self) {
+        if self.bridge.param_model_dirty.swap(false, Ordering::AcqRel) {
+            self.bridge.set_main_from_model(&self.models[self.model]);
+        }
+    }
 }
 
 fn model_index(value: f64, count: usize) -> usize {
@@ -92,7 +241,7 @@ impl Plugin for OscairnRotary {
         name: c"Oscairn Rotary",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.1.0",
+        version: c"0.2.0",
         description: c"A rotary speaker: horn and drum rotors, Doppler and amplitude modulation, a cabinet tone",
         features: &[c"audio-effect", c"rotary", c"stereo"],
     };
@@ -100,7 +249,8 @@ impl Plugin for OscairnRotary {
         Param::new(1, "Model", 0.0, (MAX_MODELS - 1) as f64, 0.0)
             .flags(CLAP_PARAM_IS_AUTOMATABLE | CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_ENUM)
             .module("Model")
-            .priority(1),
+            .priority(1)
+            .hidden(),
         Param::new(OLD_SPEED, "Speed (Stop/Slow/Fast)", 0.0, 2.0, 1.0).labels(&["Stop", "Slow", "Fast"]).module("Speed").hidden(),
         Param::new(3, "Horn Level", 0.0, 1.0, 0.8).module("Horn").priority(3),
         Param::new(4, "Drum Level", 0.0, 1.0, 0.8).module("Drum").priority(4),
@@ -141,14 +291,14 @@ impl Plugin for OscairnRotary {
 
     fn new(host: Host) -> Self {
         let raw_host = crate::current_host();
-        let folders = rotary_model::model_folders(raw_host, crate::plugin_path());
         let mut refused = Vec::new();
-        let models = rotary_model::list(&folders, &mut refused);
+        let models = rotary_model::discover_models(raw_host, crate::plugin_path(), &mut refused);
         for reason in refused {
             log_warning(raw_host, &format!("rotary model refused: {reason}"));
         }
-        crate::report_rotary_model_names(models.iter().map(|m| m.name.clone()).collect());
-        OscairnRotary { rotary: None, memory: Vec::new(), host, models, model: 0, rescan: 0 }
+        let bridge = Arc::new(RotaryBridge::new(&models[0]));
+        crate::report_rotary_init(models.iter().map(|m| m.name.clone()).collect(), Arc::clone(&bridge));
+        OscairnRotary { rotary: None, memory: Vec::new(), host, models, model: 0, bridge, rescan: 0 }
     }
     fn event(&mut self, event: &Event, block: &mut Block) {
         let Event::Param { id, value, .. } = *event else { return };
@@ -167,6 +317,7 @@ impl Plugin for OscairnRotary {
                     for (i, &v) in self.models[next].defaults.iter().enumerate() {
                         block.params().set(ROTOR_FIRST + i as u32, v);
                     }
+                    self.bridge.param_model_dirty.store(true, Ordering::Release);
                     self.rescan |= CLAP_PARAM_RESCAN_INFO | CLAP_PARAM_RESCAN_VALUES;
                     self.host.request_callback();
                 }
@@ -185,16 +336,21 @@ impl Plugin for OscairnRotary {
         }
     }
     fn on_main_thread(&mut self) {
+        self.bridge.reclaim();
+        self.sync_param_model_to_bridge();
         if self.rescan != 0 {
             self.host.rescan_params(std::mem::take(&mut self.rescan));
         }
     }
     fn param_default(&self, id: u32) -> Option<f64> {
+        self.sync_param_model_to_bridge();
         let i = id.checked_sub(ROTOR_FIRST)? as usize;
-        self.models[self.model].defaults.get(i).copied()
+        self.bridge.snapshot().active_defaults.get(i).copied()
     }
     fn save(&self, body: &mut Vec<u8>) {
-        let id = self.models[self.model].id.as_bytes();
+        self.sync_param_model_to_bridge();
+        let snap = self.bridge.snapshot();
+        let id = snap.active_id.as_bytes();
         body.extend_from_slice(STATE_MODEL_MAGIC);
         body.extend_from_slice(&(id.len() as u16).to_le_bytes());
         body.extend_from_slice(id);
@@ -212,19 +368,25 @@ impl Plugin for OscairnRotary {
             None => model_index(params.get(MODEL), self.models.len()),
         };
         params.set(MODEL, model as f64);
+        self.bridge.clear_pending();
+        self.bridge.param_model_dirty.store(false, Ordering::Release);
+        let prev_id = self.bridge.snapshot().active_id;
+        self.bridge.set_main_from_model(&self.models[model]);
         if let Some(rotary) = self.rotary.as_mut() {
             rotary.set_model(self.models[model].model);
         }
         // The state's own rotor values stay; the defaults are its model's.
-        if model != self.model {
+        if model != self.model || prev_id != self.models[model].id {
             self.model = model;
             self.host.rescan_params(CLAP_PARAM_RESCAN_INFO);
         }
         Ok(())
     }
     fn activate(&mut self, rate: f64, _max_frames: u32) {
+        self.sync_param_model_to_bridge();
+        self.bridge.clear_pending();
         let mut rotary = Rotary::new(rate);
-        rotary.set_model(self.models[self.model].model);
+        rotary.set_model(self.bridge.snapshot().active_model);
         self.memory = vec![0.0; Rotary::memory(rate)];
         rotary.clear(&mut self.memory);
         self.rotary = Some(rotary);
@@ -241,6 +403,15 @@ impl Plugin for OscairnRotary {
     fn render(&mut self, block: &mut Block) {
         let _ftz = Ftz::new();
         let Some(rotary) = self.rotary.as_mut() else { return };
+        if let Some((model, defaults, set_values)) = self.bridge.take_pending_audio() {
+            rotary.set_model(model);
+            if set_values {
+                for (i, &v) in defaults.iter().enumerate() {
+                    block.params().set(ROTOR_FIRST + i as u32, v);
+                }
+            }
+            self.host.request_callback();
+        }
         let mut params = [0.0f32; MAX_PARAMS];
         for (i, param) in Self::PARAMS.iter().enumerate() {
             params[i] = block.param(param.id) as f32;

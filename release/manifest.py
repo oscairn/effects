@@ -1,26 +1,38 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Assembles a release in <dist> (which holds oscairn-effects-<platform>.clap files): licenses/ and licenses.tar.gz,
-deterministic layouts.zip (paths relative to Layouts/), deterministic Format 4 asset part zips from ASSET_PARTS
-(paths relative to the repository root), and oscairn-release.json (format oscairn.plugin-release 1, with RFC 0043's
-opensStateFrom claims). Usage: release/manifest.py <tag> <dist> <sdk checkout>, the checkout being oscairn/oscairn
-at the commit Cargo.toml pins (cargo's git checkout, or a clone)."""
+"""Assembles a release in <dist>:
+  release/manifest.py <tag> <dist> <sdk checkout>
+      Plugin release (oscairn.plugin-release 1): licenses/ and licenses.tar.gz, deterministic
+      layouts.zip (paths relative to Layouts/), optional library part zip (Types/ + RotaryModels/),
+      and oscairn-release.json (with RFC 0043's opensStateFrom claims).
+  release/manifest.py --model <conf> <tag> <dist>
+      Model package release (oscairn.model-release 1, kind: models, RFC 0052): licenses/ and
+      licenses.tar.gz, deterministic <LIBRARY_FILE> zip (<TYPE_FOLDER>/<item>/model.json), and
+      oscairn-release.json.
+"""
 import hashlib, json, os, re, shlex, shutil, subprocess, sys, tarfile, zipfile
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EPOCH = (1980, 1, 1, 0, 0, 0)
 PLATFORMS = {"linux-arm64", "linux-x86_64", "macos-arm64", "macos-x86_64", "windows-x86_64"}
+ROTARY_MODEL_FORMAT = "org.oscairn.effects.rotary-model"
+ROTARY_MODEL_SUFFIX = ".orotary-model"
+ROTARY_MODEL_DOC = "model.json"
 
 
-def conf():
+def read_conf(path):
     c = {}
-    with open(os.path.join(root, "release", "release.conf"), encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith("#"):
                 k, v = line.split("=", 1)
                 c[k] = shlex.split(v)[0] if v else ""
     return c
+
+
+def conf():
+    return read_conf(os.path.join(root, "release", "release.conf"))
 
 
 def sha256(path):
@@ -64,44 +76,69 @@ def walk_regular_files(base_dir, rel_to):
     return entries
 
 
-def asset_parts(c):
-    raw = c.get("ASSET_PARTS", "").strip()
-    if not raw:
-        return []
-    out = []
-    for entry in raw.split(";"):
-        entry = entry.strip()
-        if not entry:
-            continue
-        parts = entry.split(None, 4)
-        if len(parts) < 4:
-            sys.exit(f'manifest.py: ASSET_PARTS entry {entry!r} must be "<id> <version> <folder> <plugin_id> [name]"')
-        asset_id, version, folder, plugin_id = parts[:4]
-        name = parts[4] if len(parts) == 5 else f"{c['PACKAGE_NAME']} {folder.lower()}"
-        out.append({"id": asset_id, "version": version, "folder": folder, "plugin": plugin_id, "name": name, "file": f"{asset_id}-{version}.zip"})
-    return out
+def validate_rotary_model_doc(rel, full):
+    with open(full, encoding="utf-8") as f:
+        data = json.load(f)
+    info = data.get("info") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or data.get("format") != ROTARY_MODEL_FORMAT or data.get("version") != 1:
+        sys.exit(f"manifest.py: {rel} is not a version 1 {ROTARY_MODEL_FORMAT} item")
+    if not (isinstance(info, dict) and isinstance(info.get("id"), str) and info["id"] and isinstance(info.get("name"), str) and info["name"]):
+        sys.exit(f"manifest.py: {rel} missing info.id or info.name")
 
 
-def pack_asset_part(part, dist):
-    """Zip <folder> deterministically as <dist>/<id>-<version>.zip with paths relative to repo root."""
-    folder = part["folder"]
-    folder_path = os.path.join(root, folder)
-    if not os.path.isdir(folder_path):
-        sys.exit(f"manifest.py: ASSET_PARTS folder {folder!r} not found in {root}")
-    entries = walk_regular_files(folder_path, root)
+def pack_example_library(c, dist):
+    """Zip Types/org.oscairn.effects/ and Models/ (as RotaryModels/) into an RFC 0050/0052 library part zip."""
+    lib_id = c.get("EXAMPLE_LIBRARY_ID", "").strip()
+    if not lib_id:
+        return None
+    version = c["EXAMPLE_LIBRARY_VERSION"]
+    name = c["EXAMPLE_LIBRARY_NAME"]
+    entries = []
+    types_dir = os.path.join(root, "Types", c["PACKAGE_ID"])
+    if not os.path.isdir(types_dir):
+        sys.exit(f"manifest.py: {types_dir} not found")
+    for rel, full in walk_regular_files(types_dir, root):
+        entries.append((rel, full))
+    models_dir = os.path.join(root, "Models")
+    if os.path.isdir(models_dir):
+        for rel, full in walk_regular_files(models_dir, models_dir):
+            arcname = f"RotaryModels/{rel}"
+            if rel.endswith("/" + ROTARY_MODEL_DOC):
+                validate_rotary_model_doc(arcname, full)
+            entries.append((arcname, full))
     if not entries:
-        sys.exit(f"manifest.py: ASSET_PARTS folder {folder!r} has no files")
-    if folder.startswith("Models"):
-        for rel, full in entries:
-            if not rel.endswith(".json"):
-                sys.exit(f"manifest.py: {folder!r} must hold only .json model files (found {rel})")
-            with open(full, encoding="utf-8") as f:
-                data = json.load(f)
-            if not isinstance(data, dict) or data.get("kind") != "org.oscairn.rotary/model" or data.get("version") != 1:
-                sys.exit(f"manifest.py: {rel} is not a version 1 org.oscairn.rotary/model")
-    out = os.path.join(dist, part["file"])
+        sys.exit("manifest.py: example library part has no files")
+    filename = f"{lib_id}-{version}.zip"
+    out = os.path.join(dist, filename)
     write_deterministic_zip(out, entries)
-    return {"id": part["id"], "version": part["version"], "name": part["name"], "file": part["file"], "sha256": sha256(out), "size": os.path.getsize(out)}
+    return {"id": lib_id, "version": version, "name": name, "file": filename, "sha256": sha256(out), "size": os.path.getsize(out)}
+
+
+def pack_model_library(c, dist):
+    """Zip c['SOURCE_DIR'] deterministically as <dist>/<LIBRARY_FILE> under <TYPE_FOLDER>/."""
+    src_dir = os.path.join(root, c["SOURCE_DIR"])
+    if not os.path.isdir(src_dir):
+        sys.exit(f"manifest.py: model source directory {src_dir} not found")
+    type_folder = c["TYPE_FOLDER"].strip("/")
+    entries = []
+    seen_folders = set()
+    for rel, full in walk_regular_files(src_dir, src_dir):
+        parts = rel.split("/")
+        if len(parts) < 2 or not parts[0].endswith(ROTARY_MODEL_SUFFIX) or len(parts[0]) <= len(ROTARY_MODEL_SUFFIX):
+            sys.exit(f"manifest.py: {rel} is not inside a <name>{ROTARY_MODEL_SUFFIX}/ item folder")
+        seen_folders.add(parts[0])
+        arcname = f"{type_folder}/{rel}"
+        if parts[1] == ROTARY_MODEL_DOC and len(parts) == 2:
+            validate_rotary_model_doc(arcname, full)
+        entries.append((arcname, full))
+    if not entries:
+        sys.exit(f"manifest.py: no files found under {src_dir}")
+    for folder in sorted(seen_folders):
+        if not any(arc == f"{type_folder}/{folder}/{ROTARY_MODEL_DOC}" for arc, _ in entries):
+            sys.exit(f"manifest.py: {folder} has no {ROTARY_MODEL_DOC}")
+    out = os.path.join(dist, c["LIBRARY_FILE"])
+    write_deterministic_zip(out, entries)
+    return {"file": c["LIBRARY_FILE"], "sha256": sha256(out), "size": os.path.getsize(out)}
 
 
 def pack_layouts(dist):
@@ -141,19 +178,61 @@ def plugins():
     return list(found.values())
 
 
-def main(tag, dist, sdk):
-    c = conf()
+def write_licenses(dist, files):
     lic = os.path.join(dist, "licenses")
     os.makedirs(lic, exist_ok=True)
-    files = [(os.path.join(root, p), n) for p, n in (x.split("=") for x in c["LICENSE_FILES"].split())]
-    files += [(os.path.join(sdk, p), n) for p, n in (x.split("=") for x in c["SDK_LICENSE_FILES"].split())]
     for src, name in files:
         shutil.copy(src, os.path.join(lic, name))
     with tarfile.open(os.path.join(dist, "licenses.tar.gz"), "w:gz") as t:
         t.add(lic, arcname="licenses")
+    return [{"file": "licenses/" + n, "sha256": sha256(os.path.join(lic, n))} for _, n in files]
+
+
+def main_model(conf_path, tag, dist):
+    c = read_conf(conf_path)
+    m = re.fullmatch(re.escape(c["TAG_PREFIX"]) + r"v([0-9]+\.[0-9]+\.[0-9]+)", tag)
+    if not m:
+        sys.exit(f"manifest.py: tag {tag!r} is not {c['TAG_PREFIX']}vX.Y.Z")
+    version = m.group(1)
+    os.makedirs(dist, exist_ok=True)
+    files = [(os.path.join(root, p), n) for p, n in (x.split("=", 1) for x in c["LICENSE_FILES"].split())]
+    license_files = write_licenses(dist, files)
+    library = pack_model_library(c, dist)
+    revision = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    models_for = {"id": c["MODELS_FOR_ID"]}
+    if c.get("MODELS_FOR_VERSION"):
+        models_for["version"] = c["MODELS_FOR_VERSION"]
+    manifest = {
+        "format": "oscairn.model-release",
+        "version": 1,
+        "kind": "models",
+        "package": {
+            "id": c["PACKAGE_ID"],
+            "version": version,
+            "name": c["PACKAGE_NAME"],
+            "summary": c["PACKAGE_SUMMARY"],
+        },
+        "tags": c.get("TAGS", "").split(),
+        "modelsFor": models_for,
+        "library": library,
+        "source": {"url": c["SOURCE_URL"], "revision": revision, "tag": tag},
+        "license": c["LICENSE"],
+        "licenseFiles": license_files,
+    }
+    out = os.path.join(dist, "oscairn-release.json")
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    print(json.dumps(manifest, indent=2))
+
+
+def main_plugin(tag, dist, sdk):
+    c = conf()
+    files = [(os.path.join(root, p), n) for p, n in (x.split("=") for x in c["LICENSE_FILES"].split())]
+    files += [(os.path.join(sdk, p), n) for p, n in (x.split("=") for x in c["SDK_LICENSE_FILES"].split())]
+    license_files = write_licenses(dist, files)
     claims = dict(p.split("=", 1) for p in c.get("OPENS_STATE_FROM", "").split())
     rows = plugins()
-    by_id = {p["id"]: p for p in rows}
     for p in rows:
         if p["id"] in claims:
             p["opensStateFrom"] = claims.pop(p["id"])
@@ -161,13 +240,6 @@ def main(tag, dist, sdk):
     for p in rows:
         if "opensStateFrom" in p and dotted(p["opensStateFrom"]) > dotted(p["version"]):
             problems.append(f"{p['id']}: opensStateFrom {p['opensStateFrom']} is newer than its version {p['version']}")
-
-    parts = asset_parts(c)
-    for part in parts:
-        if part["plugin"] not in by_id:
-            problems.append(f"ASSET_PARTS plugin {part['plugin']!r} not in package plugins")
-        else:
-            by_id[part["plugin"]].setdefault("assets", []).append({"id": part["id"], "version": part["version"]})
 
     builds = []
     for f in sorted(os.listdir(dist)):
@@ -190,12 +262,13 @@ def main(tag, dist, sdk):
         "builds": builds,
         "source": {"url": c["SOURCE_URL"], "revision": revision, "tag": tag},
         "license": c["LICENSE"],
-        "licenseFiles": [{"file": "licenses/" + n, "sha256": sha256(os.path.join(lic, n))} for _, n in files],
+        "licenseFiles": license_files,
         "clap": clap_version(sdk),
         "oscairnClap": c["OSCAIRN_CLAP_COMMIT"],
     }
-    if parts:
-        manifest["assets"] = [pack_asset_part(p, dist) for p in parts]
+    example = pack_example_library(c, dist)
+    if example:
+        manifest["examples"] = [example]
     layouts = pack_layouts(dist)
     if layouts:
         manifest["layouts"] = layouts
@@ -210,6 +283,10 @@ def main(tag, dist, sdk):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    args = sys.argv[1:]
+    if len(args) == 4 and args[0] == "--model":
+        main_model(args[1], args[2], args[3])
+    elif len(args) == 3:
+        main_plugin(args[0], args[1], args[2])
+    else:
         sys.exit(__doc__)
-    main(*sys.argv[1:])

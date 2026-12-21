@@ -1,32 +1,48 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "oscairn:org.oscairn.rotary/model:1",
+  "$id": "oscairn:org.oscairn.effects.rotary-model:1",
   "title": "An Oscairn Rotary speaker model",
-  "description": "One rotary speaker model for Oscairn Rotary (docs/rotary.md, docs/models.md): kind org.oscairn.rotary/model, version 1. The schema is strict: unknown fields are refused. Fields omitted at the top level or inside defaults take the built-in default model's values. The plugin reader (plugin/src/rotary_model.rs) applies the same rules, enforces the 64 KiB file size cap, refuses control characters in name, refuses '.'/'..' segments in id, and refuses noise_drum_rms > 0 when noise_horn_rms is 0.",
+  "description": "One rotary speaker model item for Oscairn Rotary (docs/rotary.md, docs/models.md): format org.oscairn.effects.rotary-model, version 1 (RFC 0052). The schema is strict: unknown fields are refused. Fields omitted at the top level or inside defaults take the built-in default model's values. The plugin reader (plugin/src/rotary_model.rs) applies the same rules, enforces the 64 KiB file size cap, refuses control characters in info.name, refuses '.'/'..' segments in info.id, and refuses noise_drum_rms > 0 when noise_horn_rms is 0.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["kind", "version", "id", "name"],
+  "required": ["format", "version", "info"],
   "properties": {
-    "kind": { "const": "org.oscairn.rotary/model" },
+    "format": { "const": "org.oscairn.effects.rotary-model" },
     "version": { "type": "integer", "const": 1 },
-    "id": {
-      "description": "Unique reverse-DNS identifier: letters, digits, '.', '-' and '_'. No '..' path traversal segments. Saved states identify the model by it.",
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 128,
-      "pattern": "^[A-Za-z0-9._-]+$"
-    },
-    "name": {
-      "description": "Display name shown by the Model parameter. No control characters.",
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64
-    },
-    "notes": {
-      "description": "Free text describing the source of the values. Ignored by the engine.",
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 4096
+    "info": {
+      "description": "Standard Oscairn library item metadata block (RFC 0023, RFC 0052).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "description", "tags", "color", "revision", "parent", "hash", "origin"],
+      "properties": {
+        "id": {
+          "description": "Unique reverse-DNS identifier: letters, digits, '.', '-' and '_'. No '..' path traversal segments. Saved states identify the model by it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "name": {
+          "description": "Display name shown by the Model picker. No control characters.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "description": {
+          "description": "Free text describing the source of the values. Ignored by the engine.",
+          "type": "string",
+          "maxLength": 4096
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "color": { "type": "string" },
+        "revision": { "type": "string" },
+        "parent": { "type": "string" },
+        "hash": { "type": "string" },
+        "origin": { "type": ["object", "null"] }
+      }
     },
     "horn_radius": {
       "description": "Horn rotor radius in metres, scaled by Doppler.",

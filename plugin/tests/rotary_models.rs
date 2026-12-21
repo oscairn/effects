@@ -7,8 +7,10 @@
 //! - `oscairn.assets` `library_root` discovery (shipped + user-models), dynamic `max_value` and `value_to_text`,
 //!   and state v4 round-trip by model id across reordering.
 
-use oscairn_effects::clap_entry;
-use oscairn_effects::rotary_model::{self, BUILT_IN_ID, BUILT_IN_NAME, MAX_FILE_BYTES, SHIPPED_IDS};
+use oscairn_effects::rotary_model::{
+    self, OscairnItem, BUILT_IN_ID, BUILT_IN_NAME, FORMAT as ROTARY_FORMAT, MAX_FILE_BYTES, OSCAIRN_EXT_ASSETS_DRAFT_5, SHIPPED_IDS,
+};
+use oscairn_effects::{clap_entry, OscairnPluginItemChoice, OSCAIRN_EXT_ITEM_CHOICE};
 use oscairn_effects_dsp::rotary::*;
 use oscairn_effects_dsp::MAX_PARAMS;
 use oscairn_plugin::clap_sys::ext::params::{clap_param_info, clap_plugin_params, CLAP_EXT_PARAMS};
@@ -247,7 +249,7 @@ fn with(extra: &str) -> String {
 
 #[test]
 fn hostile_json_is_refused() {
-    let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/yamaha-vcm-studio.json")).unwrap();
+    let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/Yamaha VCM Studio.orotary-model/model.json")).unwrap();
     let cases = [
         ("".to_string(), "not valid JSON"),
         ("{".to_string(), "not valid JSON"),
@@ -282,8 +284,22 @@ fn hostile_json_is_refused() {
         (studio.replace(r#""tone_whole_steps": true"#, r#""tone_whole_steps": 1"#), "not a boolean"),
         (studio.replace(r#""tone_high_db": 0.16"#, r#""tone_high_db": 0.16, "extra": 1"#), "unknown field `extra`"),
         (studio.replace(r#""tone_whole_steps": true,"#, r#""tone_whole_steps": true, "tone_table": [[0.0]],"#), "tone_table"),
-        (studio.replace(r#""drive_in_db": [-9.0,"#, r#""drive_in_db": [-9.0, -9.0,"#), "array of 11"),
-        (studio.replace(r#""horn_dip": [0.0, 1.0, 0.0]"#, r#""horn_dip": [0.0, 1.0]"#), "expected [hz, q, db]"),
+        (
+            {
+                let mut v: serde_json::Value = serde_json::from_str(&studio).unwrap();
+                v["cabinet"]["laws"]["drive_in_db"].as_array_mut().unwrap().push(serde_json::json!(-9.0));
+                v.to_string()
+            },
+            "array of 11",
+        ),
+        (
+            {
+                let mut v: serde_json::Value = serde_json::from_str(&studio).unwrap();
+                v["cabinet"]["horn_dip"] = serde_json::json!([0.0, 1.0]);
+                v.to_string()
+            },
+            "expected [hz, q, db]",
+        ),
         (studio.replace(r#""drum_mono": true"#, r#""drum_mono": 1"#), "not a boolean"),
         (studio.replace(r#""pre_drive_expand": 0.0"#, r#""pre_drive_expand": 0.0, "extra": 1"#), "unknown field `extra`"),
     ];
@@ -539,7 +555,9 @@ fn every_shipped_model_renders_what_main_rendered() {
 
 #[test]
 fn a_file_without_laws_or_with_the_old_tone_name_still_loads() {
-    let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/yamaha-vcm-studio.json")).unwrap().replace("\r\n", "\n");
+    let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/Yamaha VCM Studio.orotary-model/model.json"))
+        .unwrap()
+        .replace("\r\n", "\n");
     let start = studio.find("    \"laws\": {").unwrap();
     let end = start + studio[start..].find("    },\n").unwrap() + "    },\n".len();
     let mut old = studio.clone();
@@ -564,4 +582,154 @@ fn a_missing_maker_folder_leaves_neutral_and_the_others() {
     assert!(notice.contains("yamaha-vcm-studio") && notice.contains("Neutral"), "{notice}");
     assert_eq!(rotary_model::find(&list, "org.oscairn.rotary.custom"), Ok(1));
     assert_eq!(rotary_model::find(&list, "org.oscairn.rotary.setbfree"), Ok(0));
+}
+
+fn fill_c_buf<const N: usize>(s: &str) -> [c_char; N] {
+    let mut buf = [0 as c_char; N];
+    for (i, &b) in s.as_bytes().iter().take(N - 1).enumerate() {
+        buf[i] = b as c_char;
+    }
+    buf
+}
+
+fn make_oscairn_item(id: &str, name: &str, sha256: &str, path: &Path) -> OscairnItem {
+    OscairnItem {
+        type_: fill_c_buf(ROTARY_FORMAT),
+        id: fill_c_buf(id),
+        name: fill_c_buf(name),
+        sha256: fill_c_buf(sha256),
+        library: fill_c_buf("org.oscairn.effects.yamaha"),
+        path: fill_c_buf(path.to_str().unwrap()),
+        version: 1,
+    }
+}
+
+#[test]
+fn item_choice_extension_switches_models_and_refuses_bad_items() {
+    let mut h = Harness::new(&clap_entry, c"org.oscairn.rotary", 48000.0, 512).unwrap();
+    let ext =
+        unsafe { h.extension::<OscairnPluginItemChoice>(OSCAIRN_EXT_ITEM_CHOICE.to_bytes_with_nul()) }.expect("rotary exposes oscairn.item-choice/draft-1");
+    let set_item = ext.set_item.unwrap();
+    let get_item = ext.get_item.unwrap();
+
+    // Initially built-in Neutral: get_item returns false.
+    let mut got_id = [0 as c_char; 65];
+    let mut got_sha = [0 as c_char; 65];
+    assert!(!unsafe { get_item(h.plugin(), c"model".as_ptr(), got_id.as_mut_ptr(), got_sha.as_mut_ptr()) });
+
+    // Choose Yamaha VCM Studio via set_item.
+    let studio_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/Yamaha VCM Studio.orotary-model/model.json").canonicalize().unwrap();
+    let item = make_oscairn_item("org.oscairn.rotary.yamaha-vcm-studio", "Yamaha VCM Studio", "deadbeef01234567", &studio_path);
+    let mut msg = [0 as c_char; 256];
+    let ok = unsafe { set_item(h.plugin(), c"model".as_ptr(), c"org.oscairn.effects.rotary-model".as_ptr(), &item, msg.as_mut_ptr(), msg.len() as u32) };
+    assert!(ok, "set_item failed: {:?}", unsafe { CStr::from_ptr(msg.as_ptr()) });
+
+    // get_item reports the active id and sha256.
+    assert!(unsafe { get_item(h.plugin(), c"model".as_ptr(), got_id.as_mut_ptr(), got_sha.as_mut_ptr()) });
+    assert_eq!(unsafe { CStr::from_ptr(got_id.as_ptr()) }.to_str().unwrap(), "org.oscairn.rotary.yamaha-vcm-studio");
+    assert_eq!(unsafe { CStr::from_ptr(got_sha.as_ptr()) }.to_str().unwrap(), "deadbeef01234567");
+
+    // Rotor defaults updated to Yamaha VCM Studio's crossover (400 Hz).
+    let xover_idx = {
+        let params = unsafe { h.extension::<clap_plugin_params>(CLAP_EXT_PARAMS.to_bytes_with_nul()) }.unwrap();
+        let mut info: clap_param_info = unsafe { std::mem::zeroed() };
+        let count = unsafe { params.count.unwrap()(h.plugin()) };
+        let idx = (0..count)
+            .find(|&i| unsafe {
+                params.get_info.unwrap()(h.plugin(), i, &mut info);
+                info.id == 13
+            })
+            .unwrap();
+        unsafe { params.get_info.unwrap()(h.plugin(), idx, &mut info) };
+        assert_eq!(info.default_value, 400.0);
+        idx
+    };
+
+    // Audio renders with the chosen model (different from Neutral).
+    let mut in_buf = vec![vec![0.2f32; 512]; 2];
+    let mut out_studio = vec![vec![0.0f32; 512]; 2];
+    h.process(&mut in_buf, &mut out_studio, &[]);
+    assert!(out_studio.iter().flatten().all(|x| x.is_finite()));
+
+    // Refusals leave the active item unchanged and return a message.
+    assert!(!unsafe { set_item(h.plugin(), c"wrong".as_ptr(), c"org.oscairn.effects.rotary-model".as_ptr(), &item, msg.as_mut_ptr(), msg.len() as u32) });
+    assert!(!unsafe { CStr::from_ptr(msg.as_ptr()) }.to_str().unwrap().is_empty());
+    assert!(!unsafe { set_item(h.plugin(), c"model".as_ptr(), c"org.oscairn.organ.voicing".as_ptr(), &item, msg.as_mut_ptr(), msg.len() as u32) });
+    let mut bad_ver = make_oscairn_item("org.oscairn.rotary.yamaha-vcm-studio", "Yamaha VCM Studio", "abc", &studio_path);
+    bad_ver.version = 2;
+    assert!(!unsafe { set_item(h.plugin(), c"model".as_ptr(), c"org.oscairn.effects.rotary-model".as_ptr(), &bad_ver, msg.as_mut_ptr(), msg.len() as u32) });
+    let bad_id = make_oscairn_item("org.oscairn.rotary.other", "Other", "abc", &studio_path);
+    assert!(!unsafe { set_item(h.plugin(), c"model".as_ptr(), c"org.oscairn.effects.rotary-model".as_ptr(), &bad_id, msg.as_mut_ptr(), msg.len() as u32) });
+
+    // NULL item resets to built-in Neutral.
+    assert!(unsafe { set_item(h.plugin(), c"model".as_ptr(), c"org.oscairn.effects.rotary-model".as_ptr(), null(), msg.as_mut_ptr(), msg.len() as u32) });
+    assert!(!unsafe { get_item(h.plugin(), c"model".as_ptr(), got_id.as_mut_ptr(), got_sha.as_mut_ptr()) });
+    {
+        let params = unsafe { h.extension::<clap_plugin_params>(CLAP_EXT_PARAMS.to_bytes_with_nul()) }.unwrap();
+        let mut info: clap_param_info = unsafe { std::mem::zeroed() };
+        unsafe { params.get_info.unwrap()(h.plugin(), xover_idx, &mut info) };
+        assert_eq!(info.default_value, 800.0);
+    }
+}
+
+#[test]
+fn assets_draft_5_lists_rotary_models() {
+    #[repr(C)]
+    struct MockAssetsDraft5 {
+        resolve: Option<unsafe extern "C" fn()>,
+        library_root: Option<unsafe extern "C" fn()>,
+        item_count: Option<unsafe extern "C" fn(*const clap_host, *const c_char, u32) -> u32>,
+        item_get: Option<unsafe extern "C" fn(*const clap_host, u32, *mut OscairnItem) -> bool>,
+    }
+
+    unsafe extern "C" fn mock_count(_h: *const clap_host, ty: *const c_char, max_ver: u32) -> u32 {
+        assert_eq!(unsafe { CStr::from_ptr(ty) }.to_str().unwrap(), ROTARY_FORMAT);
+        assert_eq!(max_ver, 1);
+        1
+    }
+
+    unsafe extern "C" fn mock_get(_h: *const clap_host, index: u32, out: *mut OscairnItem) -> bool {
+        if index != 0 {
+            return false;
+        }
+        let studio_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/Yamaha VCM Studio.orotary-model/model.json").canonicalize().unwrap();
+        unsafe { *out = make_oscairn_item("org.oscairn.rotary.yamaha-vcm-studio", "Yamaha VCM Studio", "cafebabe", &studio_path) };
+        true
+    }
+
+    static ASSETS: MockAssetsDraft5 = MockAssetsDraft5 { resolve: None, library_root: None, item_count: Some(mock_count), item_get: Some(mock_get) };
+
+    unsafe extern "C" fn get_ext(_h: *const clap_host, id: *const c_char) -> *const c_void {
+        if unsafe { CStr::from_ptr(id) } == OSCAIRN_EXT_ASSETS_DRAFT_5 {
+            std::ptr::from_ref(&ASSETS).cast()
+        } else {
+            null()
+        }
+    }
+
+    let host = clap_host {
+        clap_version: clap_version { major: 1, minor: 2, revision: 0 },
+        host_data: std::ptr::null_mut(),
+        name: c"mock-d5".as_ptr(),
+        vendor: c"test".as_ptr(),
+        url: c"".as_ptr(),
+        version: c"1".as_ptr(),
+        get_extension: Some(get_ext),
+        request_restart: None,
+        request_process: None,
+        request_callback: None,
+    };
+    let factory = unsafe { clap_entry.get_factory.unwrap()(CLAP_PLUGIN_FACTORY_ID.as_ptr()) }.cast::<clap_plugin_factory>();
+    let plugin = unsafe { (*factory).create_plugin.unwrap()(factory, &host, c"org.oscairn.rotary".as_ptr()) };
+    assert!(!plugin.is_null());
+    assert!(unsafe { (*plugin).init.unwrap()(plugin) });
+    let params = unsafe { (*plugin).get_extension.unwrap()(plugin, CLAP_EXT_PARAMS.as_ptr()) }.cast::<clap_plugin_params>();
+    let mut info: clap_param_info = unsafe { std::mem::zeroed() };
+    assert!(unsafe { (*params).get_info.unwrap()(plugin, 0, &mut info) });
+    assert_eq!(info.id, 1);
+    assert_eq!(info.max_value, 1.0, "Neutral + 1 draft-5 item");
+    let mut name = [0 as c_char; 128];
+    assert!(unsafe { (*params).value_to_text.unwrap()(plugin, 1, 1.0, name.as_mut_ptr(), name.len() as u32) });
+    assert_eq!(unsafe { CStr::from_ptr(name.as_ptr()) }.to_str().unwrap(), "Yamaha VCM Studio");
+    unsafe { (*plugin).destroy.unwrap()(plugin) };
 }
