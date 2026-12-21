@@ -119,7 +119,7 @@ fn registry_is_single_source_of_truth_for_all_plugins() {
             total += 1;
         }
     }
-    assert_eq!(total, 32, "Slice 10 adds the neutral Dynamics compressor");
+    assert_eq!(total, 33, "Slice 10 adds the neutral Oscairn Amp");
     assert!(models("org.oscairn.unknown").is_none());
 }
 
