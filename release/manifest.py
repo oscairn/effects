@@ -76,12 +76,70 @@ def walk_regular_files(base_dir, rel_to):
     return entries
 
 
-def validate_rotary_model_doc(rel, full):
+def validate_type_doc(rel, full, owner):
+    with open(full, encoding="utf-8") as f:
+        t = json.load(f)
+    r = t.get("recognize") if isinstance(t, dict) else None
+    if not (
+        isinstance(r, dict)
+        and t.get("format") == "oscairn.type"
+        and t.get("version") == 1
+        and t.get("storage") == "managed"
+        and t.get("identity") == "id"
+        and isinstance(t.get("id"), str)
+        and re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", t["id"])
+        and len(t["id"]) <= 128
+        and t["id"].startswith(owner + ".")
+        and isinstance(t.get("folder"), str)
+        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", t["folder"])
+        and isinstance(r.get("folder"), str)
+        and re.fullmatch(r"\.[a-z0-9-]{1,15}", r["folder"])
+        and isinstance(r.get("document"), str)
+        and re.fullmatch(r"[^./][^/]{0,58}\.json", r["document"])
+        and isinstance(r.get("format"), str)
+        and 0 < len(r["format"]) <= 128
+    ):
+        sys.exit(f"manifest.py: {rel} is not a valid managed oscairn.type v1 manifest for {owner}")
+    fields = t.get("fields", [])
+    if not isinstance(fields, list) or len(fields) >= 32:
+        sys.exit(f"manifest.py: {rel} has invalid fields list")
+    for field in fields:
+        if not (
+            isinstance(field, dict)
+            and isinstance(field.get("id"), str)
+            and re.fullmatch(r"[a-z0-9-]{1,32}", field["id"])
+            and isinstance(field.get("name"), str)
+            and 0 < len(field["name"]) <= 64
+        ):
+            sys.exit(f"manifest.py: {rel} has invalid field entry {field!r}")
+    return {
+        "id": t["id"],
+        "folder": t["folder"],
+        "suffix": r["folder"],
+        "document": r["document"],
+        "format": r["format"],
+    }
+
+
+def load_types(owner):
+    types_dir = os.path.join(root, "Types", owner)
+    if not os.path.isdir(types_dir):
+        sys.exit(f"manifest.py: {types_dir} not found")
+    found = []
+    for rel, full in walk_regular_files(types_dir, root):
+        if rel.endswith(".json"):
+            found.append((rel, full, validate_type_doc(rel, full, owner)))
+    if not found:
+        sys.exit(f"manifest.py: no type manifests found under {types_dir}")
+    return found
+
+
+def validate_model_doc(rel, full, expected_format):
     with open(full, encoding="utf-8") as f:
         data = json.load(f)
     info = data.get("info") if isinstance(data, dict) else None
-    if not isinstance(data, dict) or data.get("format") != ROTARY_MODEL_FORMAT or data.get("version") != 1:
-        sys.exit(f"manifest.py: {rel} is not a version 1 {ROTARY_MODEL_FORMAT} item")
+    if not isinstance(data, dict) or data.get("format") != expected_format or data.get("version") != 1:
+        sys.exit(f"manifest.py: {rel} is not a version 1 {expected_format} item")
     if not (isinstance(info, dict) and isinstance(info.get("id"), str) and info["id"] and isinstance(info.get("name"), str) and info["name"]):
         sys.exit(f"manifest.py: {rel} missing info.id or info.name")
 
@@ -94,17 +152,14 @@ def pack_example_library(c, dist):
     version = c["EXAMPLE_LIBRARY_VERSION"]
     name = c["EXAMPLE_LIBRARY_NAME"]
     entries = []
-    types_dir = os.path.join(root, "Types", c["PACKAGE_ID"])
-    if not os.path.isdir(types_dir):
-        sys.exit(f"manifest.py: {types_dir} not found")
-    for rel, full in walk_regular_files(types_dir, root):
+    for rel, full, _ in load_types(c["PACKAGE_ID"]):
         entries.append((rel, full))
     models_dir = os.path.join(root, "Models")
     if os.path.isdir(models_dir):
         for rel, full in walk_regular_files(models_dir, models_dir):
             arcname = f"RotaryModels/{rel}"
             if rel.endswith("/" + ROTARY_MODEL_DOC):
-                validate_rotary_model_doc(arcname, full)
+                validate_model_doc(arcname, full, ROTARY_MODEL_FORMAT)
             entries.append((arcname, full))
     if not entries:
         sys.exit("manifest.py: example library part has no files")
@@ -115,27 +170,32 @@ def pack_example_library(c, dist):
 
 
 def pack_model_library(c, dist):
-    """Zip c['SOURCE_DIR'] deterministically as <dist>/<LIBRARY_FILE> under <TYPE_FOLDER>/."""
+    """Zip c['SOURCE_DIR'] deterministically as <dist>/<LIBRARY_FILE>, routing each item folder into its
+    declared type's <folder>/ directory (Types/<MODELS_FOR_ID>/*.json)."""
     src_dir = os.path.join(root, c["SOURCE_DIR"])
     if not os.path.isdir(src_dir):
         sys.exit(f"manifest.py: model source directory {src_dir} not found")
-    type_folder = c["TYPE_FOLDER"].strip("/")
+    types = [t for _, _, t in load_types(c["MODELS_FOR_ID"])]
     entries = []
-    seen_folders = set()
+    seen_folders = {}
     for rel, full in walk_regular_files(src_dir, src_dir):
         parts = rel.split("/")
-        if len(parts) < 2 or not parts[0].endswith(ROTARY_MODEL_SUFFIX) or len(parts[0]) <= len(ROTARY_MODEL_SUFFIX):
-            sys.exit(f"manifest.py: {rel} is not inside a <name>{ROTARY_MODEL_SUFFIX}/ item folder")
-        seen_folders.add(parts[0])
-        arcname = f"{type_folder}/{rel}"
-        if parts[1] == ROTARY_MODEL_DOC and len(parts) == 2:
-            validate_rotary_model_doc(arcname, full)
+        if len(parts) < 2:
+            sys.exit(f"manifest.py: {rel} is not inside a <name><suffix>/ item folder")
+        matched = next((t for t in types if parts[0].endswith(t["suffix"]) and len(parts[0]) > len(t["suffix"])), None)
+        if matched is None:
+            sys.exit(f"manifest.py: {rel} does not match any declared type suffix under Types/{c['MODELS_FOR_ID']}/")
+        seen_folders[(matched["folder"], parts[0])] = matched
+        arcname = f"{matched['folder']}/{rel}"
+        if parts[1] == matched["document"] and len(parts) == 2:
+            validate_model_doc(arcname, full, matched["format"])
         entries.append((arcname, full))
     if not entries:
         sys.exit(f"manifest.py: no files found under {src_dir}")
-    for folder in sorted(seen_folders):
-        if not any(arc == f"{type_folder}/{folder}/{ROTARY_MODEL_DOC}" for arc, _ in entries):
-            sys.exit(f"manifest.py: {folder} has no {ROTARY_MODEL_DOC}")
+    for (type_folder, folder), matched in sorted(seen_folders.items()):
+        doc = matched["document"]
+        if not any(arc == f"{type_folder}/{folder}/{doc}" for arc, _ in entries):
+            sys.exit(f"manifest.py: {folder} has no {doc}")
     out = os.path.join(dist, c["LIBRARY_FILE"])
     write_deterministic_zip(out, entries)
     return {"file": c["LIBRARY_FILE"], "sha256": sha256(out), "size": os.path.getsize(out)}
