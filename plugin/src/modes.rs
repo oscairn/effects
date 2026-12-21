@@ -10,7 +10,7 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, plate, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS,
+    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, plate, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -437,7 +437,10 @@ impl Category for AmpChain {
     const PARAMS: &'static [Param] = tables::AMP_CHAIN;
     const TEXT: &'static [Fmt] = tables::AMP_CHAIN_TEXT;
     // Types: 0 Amp.
-    const MODELS: &'static [ModelEntry] = &[model::<amp_chain::AmpChain>(0, "org.oscairn.amp.yamaha-multi-fx", "Yamaha Multi FX", 1, false)];
+    const MODELS: &'static [ModelEntry] = &[
+        model::<amp_chain::AmpChain>(0, "org.oscairn.amp.yamaha-multi-fx", "Yamaha Multi FX", 1, false),
+        built_in_model_param_set::<oscairn_amp::OscairnAmp>(0, "org.oscairn.amp-chain.oscairn-amp", "Oscairn", 1, true),
+    ];
 }
 
 pub type ReverbFx = ModeFx<Reverb>;
