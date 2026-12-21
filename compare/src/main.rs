@@ -181,11 +181,13 @@ fn reference_text(text: Option<String>) -> Option<String> {
     text.map(|s| reference_name(&s).to_owned())
 }
 
-/// Parameters equal: the same ids in the same order, names, modules, ranges, defaults, flags and value texts, except
-/// IS_HIDDEN (the C++ build hides the unselected modes' parameters at run time, which the SDK cannot yet). Returns the
-/// differences.
+/// Parameters equal: every parameter from the C++ reference exists in the port with the same id, order, name, module,
+/// range, default, flags (except IS_HIDDEN, since the C++ build hides unselected modes' parameters at run time and the
+/// port hides legacy Mode) and value texts. The port may additionally declare the new `Type` parameter (id 2). Returns
+/// the differences.
 fn compare_params(a: &Harness, b: &Harness, unported: &[String]) -> Vec<String> {
-    let (ia, ib) = (infos(a), infos(b));
+    let ia = infos(a);
+    let ib: Vec<Info> = infos(b).into_iter().filter(|y| !(y.id == 2 && y.name == "Type")).collect();
     let mut bad = Vec::new();
     if ia.len() != ib.len() {
         bad.push(format!("{} parameters against {}", ia.len(), ib.len()));

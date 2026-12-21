@@ -33,7 +33,8 @@ parameter itself is id 1).
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Mode | 1.0 | 9.0 | 2.0 | yes | Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall, Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate | none | no | no | Which mode plays: 1 Reverb 1, 2 Reverb 2, 3 Yamaha REV-X Hall, 4 Yamaha SPX Hall, 5 Yamaha SPX Stage, 6 Yamaha R3 Hall, 7 Yamaha HD Hall, 8 Yamaha HD Room, 9 Yamaha HD Plate. Modes 1-9 are ported (`modes.rs`, `Reverb::MODES`). |
+| 1 | Mode | 1.0 | 9.0 | 2.0 | yes | Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall, Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Reverb 1 (Room), 2 Reverb 2 (Hall), 3 Yamaha REV-X Hall (Hall), 4 Yamaha SPX Hall (Hall), 5 Yamaha SPX Stage (Hall), 6 Yamaha R3 Hall (Hall), 7 Yamaha HD Hall (Hall), 8 Yamaha HD Room (Room), 9 Yamaha HD Plate (Plate). |
+| 2 | Type | 0.0 | 2.0 | 0.0 | yes | Hall, Room, Plate | none | no | no | Effect type (`fits` filter target for reverb models): 0 Hall, 1 Room, 2 Plate (`Yamaha SPX Stage` maps to Hall). |
 | 256 | Pre-Delay | -8.0 | 5.0 | -4.0 | no | 3.9 ms to 32.00 s | Reverb 1 | no | no | Reverb 1's Pre-Delay: the mono input's ring-buffer delay on a log2 scale (`process`, `pdtime`). |
 | 257 | Room Shape | 0.0 | 3.0 | 0.0 | yes | Type 1, Type 2, Type 3, Type 4 | Reverb 1 | no | no | Reverb 1's Room Shape: selects one of the four delay-time presets (`loadpreset`, `PRESETS`). |
 | 258 | Size | 0.0 | 1.0 | 0.5 | no | 0.00 % to 100.00 % | Reverb 1 | no | no | Reverb 1's Size: scales every preset delay time (`loadpreset`). |
@@ -130,7 +131,8 @@ implements all six modes. Ids are `mode << 8 | index`
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Mode | 1.0 | 6.0 | 1.0 | yes | Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono | none | no | no | Which mode plays: 1 Yamaha Tempo Cross Delay, 2 Yamaha Cross Delay, 3 Yamaha Tempo Delay Stereo, 4 Yamaha Delay LR, 5 Yamaha Delay LCR, 6 Yamaha Tempo Delay Mono. Modes 1-6 are ported (`modes.rs`, `Delay::MODES`). |
+| 1 | Mode | 1.0 | 6.0 | 1.0 | yes | Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha Tempo Cross Delay (Cross Delay), 2 Yamaha Cross Delay (Cross Delay), 3 Yamaha Tempo Delay Stereo (Stereo Delay), 4 Yamaha Delay LR (Stereo Delay), 5 Yamaha Delay LCR (LCR Delay), 6 Yamaha Tempo Delay Mono (Mono Delay). |
+| 2 | Type | 0.0 | 3.0 | 0.0 | yes | Cross Delay, Stereo Delay, LCR Delay, Mono Delay | none | no | no | Effect type (`fits` filter target for delay models): 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay. |
 | 256 | Time L>R | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time L>R: the left-to-right line's length, one of 20 note values (`NOTE_BEATS`, `dsp/src/cross.rs`). |
 | 257 | Time R>L | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time R>L: the right-to-left line's length, one of 20 note values (`NOTE_BEATS`). |
 | 258 | Feedback | -63.0 | 63.0 | 16.0 | yes | -63 to 63 | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Feedback: the feedback gain per crossing, v x 516 / 32768 (`feedback_gain`). |
@@ -252,7 +254,8 @@ Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Mode | 1.0 | 4.0 | 1.0 | yes | Yamaha VCM EQ 501, Two-band EQ, Three-band EQ, Master EQ | none | no | no | Selects the active mode: 1 Yamaha VCM EQ 501, 2 Two-band EQ, 3 Three-band EQ, 4 Master EQ. |
+| 1 | Mode | 1.0 | 4.0 | 1.0 | yes | Yamaha VCM EQ 501, Two-band EQ, Three-band EQ, Master EQ | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Parametric EQ) and model: 1 Yamaha VCM EQ 501, 2 Two-band EQ, 3 Three-band EQ, 4 Master EQ. |
+| 2 | Type | 0.0 | 0.0 | 0.0 | yes | Parametric EQ | none | no | no | Effect type (`fits` filter target for EQ models): 0 Parametric EQ. |
 | 256 | Low Shelf Frequency | 20.0 | 2000.0 | 100.0 | no | 20.0 Hz to 2000.0 Hz | Yamaha VCM EQ 501 | no | no | Yamaha VCM EQ 501 Low Shelf Frequency control. |
 | 257 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha VCM EQ 501 | no | no | Yamaha VCM EQ 501 Low Shelf Gain control. |
 | 258 | Band 2 Q | 0.5 | 16.0 | 0.699999988079071 | no | 0.50 to 16.00 | Yamaha VCM EQ 501 | no | no | Yamaha VCM EQ 501 Band 2 Q control. |
@@ -307,7 +310,8 @@ Two compressor modes (Mode 1-2), both ported. Ids are `mode << 8 | index` (Mode 
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Mode | 1.0 | 2.0 | 1.0 | yes | Yamaha VCM Compressor 376, Yamaha Classic Compressor | none | no | no | Selects the active mode: 1 Yamaha VCM Compressor 376, 2 Yamaha Classic Compressor. |
+| 1 | Mode | 1.0 | 2.0 | 1.0 | yes | Yamaha VCM Compressor 376, Yamaha Classic Compressor | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Compressor) and model: 1 Yamaha VCM Compressor 376, 2 Yamaha Classic Compressor. |
+| 2 | Type | 0.0 | 0.0 | 0.0 | yes | Compressor | none | no | no | Effect type (`fits` filter target for dynamics models): 0 Compressor. |
 | 256 | Input Level | -139.0 | 0.0 | -18.0 | no | -139.0 dB to 0.0 dB | Yamaha VCM Compressor 376 | no | no | Yamaha VCM Compressor 376 Input Level control. |
 | 257 | Output Level | -139.0 | 0.0 | -18.0 | no | -139.0 dB to 0.0 dB | Yamaha VCM Compressor 376 | no | no | Yamaha VCM Compressor 376 Output Level control. |
 | 258 | Ratio | 0.0 | 4.0 | 1.0 | yes | 2, 4, 8, 12, 20 | Yamaha VCM Compressor 376 | no | no | Yamaha VCM Compressor 376 Ratio control. |
@@ -325,7 +329,8 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Mode | 1.0 | 3.0 | 1.0 | yes | Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo | none | no | no | Selects the active mode: 1 Yamaha Rotary Speaker 1, 2 Yamaha Auto Pan, 3 Yamaha Tremolo. |
+| 1 | Mode | 1.0 | 3.0 | 1.0 | yes | Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha Rotary Speaker 1 (Rotary), 2 Yamaha Auto Pan (Auto Pan), 3 Yamaha Tremolo (Tremolo). |
+| 2 | Type | 0.0 | 2.0 | 0.0 | yes | Rotary, Auto Pan, Tremolo | none | no | no | Effect type (`fits` filter target for tremolo and rotary models): 0 Rotary, 1 Auto Pan, 2 Tremolo. |
 | 256 | Speed | 0.0 | 1.0 | 0.0 | yes | Slow, Fast | Yamaha Rotary Speaker 1 | no | no | Yamaha Rotary Speaker 1 Speed control. |
 | 257 | Rotor Slow Speed | 0.0 | 2.6500000953674316 | 0.7990000247955322 | no | 0.000 Hz to 2.650 Hz | Yamaha Rotary Speaker 1 | no | no | Yamaha Rotary Speaker 1 Rotor Slow Speed control. |
 | 258 | Horn Slow Speed | 0.0 | 2.6500000953674316 | 1.093000054359436 | no | 0.000 Hz to 2.650 Hz | Yamaha Rotary Speaker 1 | no | no | Yamaha Rotary Speaker 1 Horn Slow Speed control. |
@@ -371,7 +376,8 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Mode | 1.0 | 5.0 | 1.0 | yes | Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune | none | no | no | Selects the active mode. |
+| 1 | Mode | 1.0 | 5.0 | 1.0 | yes | Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha G Chorus (Chorus), 2 Yamaha SPX Chorus (Chorus), 3 Yamaha 2 Modulator (Dual Modulator), 4 Yamaha Symphonic (Chorus), 5 Yamaha Ensemble Detune (Detune). |
+| 2 | Type | 0.0 | 2.0 | 0.0 | yes | Chorus, Dual Modulator, Detune | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune. |
 | 256 | LFO Speed | 0.0 | 39.709999084472656 | 0.21028518676757812 | no | 0.00 Hz to 39.71 Hz | Yamaha G Chorus | no | no | Yamaha G Chorus LFO Speed control. |
 | 257 | PM Depth | 0.0 | 127.0 | 54.0 | yes | 0 to 127 | Yamaha G Chorus | no | no | Yamaha G Chorus PM Depth control. |
 | 258 | Feedback | -63.0 | 63.0 | 9.0 | yes | -63 to 63 | Yamaha G Chorus | no | no | Yamaha G Chorus Feedback control. |
@@ -437,7 +443,8 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Mode | 1.0 | 1.0 | 1.0 | yes | Yamaha Multi FX | none | no | no | Selects the active mode. |
+| 1 | Mode | 1.0 | 1.0 | 1.0 | yes | Yamaha Multi FX | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Amp) and model (Yamaha Multi FX). |
+| 2 | Type | 0.0 | 0.0 | 0.0 | yes | Amp | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp. |
 | 256 | Compressor Sustain | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Compressor Sustain control. |
 | 257 | Distortion | 0.0 | 2.0 | 1.0 | yes | Off, Clean 1, Crunch 1 | Yamaha Multi FX | no | no | Yamaha Multi FX Distortion control. |
 | 258 | Drive | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Drive control. |

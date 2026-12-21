@@ -20,12 +20,24 @@
         {
           "element": "list",
           "parameter": {
-            "id": 1
+            "id": 2
           },
           "place": {
             "x": 0,
             "y": 0,
-            "w": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
             "h": 1
           }
         },
@@ -175,12 +187,24 @@
         {
           "element": "list",
           "parameter": {
-            "id": 1
+            "id": 2
           },
           "place": {
             "x": 0,
             "y": 0,
-            "w": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
             "h": 1
           }
         },
@@ -318,12 +342,24 @@
         {
           "element": "list",
           "parameter": {
-            "id": 1
+            "id": 2
           },
           "place": {
             "x": 0,
             "y": 0,
-            "w": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
             "h": 1
           }
         },
@@ -461,12 +497,24 @@
         {
           "element": "list",
           "parameter": {
-            "id": 1
+            "id": 2
           },
           "place": {
             "x": 0,
             "y": 0,
-            "w": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
             "h": 1
           }
         },
@@ -618,12 +666,24 @@
         {
           "element": "list",
           "parameter": {
-            "id": 1
+            "id": 2
           },
           "place": {
             "x": 0,
             "y": 0,
-            "w": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
             "h": 1
           }
         },
@@ -786,12 +846,24 @@
         {
           "element": "list",
           "parameter": {
-            "id": 1
+            "id": 2
           },
           "place": {
             "x": 0,
             "y": 0,
-            "w": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
             "h": 1
           }
         },

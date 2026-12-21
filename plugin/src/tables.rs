@@ -7,7 +7,8 @@ use oscairn_plugin::sys::oscairn_role::OSCAIRN_ROLE_MIX;
 use oscairn_plugin::Param;
 
 pub const REVERB: &[Param] = &[
-    Param::new(1, "Mode", 1.0, 9.0, 2.0).flags(0x21).priority(1),
+    Param::new(1, "Mode", 1.0, 9.0, 2.0).flags(0x21).priority(1).hidden(),
+    Param::new(2, "Type", 0.0, 2.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Pre-Delay", -8.0, 5.0, -4.0).module("Reverb 1").flags(0x20).priority(2),
     Param::new(257, "Room Shape", 0.0, 3.0, 0.0).module("Reverb 1").flags(0x21).priority(3),
     Param::new(258, "Size", 0.0, 1.0, 0.5).module("Reverb 1").flags(0x20).priority(4),
@@ -108,6 +109,7 @@ pub const REVERB_TEXT: &[Fmt] = &[
         "Yamaha HD Room",
         "Yamaha HD Plate",
     ]),
+    Fmt::Labels(&["Hall", "Room", "Plate"]),
     Fmt::EnvelopeTime,
     Fmt::Labels(&["Type 1", "Type 2", "Type 3", "Type 4"]),
     Fmt::Percent,
@@ -225,7 +227,8 @@ pub const REVERB_TEXT: &[Fmt] = &[
 ];
 
 pub const DELAY: &[Param] = &[
-    Param::new(1, "Mode", 1.0, 6.0, 1.0).flags(0x21).priority(1),
+    Param::new(1, "Mode", 1.0, 6.0, 1.0).flags(0x21).priority(1).hidden(),
+    Param::new(2, "Type", 0.0, 3.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Time L>R", 0.0, 19.0, 11.0).module("Yamaha Tempo Cross Delay").flags(0x21).priority(2),
     Param::new(257, "Time R>L", 0.0, 19.0, 11.0).module("Yamaha Tempo Cross Delay").flags(0x21).priority(3),
     Param::new(258, "Feedback", -63.0, 63.0, 16.0).module("Yamaha Tempo Cross Delay").flags(0x21).priority(4),
@@ -300,6 +303,7 @@ pub const DELAY_TEXT: &[Fmt] = &[
         "Yamaha Delay LCR",
         "Yamaha Tempo Delay Mono",
     ]),
+    Fmt::Labels(&["Cross Delay", "Stereo Delay", "LCR Delay", "Mono Delay"]),
     Fmt::Labels(&[
         "1/32 triplet",
         "1/64 dotted",
@@ -505,7 +509,8 @@ pub const DELAY_TEXT: &[Fmt] = &[
 ];
 
 pub const EQ: &[Param] = &[
-    Param::new(1, "Mode", 1.0, 4.0, 1.0).flags(0x21).priority(1),
+    Param::new(1, "Mode", 1.0, 4.0, 1.0).flags(0x21).priority(1).hidden(),
+    Param::new(2, "Type", 0.0, 0.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Low Shelf Frequency", 20.0, 2000.0, 100.0).module("Yamaha VCM EQ 501").flags(0x20).priority(2),
     Param::new(257, "Low Shelf Gain", -12.0, 12.0, 0.0).module("Yamaha VCM EQ 501").flags(0x20).priority(3),
     Param::new(258, "Band 2 Q", 0.5, 16.0, 0.699999988079071).module("Yamaha VCM EQ 501").flags(0x20).priority(4),
@@ -556,6 +561,7 @@ pub const EQ: &[Param] = &[
 ];
 pub const EQ_TEXT: &[Fmt] = &[
     Fmt::Labels(&["Yamaha VCM EQ 501", "Two-band EQ", "Three-band EQ", "Master EQ"]),
+    Fmt::Labels(&["Parametric EQ"]),
     Fmt::Float(1, "Hz"),
     Fmt::Float(1, "dB"),
     Fmt::Float(2, ""),
@@ -606,7 +612,8 @@ pub const EQ_TEXT: &[Fmt] = &[
 ];
 
 pub const DYNAMICS: &[Param] = &[
-    Param::new(1, "Mode", 1.0, 2.0, 1.0).flags(0x21).priority(1),
+    Param::new(1, "Mode", 1.0, 2.0, 1.0).flags(0x21).priority(1).hidden(),
+    Param::new(2, "Type", 0.0, 0.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Input Level", -139.0, 0.0, -18.0).module("Yamaha VCM Compressor 376").flags(0x20).priority(2),
     Param::new(257, "Output Level", -139.0, 0.0, -18.0).module("Yamaha VCM Compressor 376").flags(0x20).priority(3).role(OSCAIRN_ROLE_MIX),
     Param::new(258, "Ratio", 0.0, 4.0, 1.0).module("Yamaha VCM Compressor 376").flags(0x21).priority(4),
@@ -620,6 +627,7 @@ pub const DYNAMICS: &[Param] = &[
 ];
 pub const DYNAMICS_TEXT: &[Fmt] = &[
     Fmt::Labels(&["Yamaha VCM Compressor 376", "Yamaha Classic Compressor"]),
+    Fmt::Labels(&["Compressor"]),
     Fmt::Float(1, "dB"),
     Fmt::Float(1, "dB"),
     Fmt::Labels(&["2", "4", "8", "12", "20"]),
@@ -633,7 +641,8 @@ pub const DYNAMICS_TEXT: &[Fmt] = &[
 ];
 
 pub const TREMOLO_ROTARY: &[Param] = &[
-    Param::new(1, "Mode", 1.0, 3.0, 1.0).flags(0x21).priority(1),
+    Param::new(1, "Mode", 1.0, 3.0, 1.0).flags(0x21).priority(1).hidden(),
+    Param::new(2, "Type", 0.0, 2.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Speed", 0.0, 1.0, 0.0).module("Yamaha Rotary Speaker 1").flags(0x21).priority(2),
     Param::new(257, "Rotor Slow Speed", 0.0, 2.6500000953674316, 0.7990000247955322).module("Yamaha Rotary Speaker 1").flags(0x20).priority(3),
     Param::new(258, "Horn Slow Speed", 0.0, 2.6500000953674316, 1.093000054359436).module("Yamaha Rotary Speaker 1").flags(0x20).priority(4),
@@ -677,6 +686,7 @@ pub const TREMOLO_ROTARY: &[Param] = &[
 ];
 pub const TREMOLO_ROTARY_TEXT: &[Fmt] = &[
     Fmt::Labels(&["Yamaha Rotary Speaker 1", "Yamaha Auto Pan", "Yamaha Tremolo"]),
+    Fmt::Labels(&["Rotary", "Auto Pan", "Tremolo"]),
     Fmt::Labels(&["Slow", "Fast"]),
     Fmt::Float(3, "Hz"),
     Fmt::Float(3, "Hz"),
@@ -720,7 +730,8 @@ pub const TREMOLO_ROTARY_TEXT: &[Fmt] = &[
 ];
 
 pub const CHORUS: &[Param] = &[
-    Param::new(1, "Mode", 1.0, 5.0, 1.0).flags(0x21).priority(1),
+    Param::new(1, "Mode", 1.0, 5.0, 1.0).flags(0x21).priority(1).hidden(),
+    Param::new(2, "Type", 0.0, 2.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "LFO Speed", 0.0, 39.709999084472656, 0.21028518676757812).module("Yamaha G Chorus").flags(0x20).priority(2),
     Param::new(257, "PM Depth", 0.0, 127.0, 54.0).module("Yamaha G Chorus").flags(0x21).priority(3),
     Param::new(258, "Feedback", -63.0, 63.0, 9.0).module("Yamaha G Chorus").flags(0x21).priority(4),
@@ -784,6 +795,7 @@ pub const CHORUS: &[Param] = &[
 ];
 pub const CHORUS_TEXT: &[Fmt] = &[
     Fmt::Labels(&["Yamaha G Chorus", "Yamaha SPX Chorus", "Yamaha 2 Modulator", "Yamaha Symphonic", "Yamaha Ensemble Detune"]),
+    Fmt::Labels(&["Chorus", "Dual Modulator", "Detune"]),
     Fmt::Float(2, "Hz"),
     Fmt::Int,
     Fmt::Int,
@@ -949,7 +961,8 @@ pub const CHORUS_TEXT: &[Fmt] = &[
 ];
 
 pub const AMP_CHAIN: &[Param] = &[
-    Param::new(1, "Mode", 1.0, 1.0, 1.0).flags(0x21).priority(1),
+    Param::new(1, "Mode", 1.0, 1.0, 1.0).flags(0x21).priority(1).hidden(),
+    Param::new(2, "Type", 0.0, 0.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Compressor Sustain", 0.0, 10.0, 1.7999999523162842).module("Yamaha Multi FX").flags(0x20).priority(2),
     Param::new(257, "Distortion", 0.0, 2.0, 1.0).module("Yamaha Multi FX").flags(0x21).priority(3),
     Param::new(258, "Drive", 0.0, 10.0, 1.7999999523162842).module("Yamaha Multi FX").flags(0x20).priority(4),
@@ -964,6 +977,7 @@ pub const AMP_CHAIN: &[Param] = &[
 ];
 pub const AMP_CHAIN_TEXT: &[Fmt] = &[
     Fmt::Labels(&["Yamaha Multi FX"]),
+    Fmt::Labels(&["Amp"]),
     Fmt::Float(1, ""),
     Fmt::Labels(&["Off", "Clean 1", "Crunch 1"]),
     Fmt::Float(1, ""),
