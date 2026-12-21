@@ -119,7 +119,7 @@ fn registry_is_single_source_of_truth_for_all_plugins() {
             total += 1;
         }
     }
-    assert_eq!(total, 37, "33 existing models plus four built-in Oscairn Delay models");
+    assert_eq!(total, 40, "36 existing models plus four built-in Oscairn Delay models");
     assert!(models("org.oscairn.unknown").is_none());
 }
 
