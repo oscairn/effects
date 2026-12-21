@@ -10,7 +10,7 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS,
+    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, plate, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -306,6 +306,7 @@ impl Category for Reverb {
         model::<tank::HallC>(0, "org.oscairn.reverb.yamaha-r3-hall", "Yamaha R3 Hall", 6, true),
         model::<monotank::HallD>(0, "org.oscairn.reverb.yamaha-hd-hall", "Yamaha HD Hall", 7, true),
         model::<monotank::RoomA>(1, "org.oscairn.reverb.yamaha-hd-room", "Yamaha HD Room", 8, true),
+        built_in_model_param_set::<plate::OscairnPlate>(2, "org.oscairn.reverb.oscairn-plate", "Oscairn", 9, true),
         model::<monotank::PlateA>(2, "org.oscairn.reverb.yamaha-hd-plate", "Yamaha HD Plate", 9, true),
     ];
 }

@@ -26,7 +26,7 @@ pub mod monotank;
 pub mod oscairn_amp;
 pub mod overdrive;
 pub mod oversample;
-
+pub mod plate;
 pub mod ratematch;
 pub mod reverb1;
 pub mod reverb2;

@@ -119,7 +119,7 @@ fn registry_is_single_source_of_truth_for_all_plugins() {
             total += 1;
         }
     }
-    assert_eq!(total, 33, "Slice 10 adds the neutral Oscairn Amp");
+    assert_eq!(total, 34, "origin/main plus the neutral Oscairn Amp");
     assert!(models("org.oscairn.unknown").is_none());
 }
 
@@ -178,24 +178,36 @@ fn writing_type_param_switches_cleanly_and_preserves_model_within_same_type() {
         // Walk through every type (starting from max_type down to 0 so every step changes Type).
         for t in (0..=max_type).rev() {
             let expected = default_model_for_type(plugin_id, t).unwrap();
+            let previous_mode = param_value(&h, MODE_PARAM_ID);
             let mut inp = vec![vec![0.0f32; 32]; 2];
             let mut out = vec![vec![0.0f32; 32]; 2];
             h.process(&mut inp, &mut out, &[Send::Param { time: 0, id: TYPE_PARAM_ID, value: t as f64 }]);
             h.main_thread();
 
             assert_eq!(param_value(&h, TYPE_PARAM_ID), t as f64, "{plugin_id} type {t}");
-            assert_eq!(param_value(&h, MODE_PARAM_ID), expected.legacy_mode.unwrap() as f64, "{plugin_id} type {t}");
+            if let Some(mode) = expected.legacy_mode {
+                assert_eq!(param_value(&h, MODE_PARAM_ID), mode as f64, "{plugin_id} type {t}");
+            } else {
+                assert_eq!(param_value(&h, MODE_PARAM_ID), previous_mode, "{plugin_id} built-in type {t} must not invent a legacy Mode");
+            }
             let saved = h.save().unwrap();
             let choice = extract_mdl2_choice(&saved);
             assert_eq!(choice.effect_type, t, "{plugin_id} type {t}");
             assert_eq!(choice.model_id, expected.model_id, "{plugin_id} type {t}");
 
-            // Fresh instance loaded with that saved state renders identically to the default model's legacy state.
+            // A fresh instance loaded with that saved state renders identically to the same default model.
             let mut h_from_saved = Harness::new(&clap_entry, &CString::new(plugin_id).unwrap(), 48000.0, 4096).unwrap();
             assert!(h_from_saved.load(&saved));
             let mut h_ref = Harness::new(&clap_entry, &CString::new(plugin_id).unwrap(), 48000.0, 4096).unwrap();
-            let ref_state = format!("oscairn-effects-1 {plugin_id}\n1={}\n", expected.legacy_mode.unwrap());
-            assert!(h_ref.load(ref_state.as_bytes()));
+            if let Some(mode) = expected.legacy_mode {
+                let ref_state = format!("oscairn-effects-1 {plugin_id}\n1={mode}\n");
+                assert!(h_ref.load(ref_state.as_bytes()));
+            } else {
+                let mut ref_in = vec![vec![0.0f32; 32]; 2];
+                let mut ref_out = vec![vec![0.0f32; 32]; 2];
+                h_ref.process(&mut ref_in, &mut ref_out, &[Send::Param { time: 0, id: TYPE_PARAM_ID, value: t as f64 }]);
+                h_ref.main_thread();
+            }
             assert_eq!(render(&mut h_from_saved, 2048), render(&mut h_ref, 2048), "{plugin_id} type {t}: render mismatch");
         }
     }
