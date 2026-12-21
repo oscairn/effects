@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Slice 3 (all 8 `Types/org.oscairn.effects/*.json` manifests) and Slice 6 (`org.oscairn.effects.reverb` on
-//! `oscairn.item-choice/draft-1` + `oscairn.assets/draft-5` + compiled kernel bridge, lock-free zero-allocation
-//! audio thread, missing-model fallback + warning, and bit-identical rendering of `tests/states/org.oscairn.effects.reverb/`).
-use oscairn_effects::reverb_model::{self, FORMAT as REVERB_MODEL_FORMAT, REVERB_MODEL_PICKER_ID};
-use oscairn_effects::rotary_model::{OscairnItem, OSCAIRN_EXT_ASSETS_DRAFT_5};
+//! Slice 3 (all 8 `Types/org.oscairn.effects/*.json` manifests) and Slices 6 & 9a (`org.oscairn.effects.{reverb,delay,
+//! dynamics,chorus,tremolo-rotary,amp-chain}` on `oscairn.item-choice/draft-1` + `oscairn.assets/draft-5` + compiled
+//! kernel bridge, lock-free zero-allocation audio thread, missing-model fallback + warning, and bit-identical
+//! rendering of every saved state in `tests/states/`).
+use oscairn_effects::effect_model::{
+    self, BridgeFormatSpec, ALL_BRIDGE_SPECS, AMP_MODEL_FORMAT, AMP_SPEC, CHORUS_MODEL_FORMAT, CHORUS_SPEC, DEFAULT_MODEL_PICKER_ID, DELAY_MODEL_FORMAT,
+    DELAY_SPEC, DYNAMICS_MODEL_FORMAT, DYNAMICS_SPEC, REVERB_MODEL_FORMAT, REVERB_SPEC, TREMOLO_MODEL_FORMAT, TREMOLO_ROTARY_ROTARY_PICKER_ID,
+    TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_SPEC,
+};
+use oscairn_effects::rotary_model::{self, OscairnItem, FORMAT as ROTARY_MODEL_FORMAT, OSCAIRN_EXT_ASSETS_DRAFT_5};
 use oscairn_effects::{
     clap_entry, decode_state_model_body, model_by_id, OscairnPluginItemChoice, MODE_PARAM_ID, OSCAIRN_EXT_ITEM_CHOICE, STATE_MODEL_MAGIC, TYPE_PARAM_ID,
 };
@@ -68,6 +73,7 @@ unsafe impl Sync for MockHostAssetsDraft5 {}
 
 #[derive(Clone)]
 struct MockItem {
+    item_type: String,
     id: String,
     name: String,
     sha256: String,
@@ -77,6 +83,7 @@ struct MockItem {
 
 struct MockHostState {
     items: Vec<MockItem>,
+    last_list: Mutex<Vec<MockItem>>,
     logs: Mutex<Vec<(clap_log_severity, String)>>,
     dirty_count: AtomicUsize,
     rescan_count: AtomicUsize,
@@ -94,18 +101,19 @@ unsafe fn copy_c_str(dst: &mut [c_char], s: &str) {
 unsafe extern "C" fn mock_item_count(host: *const clap_host, ty: *const c_char, max_version: u32) -> u32 {
     let state = unsafe { &*((*host).host_data as *const MockHostState) };
     let ty = unsafe { CStr::from_ptr(ty) }.to_str().unwrap_or("");
-    if ty != REVERB_MODEL_FORMAT {
-        return 0;
-    }
-    state.items.iter().filter(|i| max_version == 0 || i.version <= max_version).count() as u32
+    let filtered: Vec<MockItem> = state.items.iter().filter(|i| i.item_type == ty && (max_version == 0 || i.version <= max_version)).cloned().collect();
+    let count = filtered.len() as u32;
+    *state.last_list.lock().unwrap() = filtered;
+    count
 }
 
 unsafe extern "C" fn mock_item_get(host: *const clap_host, index: u32, out: *mut OscairnItem) -> bool {
     let state = unsafe { &*((*host).host_data as *const MockHostState) };
-    let Some(item) = state.items.get(index as usize) else { return false };
+    let list = state.last_list.lock().unwrap();
+    let Some(item) = list.get(index as usize) else { return false };
     let out = unsafe { &mut *out };
     unsafe {
-        copy_c_str(&mut out.type_, REVERB_MODEL_FORMAT);
+        copy_c_str(&mut out.type_, &item.item_type);
         copy_c_str(&mut out.id, &item.id);
         copy_c_str(&mut out.name, &item.name);
         copy_c_str(&mut out.sha256, &item.sha256);
@@ -166,16 +174,17 @@ unsafe extern "C" fn mock_get_extension(_host: *const clap_host, id: *const c_ch
     null()
 }
 
-struct Draft5ReverbHost {
+struct Draft5EffectHost {
     state: Box<MockHostState>,
     host: Box<clap_host>,
     plugin: *const clap_plugin,
 }
 
-impl Draft5ReverbHost {
-    fn new(items: Vec<MockItem>) -> Self {
+impl Draft5EffectHost {
+    fn new(plugin_id: &str, items: Vec<MockItem>) -> Self {
         let state = Box::new(MockHostState {
             items,
+            last_list: Mutex::new(Vec::new()),
             logs: Mutex::new(Vec::new()),
             dirty_count: AtomicUsize::new(0),
             rescan_count: AtomicUsize::new(0),
@@ -184,7 +193,7 @@ impl Draft5ReverbHost {
         let host = Box::new(clap_host {
             clap_version: CLAP_VERSION,
             host_data: std::ptr::from_ref(&*state).cast_mut().cast(),
-            name: c"reverb-draft5-test".as_ptr(),
+            name: c"effect-draft5-test".as_ptr(),
             vendor: c"Oscairn".as_ptr(),
             url: c"https://oscairn.org".as_ptr(),
             version: c"1.0.0".as_ptr(),
@@ -193,11 +202,12 @@ impl Draft5ReverbHost {
             request_process: None,
             request_callback: Some(mock_request_callback),
         });
+        let cid = CString::new(plugin_id).unwrap();
         unsafe {
             assert!(clap_entry.init.unwrap()(c"".as_ptr()));
             let factory = clap_entry.get_factory.unwrap()(CLAP_PLUGIN_FACTORY_ID.as_ptr()).cast::<clap_plugin_factory>();
-            let plugin = (*factory).create_plugin.unwrap()(factory, std::ptr::from_ref(&*host), c"org.oscairn.effects.reverb".as_ptr());
-            assert!(!plugin.is_null());
+            let plugin = (*factory).create_plugin.unwrap()(factory, std::ptr::from_ref(&*host), cid.as_ptr());
+            assert!(!plugin.is_null(), "failed to create {plugin_id}");
             assert!((*plugin).init.unwrap()(plugin));
             assert!((*plugin).activate.unwrap()(plugin, 48000.0, 1, 4096));
             assert!((*plugin).start_processing.unwrap()(plugin));
@@ -208,7 +218,7 @@ impl Draft5ReverbHost {
     fn item_choice(&self) -> &OscairnPluginItemChoice {
         unsafe {
             let p = (*self.plugin).get_extension.unwrap()(self.plugin, OSCAIRN_EXT_ITEM_CHOICE.as_ptr()).cast::<OscairnPluginItemChoice>();
-            assert!(!p.is_null(), "reverb must expose oscairn.item-choice/draft-1");
+            assert!(!p.is_null(), "plugin must expose oscairn.item-choice/draft-1");
             &*p
         }
     }
@@ -227,10 +237,10 @@ impl Draft5ReverbHost {
         v
     }
 
-    fn set_item(&self, item: Option<&OscairnItem>) -> Result<(), String> {
+    fn set_item(&self, picker_id: &str, item_type: &str, item: Option<&OscairnItem>) -> Result<(), String> {
         let mut msg = [0 as c_char; 256];
-        let picker = CString::new(REVERB_MODEL_PICKER_ID).unwrap();
-        let ty = CString::new(REVERB_MODEL_FORMAT).unwrap();
+        let picker = CString::new(picker_id).unwrap();
+        let ty = CString::new(item_type).unwrap();
         let ptr = item.map_or(null(), std::ptr::from_ref);
         let ok = unsafe { self.item_choice().set_item.unwrap()(self.plugin, picker.as_ptr(), ty.as_ptr(), ptr, msg.as_mut_ptr(), msg.len() as u32) };
         if ok {
@@ -240,10 +250,10 @@ impl Draft5ReverbHost {
         }
     }
 
-    fn get_item(&self) -> Option<(String, String)> {
+    fn get_item(&self, picker_id: &str) -> Option<(String, String)> {
         let mut id = [0 as c_char; 65];
         let mut sha = [0 as c_char; 65];
-        let picker = CString::new(REVERB_MODEL_PICKER_ID).unwrap();
+        let picker = CString::new(picker_id).unwrap();
         let ok = unsafe { self.item_choice().get_item.unwrap()(self.plugin, picker.as_ptr(), id.as_mut_ptr(), sha.as_mut_ptr()) };
         if ok {
             Some((
@@ -342,7 +352,7 @@ impl Draft5ReverbHost {
     }
 }
 
-impl Drop for Draft5ReverbHost {
+impl Drop for Draft5EffectHost {
     fn drop(&mut self) {
         unsafe {
             if let Some(f) = (*self.plugin).stop_processing {
@@ -359,12 +369,12 @@ impl Drop for Draft5ReverbHost {
     }
 }
 
-fn shipped_yamaha_reverb_items() -> Vec<MockItem> {
+fn shipped_yamaha_bridge_items(spec: &BridgeFormatSpec) -> Vec<MockItem> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha");
     let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir)
         .unwrap()
         .map(|e| e.unwrap().path())
-        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(".oreverb-model")))
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(spec.folder_suffix)))
         .collect();
     entries.sort();
     entries
@@ -372,16 +382,57 @@ fn shipped_yamaha_reverb_items() -> Vec<MockItem> {
         .enumerate()
         .map(|(i, folder)| {
             let doc = folder.join("model.json").canonicalize().unwrap();
-            let parsed = reverb_model::read(&doc).unwrap_or_else(|e| panic!("shipped item {}: {e}", doc.display()));
-            MockItem { id: parsed.id, name: parsed.name, sha256: format!("{:064x}", i + 1), path: doc.to_string_lossy().into_owned(), version: 1 }
+            let parsed = effect_model::read(spec, &doc).unwrap_or_else(|e| panic!("shipped item {}: {e}", doc.display()));
+            MockItem {
+                item_type: spec.format.to_owned(),
+                id: parsed.id,
+                name: parsed.name,
+                sha256: format!("{:064x}", i + 1),
+                path: doc.to_string_lossy().into_owned(),
+                version: 1,
+            }
         })
         .collect()
+}
+
+fn shipped_yamaha_rotary_items() -> Vec<MockItem> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha");
+    let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(".orotary-model")))
+        .collect();
+    entries.sort();
+    entries
+        .into_iter()
+        .enumerate()
+        .map(|(i, folder)| {
+            let doc = folder.join("model.json").canonicalize().unwrap();
+            let parsed = rotary_model::read(&doc).unwrap_or_else(|e| panic!("shipped rotary item {}: {e}", doc.display()));
+            MockItem {
+                item_type: ROTARY_MODEL_FORMAT.to_owned(),
+                id: parsed.id,
+                name: parsed.name,
+                sha256: format!("{:064x}", 0x100 + i + 1),
+                path: doc.to_string_lossy().into_owned(),
+                version: 1,
+            }
+        })
+        .collect()
+}
+
+fn all_shipped_yamaha_items() -> Vec<MockItem> {
+    let mut all = shipped_yamaha_rotary_items();
+    for spec in ALL_BRIDGE_SPECS {
+        all.extend(shipped_yamaha_bridge_items(spec));
+    }
+    all
 }
 
 fn make_oscairn_item(item: &MockItem) -> OscairnItem {
     let mut out: OscairnItem = unsafe { std::mem::zeroed() };
     unsafe {
-        copy_c_str(&mut out.type_, REVERB_MODEL_FORMAT);
+        copy_c_str(&mut out.type_, &item.item_type);
         copy_c_str(&mut out.id, &item.id);
         copy_c_str(&mut out.name, &item.name);
         copy_c_str(&mut out.sha256, &item.sha256);
@@ -403,7 +454,7 @@ fn test_signal(n: usize) -> Vec<Vec<f32>> {
     vec![l, r]
 }
 
-fn render_draft5(h: &Draft5ReverbHost, frames: usize) -> Vec<Vec<f32>> {
+fn render_draft5(h: &Draft5EffectHost, frames: usize) -> Vec<Vec<f32>> {
     let input = test_signal(frames);
     let mut out = vec![Vec::new(), Vec::new()];
     for at in (0..frames).step_by(37) {
@@ -472,24 +523,30 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 }
 
 #[test]
-fn all_seven_yamaha_reverb_bridge_items_parse_and_match_registry() {
-    let items = shipped_yamaha_reverb_items();
-    assert_eq!(items.len(), 7, "expected 7 Yamaha reverb bridge items in Models-Yamaha/");
-    for item in &items {
-        let parsed = reverb_model::read(Path::new(&item.path)).unwrap();
-        let entry = model_by_id("org.oscairn.effects.reverb", parsed.registry_model_id).unwrap();
-        assert_eq!(parsed.id, entry.model_id);
-        assert_eq!(parsed.effect_type, entry.effect_type);
-        assert!(!entry.built_in);
-        if parsed.id == "org.oscairn.reverb.yamaha-spx-stage" {
-            // Q2b: Yamaha SPX Stage is a model under Hall (effect_type 0).
-            assert_eq!(parsed.effect_type, 0);
+fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
+    let expected_counts = [(&REVERB_SPEC, 7usize), (&DELAY_SPEC, 6), (&DYNAMICS_SPEC, 2), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 5), (&AMP_SPEC, 1)];
+    for (spec, count) in expected_counts {
+        let items = shipped_yamaha_bridge_items(spec);
+        assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
+        for item in &items {
+            let parsed = effect_model::read(spec, Path::new(&item.path)).unwrap();
+            let entry = model_by_id(spec.plugin_id, parsed.registry_model_id).unwrap();
+            assert_eq!(parsed.id, entry.model_id);
+            assert_eq!(parsed.effect_type, entry.effect_type);
+            assert!(!entry.built_in);
+            if parsed.id == "org.oscairn.reverb.yamaha-spx-stage" {
+                // Q2b: Yamaha SPX Stage is a model under Hall (effect_type 0).
+                assert_eq!(parsed.effect_type, 0);
+            }
         }
     }
+    // Rotary Speaker 1 is also present in Models-Yamaha/ for Tremolo & Rotary.
+    let rotary_items = shipped_yamaha_rotary_items();
+    assert!(rotary_items.iter().any(|i| i.id == "org.oscairn.rotary.yamaha-rotary-speaker-1"));
 }
 
 #[test]
-fn reverb_model_parser_refuses_malformed_and_unknown_documents() {
+fn effect_model_parser_refuses_malformed_and_unknown_documents() {
     let base = r#"{
         "format": "org.oscairn.effects.reverb-model",
         "version": 1,
@@ -497,7 +554,7 @@ fn reverb_model_parser_refuses_malformed_and_unknown_documents() {
         "type": "Hall",
         "kernel": "tank-hall-b"
     }"#;
-    assert!(reverb_model::parse(base, "ok").is_ok());
+    assert!(effect_model::parse(&REVERB_SPEC, base, "ok").is_ok());
 
     let bad_cases = [
         base.replace("tank-hall-b", "nonexistent-kernel"),
@@ -508,24 +565,38 @@ fn reverb_model_parser_refuses_malformed_and_unknown_documents() {
         base.replace(r#""kernel": "tank-hall-b""#, r#""kernel": "tank-hall-b", "extra": 1"#),
     ];
     for (idx, bad) in bad_cases.iter().enumerate() {
-        assert!(reverb_model::parse(bad, "bad").is_err(), "case {idx} should be refused");
+        assert!(effect_model::parse(&REVERB_SPEC, bad, "bad").is_err(), "case {idx} should be refused");
     }
+
+    // Cross-format rejection: a delay document must be refused by chorus/dynamics/amp/tremolo parsers.
+    let delay_doc = r#"{
+        "format": "org.oscairn.effects.delay-model",
+        "version": 1,
+        "info": { "id": "org.oscairn.delay.yamaha-delay-lcr", "name": "Yamaha Delay LCR", "fits": { "type": 2 } },
+        "type": "LCR Delay",
+        "kernel": "delay-lcr"
+    }"#;
+    assert!(effect_model::parse(&DELAY_SPEC, delay_doc, "delay").is_ok());
+    assert!(effect_model::parse(&CHORUS_SPEC, delay_doc, "wrong").is_err());
+    assert!(effect_model::parse(&DYNAMICS_SPEC, delay_doc, "wrong").is_err());
+    assert!(effect_model::parse(&TREMOLO_SPEC, delay_doc, "wrong").is_err());
+    assert!(effect_model::parse(&AMP_SPEC, delay_doc, "wrong").is_err());
 }
 
 #[test]
 fn reverb_item_choice_set_get_null_refusal_and_state_roundtrip() {
-    let items = shipped_yamaha_reverb_items();
-    let h = Draft5ReverbHost::new(items.clone());
+    let items = shipped_yamaha_bridge_items(&REVERB_SPEC);
+    let h = Draft5EffectHost::new("org.oscairn.effects.reverb", items.clone());
 
     // Default is built-in Oscairn (Hall / Reverb 2): get_item returns None.
-    assert!(h.get_item().is_none(), "default built-in model must report get_item -> false");
+    assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "default built-in model must report get_item -> false");
     assert_eq!(h.param_value(TYPE_PARAM_ID), 0.0);
 
     // Choose Yamaha REV-X Hall via set_item.
     let revx = items.iter().find(|i| i.id == "org.oscairn.reverb.yamaha-rev-x-hall").unwrap();
     let revx_c = make_oscairn_item(revx);
-    h.set_item(Some(&revx_c)).expect("set_item(REV-X Hall) must succeed");
-    assert_eq!(h.get_item(), Some((revx.id.clone(), revx.sha256.clone())));
+    h.set_item(DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_FORMAT, Some(&revx_c)).expect("set_item(REV-X Hall) must succeed");
+    assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID), Some((revx.id.clone(), revx.sha256.clone())));
 
     // Render one block to consume the lock-free audio update and check zero allocations!
     let mut il = vec![0.1f32; 64];
@@ -549,77 +620,208 @@ fn reverb_item_choice_set_get_null_refusal_and_state_roundtrip() {
     assert_eq!(choice.model_id, revx.id);
     assert_eq!(choice.sha256, revx.sha256);
 
-    let h2 = Draft5ReverbHost::new(items.clone());
+    let h2 = Draft5EffectHost::new("org.oscairn.effects.reverb", items.clone());
     assert!(h2.load(&saved));
-    assert_eq!(h2.get_item(), Some((revx.id.clone(), revx.sha256.clone())));
-    let h3 = Draft5ReverbHost::new(items.clone());
-    h3.set_item(Some(&revx_c)).unwrap();
+    assert_eq!(h2.get_item(DEFAULT_MODEL_PICKER_ID), Some((revx.id.clone(), revx.sha256.clone())));
+    let h3 = Draft5EffectHost::new("org.oscairn.effects.reverb", items.clone());
+    h3.set_item(DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_FORMAT, Some(&revx_c)).unwrap();
     assert_eq!(render_draft5(&h2, 1024), render_draft5(&h3, 1024));
 
     // Choose Yamaha HD Room (Type 1 = Room), then set_item(NULL) -> built-in Oscairn Room (Reverb 1, mode 1).
     let room = items.iter().find(|i| i.id == "org.oscairn.reverb.yamaha-hd-room").unwrap();
     let room_c = make_oscairn_item(room);
-    h.set_item(Some(&room_c)).expect("set_item(HD Room) must succeed");
+    h.set_item(DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_FORMAT, Some(&room_c)).expect("set_item(HD Room) must succeed");
     h.process_block(&mut il, &mut ir, &mut ol, &mut or);
     h.on_main_thread();
     assert_eq!(h.param_value(TYPE_PARAM_ID), 1.0);
     assert_eq!(h.param_value(MODE_PARAM_ID), 8.0);
-    assert_eq!(h.get_item(), Some((room.id.clone(), room.sha256.clone())));
+    assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID), Some((room.id.clone(), room.sha256.clone())));
 
     // NULL selects built-in Oscairn for the current Type (Room -> Reverb 1, mode 1).
-    h.set_item(None).expect("set_item(NULL) must never be refused");
+    h.set_item(DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_FORMAT, None).expect("set_item(NULL) must never be refused");
     h.process_block(&mut il, &mut ir, &mut ol, &mut or);
     h.on_main_thread();
-    assert!(h.get_item().is_none(), "NULL must switch to built-in Oscairn");
+    assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "NULL must switch to built-in Oscairn");
     assert_eq!(h.param_value(TYPE_PARAM_ID), 1.0);
     assert_eq!(h.param_value(MODE_PARAM_ID), 1.0);
 
     // Invalid set_item refusals leave state untouched.
     let mut bad_ver = make_oscairn_item(revx);
     bad_ver.version = 99;
-    let err = h.set_item(Some(&bad_ver)).unwrap_err();
+    let err = h.set_item(DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_FORMAT, Some(&bad_ver)).unwrap_err();
     assert!(err.contains("version"), "unexpected error: {err}");
-    assert!(h.get_item().is_none());
+    assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none());
 
     let mut bad_path = make_oscairn_item(revx);
     unsafe { copy_c_str(&mut bad_path.path, "/nonexistent/model.json") };
-    assert!(h.set_item(Some(&bad_path)).is_err());
-    assert!(h.get_item().is_none());
+    assert!(h.set_item(DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_FORMAT, Some(&bad_path)).is_err());
+    assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none());
 
     // Wrong picker id refused.
-    let mut msg = [0 as c_char; 128];
-    let ok = unsafe {
-        h.item_choice().set_item.unwrap()(
-            h.plugin,
-            c"wrong-picker".as_ptr(),
-            CString::new(REVERB_MODEL_FORMAT).unwrap().as_ptr(),
-            null(),
-            msg.as_mut_ptr(),
-            msg.len() as u32,
-        )
-    };
-    assert!(!ok);
+    assert!(h.set_item("wrong-picker", REVERB_MODEL_FORMAT, None).is_err());
+}
+
+#[test]
+fn slice9a_single_picker_plugins_set_get_null_zero_alloc_and_missing_fallback() {
+    let cases: &[(&str, &BridgeFormatSpec, &str, &str, u32, u32)] = &[
+        ("org.oscairn.effects.delay", &DELAY_SPEC, DELAY_MODEL_FORMAT, "org.oscairn.delay.yamaha-delay-lcr", 2, 5),
+        ("org.oscairn.effects.dynamics", &DYNAMICS_SPEC, DYNAMICS_MODEL_FORMAT, "org.oscairn.dynamics.yamaha-classic-compressor", 0, 2),
+        ("org.oscairn.effects.chorus", &CHORUS_SPEC, CHORUS_MODEL_FORMAT, "org.oscairn.chorus.yamaha-ensemble-detune", 2, 5),
+        ("org.oscairn.effects.amp-chain", &AMP_SPEC, AMP_MODEL_FORMAT, "org.oscairn.amp.yamaha-multi-fx", 0, 1),
+    ];
+
+    for &(plugin_id, spec, format, target_id, expected_type, expected_mode) in cases {
+        let items = shipped_yamaha_bridge_items(spec);
+        let target = items.iter().find(|i| i.id == target_id).unwrap();
+        let target_c = make_oscairn_item(target);
+
+        let h = Draft5EffectHost::new(plugin_id, items.clone());
+        h.set_item(DEFAULT_MODEL_PICKER_ID, format, Some(&target_c)).unwrap_or_else(|e| panic!("{plugin_id}: set_item failed: {e}"));
+        assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID), Some((target.id.clone(), target.sha256.clone())), "{plugin_id}");
+
+        // Zero allocations on the audio thread when consuming the lock-free model swap!
+        let mut il = vec![0.1f32; 64];
+        let mut ir = vec![-0.1f32; 64];
+        let mut ol = vec![0.0f32; 64];
+        let mut or = vec![0.0f32; 64];
+        THREAD_ALLOCS.with(|c| c.set(0));
+        COUNT_THIS_THREAD.with(|c| c.set(true));
+        h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+        COUNT_THIS_THREAD.with(|c| c.set(false));
+        assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "{plugin_id}: process() allocated on audio thread");
+        h.on_main_thread();
+
+        assert_eq!(h.param_value(TYPE_PARAM_ID), expected_type as f64, "{plugin_id}");
+        assert_eq!(h.param_value(MODE_PARAM_ID), expected_mode as f64, "{plugin_id}");
+
+        // Save state and verify round-trip on a fresh host with Models-Yamaha installed.
+        let saved = h.save();
+        let h2 = Draft5EffectHost::new(plugin_id, items.clone());
+        assert!(h2.load(&saved), "{plugin_id}: load saved state");
+        assert_eq!(h2.get_item(DEFAULT_MODEL_PICKER_ID), Some((target.id.clone(), target.sha256.clone())), "{plugin_id}");
+
+        // Missing-model fallback + warning when Models-Yamaha is absent on a draft-5 host.
+        let missing = Draft5EffectHost::new(plugin_id, Vec::new());
+        assert!(missing.load(&saved), "{plugin_id}: load with missing models");
+        assert!(missing.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "{plugin_id}: missing model must fall back to built-in Oscairn");
+        assert_eq!(missing.param_value(TYPE_PARAM_ID), expected_type as f64, "{plugin_id}: missing fallback keeps Type");
+        assert!(
+            missing.logs().iter().any(|(sev, msg)| *sev == CLAP_LOG_WARNING && msg.contains(target_id) && msg.contains("not installed")),
+            "{plugin_id}: expected missing model warning, got {:?}",
+            missing.logs()
+        );
+
+        // NULL selects built-in Oscairn (never refused) and get_item reports None.
+        h.set_item(DEFAULT_MODEL_PICKER_ID, format, None).unwrap_or_else(|e| panic!("{plugin_id}: set_item(NULL) refused: {e}"));
+        THREAD_ALLOCS.with(|c| c.set(0));
+        COUNT_THIS_THREAD.with(|c| c.set(true));
+        h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+        COUNT_THIS_THREAD.with(|c| c.set(false));
+        assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "{plugin_id}: process() allocated on NULL swap");
+        h.on_main_thread();
+        assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "{plugin_id}: NULL must report get_item -> false");
+
+        // Invalid item refusals (wrong picker, wrong type, bad version, bad path).
+        assert!(h.set_item("bad-picker", format, None).is_err(), "{plugin_id}");
+        assert!(h.set_item(DEFAULT_MODEL_PICKER_ID, "org.oscairn.effects.reverb-model", None).is_err(), "{plugin_id}");
+        let mut bad_ver = make_oscairn_item(target);
+        bad_ver.version = 99;
+        assert!(h.set_item(DEFAULT_MODEL_PICKER_ID, format, Some(&bad_ver)).is_err(), "{plugin_id}");
+        let mut bad_path = make_oscairn_item(target);
+        unsafe { copy_c_str(&mut bad_path.path, "/nonexistent/model.json") };
+        assert!(h.set_item(DEFAULT_MODEL_PICKER_ID, format, Some(&bad_path)).is_err(), "{plugin_id}");
+    }
+}
+
+#[test]
+fn tremolo_rotary_dual_pickers_set_get_null_zero_alloc_and_missing_fallback() {
+    let items = all_shipped_yamaha_items();
+    let h = Draft5EffectHost::new("org.oscairn.effects.tremolo-rotary", items.clone());
+
+    let rot1 = items.iter().find(|i| i.id == "org.oscairn.rotary.yamaha-rotary-speaker-1").unwrap();
+    let autopan = items.iter().find(|i| i.id == "org.oscairn.tremolo.yamaha-auto-pan").unwrap();
+    let trem = items.iter().find(|i| i.id == "org.oscairn.tremolo.yamaha-tremolo").unwrap();
+
+    // Select Rotary Speaker 1 via "rotary" picker (org.oscairn.effects.rotary-model).
+    h.set_item(TREMOLO_ROTARY_ROTARY_PICKER_ID, ROTARY_MODEL_FORMAT, Some(&make_oscairn_item(rot1))).unwrap();
+    assert_eq!(h.get_item(TREMOLO_ROTARY_ROTARY_PICKER_ID), Some((rot1.id.clone(), rot1.sha256.clone())));
+    assert!(h.get_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID).is_none(), "tremolo picker must report none while Rotary is active");
+
+    let mut il = vec![0.1f32; 64];
+    let mut ir = vec![-0.1f32; 64];
+    let mut ol = vec![0.0f32; 64];
+    let mut or = vec![0.0f32; 64];
+    THREAD_ALLOCS.with(|c| c.set(0));
+    COUNT_THIS_THREAD.with(|c| c.set(true));
+    h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+    COUNT_THIS_THREAD.with(|c| c.set(false));
+    assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0);
+    h.on_main_thread();
+    assert_eq!(h.param_value(TYPE_PARAM_ID), 0.0);
+    assert_eq!(h.param_value(MODE_PARAM_ID), 1.0);
+    let rot_state = h.save();
+
+    // Switch to Auto Pan via "tremolo" picker (org.oscairn.effects.tremolo-model).
+    h.set_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_MODEL_FORMAT, Some(&make_oscairn_item(autopan))).unwrap();
+    assert_eq!(h.get_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID), Some((autopan.id.clone(), autopan.sha256.clone())));
+    assert!(h.get_item(TREMOLO_ROTARY_ROTARY_PICKER_ID).is_none(), "rotary picker must report none while Auto Pan is active");
+    h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+    h.on_main_thread();
+    assert_eq!(h.param_value(TYPE_PARAM_ID), 1.0);
+    assert_eq!(h.param_value(MODE_PARAM_ID), 2.0);
+
+    // Switch to Tremolo via "tremolo" picker.
+    h.set_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_MODEL_FORMAT, Some(&make_oscairn_item(trem))).unwrap();
+    h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+    h.on_main_thread();
+    assert_eq!(h.param_value(TYPE_PARAM_ID), 2.0);
+    assert_eq!(h.param_value(MODE_PARAM_ID), 3.0);
+    let trem_state = h.save();
+
+    // Cross-picker type mismatch refused.
+    assert!(h.set_item(TREMOLO_ROTARY_ROTARY_PICKER_ID, TREMOLO_MODEL_FORMAT, None).is_err());
+    assert!(h.set_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID, ROTARY_MODEL_FORMAT, None).is_err());
+
+    // NULL on tremolo picker -> built-in Oscairn, keeping Type 2 (Tremolo).
+    h.set_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_MODEL_FORMAT, None).unwrap();
+    h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+    h.on_main_thread();
+    assert!(h.get_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID).is_none());
+    assert_eq!(h.param_value(TYPE_PARAM_ID), 2.0);
+
+    // Missing-model fallback + warning for BOTH rotary and tremolo states.
+    let missing_rot = Draft5EffectHost::new("org.oscairn.effects.tremolo-rotary", Vec::new());
+    assert!(missing_rot.load(&rot_state));
+    assert!(missing_rot.get_item(TREMOLO_ROTARY_ROTARY_PICKER_ID).is_none());
+    assert_eq!(missing_rot.param_value(TYPE_PARAM_ID), 0.0);
+    assert!(missing_rot.logs().iter().any(|(s, m)| *s == CLAP_LOG_WARNING && m.contains("yamaha-rotary-speaker-1") && m.contains("not installed")));
+
+    let missing_trem = Draft5EffectHost::new("org.oscairn.effects.tremolo-rotary", Vec::new());
+    assert!(missing_trem.load(&trem_state));
+    assert!(missing_trem.get_item(TREMOLO_ROTARY_TREMOLO_PICKER_ID).is_none());
+    assert_eq!(missing_trem.param_value(TYPE_PARAM_ID), 2.0);
+    assert!(missing_trem.logs().iter().any(|(s, m)| *s == CLAP_LOG_WARNING && m.contains("yamaha-tremolo") && m.contains("not installed")));
 }
 
 #[test]
 fn missing_yamaha_reverb_models_fall_back_to_oscairn_and_log_warning() {
-    let items = shipped_yamaha_reverb_items();
-    let installed = Draft5ReverbHost::new(items.clone());
+    let items = shipped_yamaha_bridge_items(&REVERB_SPEC);
+    let installed = Draft5EffectHost::new("org.oscairn.effects.reverb", items.clone());
 
     // Save a Hall Yamaha model state (REV-X Hall, Type 0).
     let revx = items.iter().find(|i| i.id == "org.oscairn.reverb.yamaha-rev-x-hall").unwrap();
-    installed.set_item(Some(&make_oscairn_item(revx))).unwrap();
+    installed.set_item(DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_FORMAT, Some(&make_oscairn_item(revx))).unwrap();
     let hall_state = installed.save();
 
     // Save a Room Yamaha model state (HD Room, Type 1).
     let room = items.iter().find(|i| i.id == "org.oscairn.reverb.yamaha-hd-room").unwrap();
-    installed.set_item(Some(&make_oscairn_item(room))).unwrap();
+    installed.set_item(DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_FORMAT, Some(&make_oscairn_item(room))).unwrap();
     let room_state = installed.save();
 
     // Load both on a draft-5 host with NO installed reverb models.
-    let missing_host = Draft5ReverbHost::new(Vec::new());
+    let missing_host = Draft5EffectHost::new("org.oscairn.effects.reverb", Vec::new());
     assert!(missing_host.load(&hall_state));
-    assert!(missing_host.get_item().is_none(), "missing Hall model must fall back to built-in Oscairn");
+    assert!(missing_host.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "missing Hall model must fall back to built-in Oscairn");
     assert_eq!(missing_host.param_value(TYPE_PARAM_ID), 0.0);
     assert_eq!(missing_host.param_value(MODE_PARAM_ID), 2.0, "Hall fallback must be Reverb 2");
     assert!(
@@ -628,9 +830,9 @@ fn missing_yamaha_reverb_models_fall_back_to_oscairn_and_log_warning() {
         missing_host.logs()
     );
 
-    let missing_room_host = Draft5ReverbHost::new(Vec::new());
+    let missing_room_host = Draft5EffectHost::new("org.oscairn.effects.reverb", Vec::new());
     assert!(missing_room_host.load(&room_state));
-    assert!(missing_room_host.get_item().is_none(), "missing Room model must fall back to built-in Oscairn");
+    assert!(missing_room_host.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "missing Room model must fall back to built-in Oscairn");
     assert_eq!(missing_room_host.param_value(TYPE_PARAM_ID), 1.0);
     assert_eq!(missing_room_host.param_value(MODE_PARAM_ID), 1.0, "Room fallback must be Reverb 1");
     assert!(
@@ -641,27 +843,41 @@ fn missing_yamaha_reverb_models_fall_back_to_oscairn_and_log_warning() {
 }
 
 #[test]
-fn reverb_states_render_bit_identically_with_models_yamaha_installed_via_draft5() {
-    let items = shipped_yamaha_reverb_items();
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/states/org.oscairn.effects.reverb");
-    let mut checked = 0usize;
-    let mut versions: Vec<PathBuf> = std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().path()).filter(|p| p.is_dir()).collect();
-    versions.sort();
-    for version in versions {
-        let mut files: Vec<PathBuf> =
-            std::fs::read_dir(&version).unwrap().map(|e| e.unwrap().path()).filter(|f| f.extension().is_some_and(|e| e == "state")).collect();
-        files.sort();
-        for file in files {
-            let bytes = std::fs::read(&file).unwrap();
-            let draft5 = Draft5ReverbHost::new(items.clone());
-            assert!(draft5.load(&bytes), "draft-5 load failed: {}", file.display());
-            let mut plain = Harness::new(&clap_entry, c"org.oscairn.effects.reverb", 48000.0, 4096).unwrap();
-            assert!(plain.load(&bytes), "plain load failed: {}", file.display());
-            let out_d5 = render_draft5(&draft5, 4096);
-            let out_plain = render_harness(&mut plain, 4096);
-            assert_eq!(out_d5, out_plain, "draft-5 render differed from plain render for {}", file.display());
-            checked += 1;
+fn all_six_effect_plugins_states_render_bit_identically_with_models_yamaha_installed_via_draft5() {
+    let items = all_shipped_yamaha_items();
+    let plugins = [
+        "org.oscairn.effects.reverb",
+        "org.oscairn.effects.delay",
+        "org.oscairn.effects.dynamics",
+        "org.oscairn.effects.chorus",
+        "org.oscairn.effects.tremolo-rotary",
+        "org.oscairn.effects.amp-chain",
+    ];
+    let mut total_checked = 0usize;
+    for plugin_id in plugins {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/states").join(plugin_id);
+        let mut checked = 0usize;
+        let mut versions: Vec<PathBuf> = std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().path()).filter(|p| p.is_dir()).collect();
+        versions.sort();
+        let cid = CString::new(plugin_id).unwrap();
+        for version in versions {
+            let mut files: Vec<PathBuf> =
+                std::fs::read_dir(&version).unwrap().map(|e| e.unwrap().path()).filter(|f| f.extension().is_some_and(|e| e == "state")).collect();
+            files.sort();
+            for file in files {
+                let bytes = std::fs::read(&file).unwrap();
+                let draft5 = Draft5EffectHost::new(plugin_id, items.clone());
+                assert!(draft5.load(&bytes), "draft-5 load failed: {}", file.display());
+                let mut plain = Harness::new(&clap_entry, &cid, 48000.0, 4096).unwrap();
+                assert!(plain.load(&bytes), "plain load failed: {}", file.display());
+                let out_d5 = render_draft5(&draft5, 4096);
+                let out_plain = render_harness(&mut plain, 4096);
+                assert_eq!(out_d5, out_plain, "draft-5 render differed from plain render for {}", file.display());
+                checked += 1;
+            }
         }
+        assert!(checked > 0, "expected saved test states for {plugin_id}");
+        total_checked += checked;
     }
-    assert!(checked > 0, "expected reverb test states");
+    assert!(total_checked > 0);
 }

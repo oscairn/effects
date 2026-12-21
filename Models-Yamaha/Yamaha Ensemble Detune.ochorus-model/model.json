@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.chorus-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.chorus.yamaha-ensemble-detune",
+    "name": "Yamaha Ensemble Detune",
+    "description": "Compiled kernel bridge for the Yamaha Ensemble Detune model.",
+    "tags": [
+      "yamaha",
+      "chorus",
+      "detune"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 2
+    }
+  },
+  "type": "Detune",
+  "kernel": "dual-detune"
+}
