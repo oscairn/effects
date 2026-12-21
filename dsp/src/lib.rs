@@ -23,6 +23,7 @@ pub mod eqs;
 pub mod hall;
 pub mod math;
 pub mod monotank;
+pub mod oscairn_delay;
 pub mod overdrive;
 pub mod oversample;
 pub mod plate;
