@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.delay-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.delay.yamaha-tempo-cross-delay",
+    "name": "Yamaha Tempo Cross Delay",
+    "description": "Compiled kernel bridge for the Yamaha Tempo Cross Delay model.",
+    "tags": [
+      "yamaha",
+      "delay",
+      "cross-delay"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 0
+    }
+  },
+  "type": "Cross Delay",
+  "kernel": "tempo-cross-delay"
+}

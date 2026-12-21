@@ -64,7 +64,7 @@ jobs:
           echo "model=$MODEL" >> "$GITHUB_OUTPUT"
           echo "conf=$CONF" >> "$GITHUB_OUTPUT"
       - name: Validate model documents
-        run: cargo test --locked --release -p oscairn-effects --test rotary_models --test reverb_models
+        run: cargo test --locked --release -p oscairn-effects --test rotary_models --test effect_models
       - name: Manifest and library archive
         env:
           TAG: ${{ steps.target.outputs.tag }}

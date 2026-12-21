@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.delay-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.delay.yamaha-delay-lr",
+    "name": "Yamaha Delay LR",
+    "description": "Compiled kernel bridge for the Yamaha Delay LR model.",
+    "tags": [
+      "yamaha",
+      "delay",
+      "stereo-delay"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 1
+    }
+  },
+  "type": "Stereo Delay",
+  "kernel": "delay-lr"
+}

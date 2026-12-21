@@ -30,9 +30,15 @@
           }
         },
         {
-          "element": "list",
-          "parameter": {
-            "id": 1
+          "element": "item-picker",
+          "id": "model",
+          "type": "org.oscairn.effects.delay-model",
+          "label": "Model",
+          "none": "Oscairn",
+          "maxVersion": 1,
+          "filter": {
+            "field": "type",
+            "param": 2
           },
           "place": {
             "x": 1,
@@ -42,9 +48,9 @@
           }
         },
         {
-          "element": "slider",
+          "element": "list",
           "parameter": {
-            "id": 256
+            "id": 1
           },
           "place": {
             "x": 2,
@@ -56,7 +62,7 @@
         {
           "element": "slider",
           "parameter": {
-            "id": 257
+            "id": 256
           },
           "place": {
             "x": 3,
@@ -68,10 +74,22 @@
         {
           "element": "slider",
           "parameter": {
-            "id": 258
+            "id": 257
           },
           "place": {
             "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 258
+          },
+          "place": {
+            "x": 1,
             "y": 1,
             "w": 1,
             "h": 1
@@ -83,7 +101,7 @@
             "id": 259
           },
           "place": {
-            "x": 1,
+            "x": 2,
             "y": 1,
             "w": 1,
             "h": 1
@@ -96,7 +114,7 @@
           },
           "label": "Hi Damping",
           "place": {
-            "x": 2,
+            "x": 3,
             "y": 1,
             "w": 1,
             "h": 1
@@ -108,8 +126,8 @@
             "id": 261
           },
           "place": {
-            "x": 3,
-            "y": 1,
+            "x": 0,
+            "y": 2,
             "w": 1,
             "h": 1
           }
@@ -120,7 +138,7 @@
             "id": 262
           },
           "place": {
-            "x": 0,
+            "x": 1,
             "y": 2,
             "w": 1,
             "h": 1
@@ -133,7 +151,7 @@
           },
           "label": "Lo Shelf Hz",
           "place": {
-            "x": 1,
+            "x": 2,
             "y": 2,
             "w": 1,
             "h": 1
@@ -146,7 +164,7 @@
           },
           "label": "Lo Shelf Gain",
           "place": {
-            "x": 2,
+            "x": 3,
             "y": 2,
             "w": 1,
             "h": 1
@@ -159,8 +177,8 @@
           },
           "label": "Hi Shelf Hz",
           "place": {
-            "x": 3,
-            "y": 2,
+            "x": 0,
+            "y": 3,
             "w": 1,
             "h": 1
           }
@@ -172,7 +190,7 @@
           },
           "label": "Hi Gain",
           "place": {
-            "x": 0,
+            "x": 1,
             "y": 3,
             "w": 1,
             "h": 1

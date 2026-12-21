@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.dynamics-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.dynamics.yamaha-classic-compressor",
+    "name": "Yamaha Classic Compressor",
+    "description": "Compiled kernel bridge for the Yamaha Classic Compressor model.",
+    "tags": [
+      "yamaha",
+      "dynamics",
+      "compressor"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 0
+    }
+  },
+  "type": "Compressor",
+  "kernel": "compressor-a"
+}
