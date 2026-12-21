@@ -915,7 +915,7 @@ fn slice10_dynamics_builtin_compressor_selects_compresses_and_stays_allocation_f
     assert_eq!(items.len(), 2, "expected the two shipped Dynamics bridge items");
     let configure = |ratio: f64| {
         let h = Draft5EffectHost::new("org.oscairn.effects.dynamics", items.clone());
-        let state = format!("oscairn-effects-1 org.oscairn.effects.dynamics\n1=2\n512=1\n513=10\n514=-12\n515={ratio}\n516=0\n");
+        let state = format!("oscairn-effects-1 org.oscairn.effects.dynamics\n1=2\n512=1\n513=10\n514=-12\n515={ratio}\n516=0\n517=123\n");
         assert!(h.load(state.as_bytes()), "Dynamics test state must load");
         h.set_item(DEFAULT_MODEL_PICKER_ID, DYNAMICS_MODEL_FORMAT, None).unwrap();
         let mut zeros_l = [0.0f32; 64];
@@ -957,6 +957,7 @@ fn slice10_dynamics_builtin_compressor_selects_compresses_and_stays_allocation_f
     let choice = decode_state_model_body(&saved[pos..]).unwrap().unwrap();
     assert_eq!(choice.model_id, "org.oscairn.dynamics.oscairn-comp");
     assert_eq!(choice.effect_type, 0);
+    assert!(model_by_id("org.oscairn.effects.dynamics", "ORG.OSCAIRN.DYNAMICS.OSCAIRN-COMP").is_none());
 
     // A steady audio block, after the swap, also allocates nothing.
     let mut il = vec![0.5f32; 64];
@@ -968,6 +969,11 @@ fn slice10_dynamics_builtin_compressor_selects_compresses_and_stays_allocation_f
     hot.process_block(&mut il, &mut ir, &mut ol, &mut or);
     COUNT_THIS_THREAD.with(|c| c.set(false));
     assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "Dynamics process allocated");
+    let mut empty_l: [f32; 0] = [];
+    let mut empty_r: [f32; 0] = [];
+    let mut empty_out_l: [f32; 0] = [];
+    let mut empty_out_r: [f32; 0] = [];
+    hot.process_block(&mut empty_l, &mut empty_r, &mut empty_out_l, &mut empty_out_r);
 
     // Both legacy modes still resolve to their shipped Yamaha kernels when items are installed.
     for (target_id, mode) in [("org.oscairn.dynamics.yamaha-vcm-compressor-376", 1.0), ("org.oscairn.dynamics.yamaha-classic-compressor", 2.0)] {

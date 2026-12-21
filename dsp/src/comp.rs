@@ -236,14 +236,26 @@ mod tests {
 
     #[test]
     fn parameter_extremes_zero_times_and_knee_edges_stay_finite() {
+        // Endpoint values are the existing parameter-set-2 ranges in `plugin/src/tables.rs:704-708`.
+        let endpoints = [
+            (params::ATTACK, [0.0, 1.0, 1.0, 40.0]),
+            (params::RELEASE, [0.0, 1.0, 10.0, 680.0]),
+            (params::THRESHOLD, [0.0, 1.0, -48.0, -6.0]),
+            (params::RATIO, [0.0, 1.0, 1.0, 20.0]),
+            (params::OUTPUT, [0.0, 1.0, -90.0, 0.0]),
+        ];
         for rate in [44100.0, 96000.0] {
-            for p in [parameters(1.0, 10.0, -48.0, 1.0, -90.0), parameters(40.0, 680.0, -6.0, 20.0, 0.0), parameters(0.0, 0.0, -6.0, 0.0, 0.0)] {
-                let (compressor, left, right) = run(rate, &p, 1.0, -1.0, 32);
-                assert_finite(&left, &right);
-                assert!(compressor.envelope.is_finite());
-                let (_, left, right) = run(rate, &p, 0.0, 0.0, 4);
-                assert_finite(&left, &right);
-                assert!(left.iter().chain(right.iter()).all(|&x| x == 0.0));
+            for (index, values) in endpoints {
+                for value in values {
+                    let mut p = parameters(8.0, 85.0, -30.0, 3.0, -8.0);
+                    p[index] = value;
+                    let (compressor, left, right) = run(rate, &p, 1.0, -1.0, 32);
+                    assert_finite(&left, &right);
+                    assert!(compressor.envelope.is_finite());
+                    let (_, left, right) = run(rate, &p, 0.0, 0.0, 4);
+                    assert_finite(&left, &right);
+                    assert!(left.iter().chain(right.iter()).all(|&x| x == 0.0));
+                }
             }
         }
         assert_eq!(OscairnCompressor::reduction_db(-15.0, -12.0, 4.0), 0.0);

@@ -193,7 +193,7 @@ pub const MAKER_FOLDER: &str = "Models-Yamaha";
 /// Decode a NUL-terminated fixed-size C buffer from `OscairnItem` as UTF-8.
 pub fn item_text(buf: &[c_char]) -> Option<String> {
     let end = buf.iter().position(|&c| c == 0)?;
-    let bytes: Vec<u8> = buf[..end].iter().map(|&c| c as u8).collect();
+    let bytes: Vec<u8> = buf[..end].iter().map(|&c| c.to_ne_bytes()[0]).collect();
     String::from_utf8(bytes).ok()
 }
 
