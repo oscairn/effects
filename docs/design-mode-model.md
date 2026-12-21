@@ -1,21 +1,24 @@
 # Design: splitting effect Mode into Type and Model
 
-Status: proposal, 2026-12-20. Docs only; no code changes with this page. Builds on
+Status: accepted design, 2026-12-21 (initial proposal 2026-12-20; all 8 open questions resolved by the owner on
+2026-12-21, see section 6). Docs only; no code changes with this page. Builds on
 [RFC 0052](https://github.com/oscairn/oscairn/blob/main/docs/rfcs/0052-models-as-library-items.md) (models as library
-items, the host's item picker, `fits`, `modelsFor`), which is itself not built yet.
+items, the host's item picker, `fits`, `modelsFor`).
 
-Marking: **fact** is read from the code or the documents named; **guess** is mine and needs the owner or a measurement.
-Unless marked, a table row of "Today" is a fact and a "Becomes" row is a proposal.
+Marking: **fact** is read from the code or the documents named; **guess** marks implementation details still to be
+verified by measurement. Unless marked, a table row of "Today" is a fact and a "Becomes" row is the accepted design.
 
-## Decisions taken (owner, 2026-12-19/20)
+## Decisions taken (owner, 2026-12-19 to 2026-12-21)
 
-- Every effect type has a built-in neutral model named **Oscairn**. Maker emulations (Yamaha SPX Hall, REV-X Hall, ...)
-  are models, as in MAME.
+- Every effect type has a built-in neutral model named **Oscairn**, giving built-in Oscairn models full feature parity
+  with maker models. Maker emulations (Yamaha SPX Hall, REV-X Hall, ...) are models, as in MAME.
 - Models are library items of type `org.oscairn.effects.<effect>-model` (`reverb-model`, `delay-model`, `eq-model`,
   `dynamics-model`, `chorus-model`, `tremolo-model`, `amp-model`, `rotary-model`), found by type through the host's
   listing call and chosen with the host's item picker. A picker has its own id and a `fits` filter on a stepped
   parameter's integer value, e.g. `"fits":{"mode":4}`.
-- Maker models ship in separate packages from this repository (own `TAG_PREFIX`), soft-linked with `modelsFor`.
+- Maker models ship in separate packages from this repository (`TAG_PREFIX=yamaha-v` for `org.oscairn.effects.yamaha`),
+  soft-linked with `modelsFor`.
+- See section 6 for the full record of all 8 owner decisions taken on 2026-12-21.
 
 ## 1. What Mode becomes
 
@@ -36,28 +39,28 @@ Type names below are a guess unless the owner already named them (Hall, Plate, R
 
 | Today (mode, kernel) | Type | Model | Parameter set (ids) |
 | --- | --- | --- | --- |
-| 1 Reverb 1 (`reverb1`) | Room (guess) | Oscairn (built in) | 256-266 |
-| 2 Reverb 2 (`reverb2`, the default mode) | Hall (guess) | Oscairn (built in) | 512-521 |
+| 1 Reverb 1 (`reverb1`) | Room | Oscairn (built in) | 256-266 |
+| 2 Reverb 2 (`reverb2`, the default mode) | Hall | Oscairn (built in) | 512-521 |
 | 3 Yamaha REV-X Hall (`hall`, "Hall A" in the prototype) | Hall | Yamaha REV-X Hall | 768-776 |
 | 4 Yamaha SPX Hall (`tank::HallB`) | Hall | Yamaha SPX Hall | 1024-1033 |
-| 5 Yamaha SPX Stage (`tank::StageA`) | Hall (guess; or a Stage type) | Yamaha SPX Stage | 1280-1289 |
+| 5 Yamaha SPX Stage (`tank::StageA`) | Hall | Yamaha SPX Stage | 1280-1289 |
 | 6 Yamaha R3 Hall (`tank::HallC`) | Hall | Yamaha R3 Hall | 1536-1545 |
 | 7 Yamaha HD Hall (`monotank::HallD`) | Hall | Yamaha HD Hall | 1792-1800 |
 | 8 Yamaha HD Room (`monotank::RoomA`) | Room | Yamaha HD Room | 2048-2056 |
 | 9 Yamaha HD Plate (`monotank::PlateA`) | Plate | Yamaha HD Plate | 2304-2312 |
 
-The neutral model per type: Room has one (Reverb 1: four delay-time presets, size, decay). Hall has one only if Reverb 2
-(four tank blocks, buildup, modulation) is accepted as the neutral hall (guess; its parameters are named Room Size, not
-Hall). **Plate has none**: it would be a new compiled algorithm, a dense tank without pre-echo, built from Reverb 2's
-building blocks (guess). If Stage becomes its own type it has none either (guess: Hall's tank with the early
-reflections weighted up).
+Neutral models per type (decision 2): **Room** uses `Reverb 1` (`reverb1`) as its neutral `Oscairn` model; **Hall**
+uses `Reverb 2` (`reverb2`) as its neutral `Oscairn` model; **Plate** gets a new neutral `Oscairn` model (a dense tank
+without pre-echo, built from `Reverb 2`'s building blocks). `Yamaha SPX Stage` (`tank::StageA`) uses the exact same
+`TankReverb` kernel as `HallB`/`HallC` (differing only in `Fit` constants: mono spread, early-reflection offsets, and a
+tighter 133.6 Hz low shelf), so there is **no separate Stage Type** — `Yamaha SPX Stage` is a model under **Hall**.
 
 ### Delay (`org.oscairn.effects.delay`, `delay-model`, 6 modes)
 
 All six modes are Yamaha designs and all six kernels are in `Delay::MODES` (fact; `docs/parameters.md` still says only
 mode 1 is ported, which is stale and not changed here).
 
-| Today | Type (guess) | Model |
+| Today | Type | Model |
 | --- | --- | --- |
 | 1 Yamaha Tempo Cross Delay (`cross::TempoCrossDelay`) | Cross Delay | Yamaha Tempo Cross Delay |
 | 2 Yamaha Cross Delay | Cross Delay | Yamaha Cross Delay |
@@ -66,25 +69,30 @@ mode 1 is ported, which is stale and not changed here).
 | 5 Yamaha Delay LCR | LCR Delay | Yamaha Delay LCR |
 | 6 Yamaha Tempo Delay Mono | Mono Delay | Yamaha Tempo Delay Mono |
 
-Neutral Oscairn model: **none exists in this plugin** for any type. The separate plugin `org.oscairn.delay` (tempo
-synced stereo ping-pong, 3 parameters) is the nearest thing and the natural Oscairn model of Stereo Delay (guess); the
-other three types would need a plain delay line with feedback and a damping filter (guess), one compiled algorithm
-shared by the four types.
+Neutral Oscairn model (decision 3): every Delay type gets a built-in `Oscairn` neutral model. The separate plugin
+`org.oscairn.delay` (tempo-synced stereo ping-pong, 3 parameters) is the nearest starting point for Stereo Delay; the
+other three types get a plain delay line with feedback and a damping filter, sharing one compiled algorithm across the
+four types.
 
 ### EQ (`org.oscairn.effects.eq`, `eq-model`, 4 modes)
 
-Mode names carry no maker for modes 2-4 ("Two-band EQ", "Three-band EQ", "Master EQ"); the kernels' C++ source is
-`TwoBandEq.h`, `PartAndMasterEq.h`. Whether they are Yamaha designs is not stated anywhere I read (open question).
+`TwoBandEq`, `ThreeBandEq`, and `MasterEq` (all `SeriesEq<N, P>`) collapse into **one `Parametric EQ` Type** using a
+fixed 8-band pool (each band has `Enabled`, `Type`, `Freq`, `Gain`, `Q`) so the UI can add/remove points by toggling
+bands on/off and hiding inactive bands (decision 4). **`Yamaha VCM EQ 501`** (`FiveBandEq`, with its 3-band
+parallel/feedback boost-cut network) is also a **model under `Parametric EQ`**, selecting the VCM-501 mid-band topology.
 
-| Today | Type (guess) | Model (guess) |
+| Today | Type | Model |
 | --- | --- | --- |
-| 1 Yamaha VCM EQ 501 (`FiveBandEq`: shelves plus a three-band boost/cut network) | Console EQ | Yamaha VCM EQ 501 |
-| 2 Two-band EQ | Two-band | the maker's if Yamaha, else Oscairn |
-| 3 Three-band EQ | Three-band | same |
-| 4 Master EQ (five bands in series, shelf/peak switches on 1 and 5) | Five-band | same |
+| *(built in)* | Parametric EQ | Oscairn (built in) |
+| 1 Yamaha VCM EQ 501 (`FiveBandEq`: shelves plus 3-band parallel/feedback boost-cut network) | Parametric EQ | Yamaha VCM EQ 501 |
+| 2 Two-band EQ (`TwoBandEq`, `SeriesEq`) | Parametric EQ | Yamaha 2-Band EQ |
+| 3 Three-band EQ (`ThreeBandEq`, `SeriesEq`) | Parametric EQ | Yamaha 3-Band EQ |
+| 4 Master EQ (`MasterEq`, `SeriesEq`, five bands in series) | Parametric EQ | Yamaha 5-Band EQ |
 
-Neutral Oscairn models: none exist as such. Cheapest: series RBJ biquads, one per band (guess), one algorithm for
-Two-band, Three-band and Five-band with a different band count.
+Neutral Oscairn model: series RBJ biquads over the 8-band pool.
+
+**UI**: `org.oscairn.effects.eq`'s `Layouts/` will include an interactive EQ response-curve widget (RFC 0051 Slint
+widget, zero idle CPU). Live audio spectrum overlay (RTA) is tracked as a follow-up host+widget feature.
 
 ### Dynamics (`org.oscairn.effects.dynamics`, `dynamics-model`, 2 modes)
 
@@ -93,7 +101,7 @@ Two-band, Three-band and Five-band with a different band count.
 | 1 Yamaha VCM Compressor 376 (`CircuitCompressor`) | Compressor | Yamaha VCM Compressor 376 |
 | 2 Yamaha Classic Compressor (`CompressorA`) | Compressor | Yamaha Classic Compressor |
 
-Neutral Oscairn: none exists. It would be a soft-knee feed-forward compressor with an RMS-free peak detector (guess).
+Neutral Oscairn (decision 3): a built-in soft-knee feed-forward compressor with an RMS-free peak detector.
 
 ### Tremolo & Rotary (`org.oscairn.effects.tremolo-rotary`, `tremolo-model` and `rotary-model`, 3 modes)
 
@@ -103,13 +111,14 @@ Neutral Oscairn: none exists. It would be a soft-knee feed-forward compressor wi
 | 2 Yamaha Auto Pan (`AutoPan`) | Auto Pan | Yamaha Auto Pan |
 | 3 Yamaha Tremolo (`Tremolo`) | Tremolo | Yamaha Tremolo |
 
-Neutral Oscairn: Rotary can reuse the neutral rotary of `org.oscairn.rotary` (`dsp/src/rotary.rs`), if the same model
-schema can describe Yamaha Rotary Speaker 1, which has quantized shelves and four-tap Doppler lines the rotary schema
-has no field for (open question). Tremolo and Auto Pan have none: an LFO amplitude and pan modulator (guess).
+Neutral Oscairn and rotary sharing (decisions 3 and 5): **Option A** — one shared `org.oscairn.effects.rotary-model`
+item type backed by `org.oscairn.rotary`'s engine (`dsp/src/rotary.rs`), shared between `org.oscairn.rotary` and the
+Rotary type of Tremolo & Rotary. Tremolo and Auto Pan each get a built-in `Oscairn` neutral model (an LFO amplitude and
+pan modulator).
 
 ### Chorus (`org.oscairn.effects.chorus`, `chorus-model`, 5 modes)
 
-| Today | Type (guess) | Model |
+| Today | Type | Model |
 | --- | --- | --- |
 | 1 Yamaha G Chorus (`ChorusA`) | Chorus | Yamaha G Chorus |
 | 2 Yamaha SPX Chorus (`ChorusB`) | Chorus | Yamaha SPX Chorus |
@@ -117,15 +126,14 @@ has no field for (open question). Tremolo and Auto Pan have none: an LFO amplitu
 | 4 Yamaha Symphonic (`ChorusC`) | Chorus | Yamaha Symphonic |
 | 5 Yamaha Ensemble Detune (`DualDetune`) | Detune | Yamaha Ensemble Detune |
 
-Neutral Oscairn: none exists. Chorus would be a two-voice modulated delay (guess); Dual Modulator and Detune would
-need their own (guess), or be types with only maker models, which breaks the owner's "every type has an Oscairn model"
-and is an open question.
+Neutral Oscairn (decision 3): every type (`Chorus`, `Dual Modulator`, `Detune`) gets a built-in `Oscairn` neutral model
+so built-in Oscairn models have full feature parity with maker models — no maker-only types.
 
 ### Amp Chain (`org.oscairn.effects.amp-chain`, `amp-model`, 1 mode)
 
 Mode 1 Yamaha Multi FX (`AmpChain`: compressor, distortion with pre-EQ, presence all-passes, two saturators, speaker
-filter, delay) becomes type Amp, model Yamaha Multi FX. Neutral Oscairn: none; the repository's `overdrive` kernel
-(`dsp/src/overdrive.rs`, no plugin yet) plus a speaker filter is the nearest piece (guess).
+filter, delay) becomes type Amp, model Yamaha Multi FX. Neutral Oscairn (decision 3): built from the repository's
+`overdrive` kernel (`dsp/src/overdrive.rs`) plus a speaker filter.
 
 ### Oscairn Rotary (`org.oscairn.rotary`, `rotary-model`)
 
@@ -151,14 +159,10 @@ Proposal:
 - A new stepped parameter **Type** takes the first free id. In the mode plugins ids 2-255 are unused (guess: the id
   space is `mode << 8 | index` and mode 0 holds only id 1; check against `tables.rs` before use). Its value is what
   `fits` compares: `"fits":{"type":2}`. Values are assigned once and never renumbered.
-- Every existing parameter id stays, with its range, default, text and stepping. A **parameter set** (today: the ids of
-  one mode) belongs to the models that name it in their document (`params`). A model of a type uses one of the type's
-  sets; the panel shows that set, as it shows one module per mode today. The sets of one type differ today (REV-X Hall
-  has Room Size and High Ratio, SPX Hall has Reverb Delay, Density and Mix, HD Hall has EQ shelves), so a type cannot have
-  one fixed set without renumbering (guess: that is the right trade; the alternative of one common set per type
-  moves ids and is rejected).
-- Consequence: a **new model can use only a set its type already has**; it cannot add parameters. This is a limit of the
-  proposal, to be lifted later by model-declared parameters (not designed here).
+- **Fixed per-Type parameter set** (decision 6): for now, each Type defines a fixed parameter set and models do not
+  add or remove parameters. Because we are rebuilding the library before public release (decision 1), strict pre-public
+  state compatibility does not block giving each Type a clean parameter set (such as `Parametric EQ`'s fixed 8-band
+  pool). Model-declared parameters are deferred.
 
 ### Old state to (type, model)
 
@@ -174,32 +178,36 @@ states carry a body (state version 2, guess for the number) holding the choice p
 an old state and takes the table. Id 1 is still written (the legacy number of the chosen model, when it has one) so a
 state opens in an older build (guess: worth it; costs nothing).
 
-Reverb default is mode 2 (Reverb 2), so a default instance becomes Hall/Oscairn if Reverb 2 is accepted as the neutral
-hall.
+Reverb default is mode 2 (Reverb 2), so a default instance becomes Hall/Oscairn.
 
 ### Sounding the same
 
 Fact: `release/release.conf` claims, per plugin, the oldest version whose states still open and render the same
 (`OPENS_STATE_FROM`): reverb 0.5.2, eq 0.1.2, delay 0.2.0, dynamics 0.3.1, tremolo-rotary 0.2.0, chorus 0.2.4,
 amp-chain 0.2.2, `org.oscairn.delay` 0.1.0; and `plugin/tests/states.rs` loads every state in `tests/states/` and
-compares its render with the digest the published build wrote (relative 1e-4). The claims keep their values only if
-that test passes unchanged after each slice. Pins:
+compares its render with the digest the published build wrote (relative 1e-4). Pins:
 
 - The mapping table is a test: every mode of every plugin has a row, and each (type, model) it names exists. The states
-  test then proves the sound.
-- **A maker model must be installed for its states to sound the same.** With the Yamaha package absent a state naming
-  one falls to the type's Oscairn model, and the host reports it missing (RFC 0052, "Which item a state gets", step 4).
-  That changes the sound of old Yamaha states on a host without the package. See open questions.
+  test then proves the sound when the maker package is installed.
+- **Fallback + report when a maker package is absent (decision 1).** With the Yamaha package absent, a state naming a
+  Yamaha model falls back to the type's `Oscairn` neutral model, and the host reports the item missing (RFC 0052,
+  "Which item a state gets", step 4). Because we are rebuilding the library before public release, strict pre-public
+  state compatibility does not block the clean Type + Model split.
 - The state names the item by `{type, id, sha256}`. For migrated states the sha256 is the one of the item as first
   released (a test pins it); the id of a Yamaha item is the old model id string where one exists (for the rotary,
   `org.oscairn.rotary.yamaha-vcm-studio`, 36 bytes, inside the 64-byte limit), so no id table is needed there.
 - Rotary states: versions 1-3 (empty body) select by index in the shipped order 0-4, as `docs/models.md` records, so the
   table above applies; version 4 names the model by id string, which maps one to one to the item id. An index of 5 or
   more named a user model by filename order; it cannot be resolved without the old folder scan and falls to Oscairn
-  with the item reported missing (guess: keep the old folder scan for one release to avoid this; measure how many
-  such states exist, which I cannot).
+  with the item reported missing.
 - The rotary's Model parameter (id 1) stays hidden for the same reason the Mode does; RFC 0052 notes a CLAP parameter
   with a list that changes at run time is a poor fit.
+
+### Performance converter
+
+`oscairn/performance-converter` will be updated in lockstep with each Type + Model migration — including mapping
+`Yamaha SPX Stage` to the `Hall` Type's `Yamaha SPX Stage` model, and mapping Yamaha 2/3/5-band EQs plus
+`Yamaha VCM EQ 501` to the unified `Parametric EQ` Type's corresponding Yamaha models.
 
 ## 3. Model data format per effect type
 
@@ -241,7 +249,8 @@ the unit's Oscairn left running (load average 2.4-2.6 before). A block is 2667 u
 The graph rings are 104 960 floats at chunk 128 (printed by the bench). Single runs on a loaded unit: read differences
 of one or two percent as noise (I have no repeat of the run). No Mac or CI number exists; the repository's own gate
 (`tests/cost-gate.sh`) counts instructions on arm64 Linux for cortex-a53 and fails above +2 % over its baseline, so a
-data model that costs +13 % cannot pass it unchanged. The gate's tolerance for a data model is an open question.
+data model that costs +13 % cannot pass it unchanged. Decision 7: keep data-model CPU cost as close as possible to
+compiled constants and optimize where possible rather than relaxing the budget.
 
 Not measured: memory growth, `activate` time (parsing a graph), and whether the engine's allocation at activate is
 acceptable beside the `no_std`, zero-allocation `dsp` crate (CI builds `oscairn-effects-dsp` for `thumbv7em-none-eabihf`
@@ -254,7 +263,7 @@ with `libm`; the graph engine in the prototype has `Vec`s, so it would sit in th
 | Reverb (tank, hall, room, plate) | the graph: lines, taps, tables, mapping program (proven for Hall A and B) | the fused nodes; Reverb 1 and Reverb 2 stay compiled as Oscairn models |
 | Rotary | `defaults`, `Model`, `Cabinet`, `laws` as `docs/rotary-model.schema.json` (fact: already data) | the rotor, Doppler and cabinet kernel |
 | Delay (guess) | line count, tap positions, time law (tempo or ms table), feedback law, filters | delay line with interpolation, tempo mapping |
-| EQ (guess) | band list: kind, frequency/gain/Q laws, design rate (the kernels design at 44.1 kHz and run a rate-matched cascade) | biquad cascade, rate matching |
+| EQ (guess) | band list, topology selector (series 8-band pool or VCM-501 3-band parallel/feedback mid network), frequency/gain/Q laws, design rate | biquad cascade, VCM-501 mid-band network, rate matching |
 | Dynamics (guess) | knee, time constants, gain table (CompressorA holds a 513-point table and 16-bit quantized coefficients), emphasis shelf | detector and gain stage |
 | Chorus, Tremolo (guess) | LFO shapes, tap offsets, wet gains, feedback arrangement | modulated delay, LFO |
 | Amp (guess) | stage order and constants | saturators with memory, filters |
@@ -269,8 +278,7 @@ schema per item type sits in `docs/`, checked against the shipped files by a tes
 A maker item whose algorithm is still compiled names the kernel: `"kernel": "tank-hall-b"` and a constants block (the
 reverbs' tank family already has "one structure, with constants per mode", `dsp/src/tank.rs`). This lets the packages
 and the picker ship before every algorithm is data, and makes each later conversion a model file change with an
-unchanged id (guess; the compiled maker kernels remain in the effects binary until their data version lands, which
-leaves maker code in the effects package, an owner question).
+unchanged id; once a model's data version lands, its compiled maker kernel can be removed from the effects binary.
 
 ## 4. Packaging
 
@@ -282,9 +290,9 @@ models. It declares the eight types `org.oscairn.effects.<kind>-model` (suffix l
 <Type id>}`, `none` default `Oscairn`).
 
 **`org.oscairn.effects.yamaha`**: holds every Yamaha model (`Models-Yamaha/` moves in as the rotary's three, plus the
-reverb, delay, EQ, dynamics, chorus, tremolo and amp models as they are made). Own `TAG_PREFIX` (guess: `yamaha-v`),
-`modelsFor` `org.oscairn.effects`, no build parts, no plugin check, its items validated by the types' schemas. Released
-from this repository.
+reverb, delay, EQ, dynamics, chorus, tremolo and amp models as they are made). `TAG_PREFIX=yamaha-v` (decision 8, e.g.
+`yamaha-v0.1.0`), `modelsFor` `org.oscairn.effects`, no build parts, no plugin check, its items validated by the types'
+schemas. Released from this repository.
 
 What the repository needs (facts about today's setup):
 
@@ -328,30 +336,48 @@ Each is one pull request, in this order, with tests that fail with the code brok
 7. **Graph engine and Hall A, Hall B as data.** The engine from the prototype in the plugin crate with its allocation at
    `activate`; the two reverb models as graph files replace their bridge items. Done when: the sweep tests pass in CI
    (stated tolerance, which must be set; the prototype's is the printed maximum difference), and the cost on the
-   FANTOM at `bench 20000` is within the figure the owner sets (measured +13.4 % for Hall B today).
+   FANTOM at `bench 20000` is optimized as close as possible to compiled constants (decision 7; measured +13.4 % for
+   Hall B before optimization).
 8. **The other reverb kernels as data** (Stage A, Hall C, Hall D, Room A, Plate A), one PR per kernel family. Done when:
    as 7 for each.
 9. **Delay, EQ, Dynamics, Chorus, Tremolo & Rotary, Amp Chain on the picker**, one PR per plugin, each as slice 6, then
-   its models as data in later PRs. Done when: as 6 for each plugin's `tests/states` folder.
-10. **New Oscairn models** where none exists (Plate; every delay type; EQ; compressor; chorus; tremolo and auto pan;
-    amp), one PR per type: new algorithms, not migration. Done when: each has its own tests and docs, and never changes
-    a migrated state's sound.
+   its models as data in later PRs, with `oscairn/performance-converter` updated in lockstep for each migration. The EQ
+   slice unifies `Parametric EQ` (8-band pool + VCM-501 model) and adds the interactive EQ response-curve widget in
+   `org.oscairn.effects.eq`'s `Layouts/` (RFC 0051 Slint widget, zero idle CPU; live RTA spectrum overlay tracked as a
+   follow-up). Done when: as 6 for each plugin's `tests/states` folder.
+10. **New Oscairn models** where none exists (Plate; every delay type; Parametric EQ; compressor; every chorus type;
+    tremolo and auto pan; amp), one PR per type: new algorithms, not migration. Done when: each has its own tests and
+    docs, and never changes a migrated state's sound.
 11. **Retire the old route.** Drop `ASSET_PARTS`, the old folder scan and the legacy Mode writes after the compatibility
     window the owner sets. Done when: `OPENS_STATE_FROM` is re-claimed with the states test still passing.
 
 Slices 7 and 8 are the only ones that touch DSP code; slice 10 is the only one that adds sound.
 
-## 6. Open questions for the owner
+## 6. Recorded decisions (owner, 2026-12-21)
 
-1. Old Yamaha states without the Yamaha package fall back to Oscairn and change sound. Make the package a hard
-   dependency of the effects package, ship the maker kernels compiled in the effects binary until their data lands, or
-   accept the report?
-2. Is Reverb 2 the neutral Hall and Reverb 1 the neutral Room, and is SPX Stage a Hall model or its own type?
-3. May a type have only maker models (Delay's Cross, LCR, Mono; Dual Modulator; Detune) and so no Oscairn model, or do
-   they merge into types that have one?
-4. Are Two-band, Three-band and Master EQ Yamaha designs (models of the Yamaha package) or Oscairn's own?
-5. One `rotary-model` type for both `org.oscairn.rotary` and the Tremolo & Rotary plugin, which needs the schema to
-   describe Yamaha Rotary Speaker 1?
-6. Is a new model limited to a parameter set its type already has (this design), or must models declare parameters?
-7. What cost increase may a data model have (the gate says 2 %; Hall B measured +13.4 %)?
-8. Tag prefix for the Yamaha package: `yamaha-v`?
+1. **Legacy state compatibility on Type/Model split (Q1):** Accept fallback to the type's `Oscairn` neutral model plus a
+   missing-item report when a maker package is absent. We are rebuilding the library before public release, so strict
+   pre-public state compatibility does not block the clean Type + Model design.
+2. **Reverb Types & Models (Q2):**
+   - **Q2a:** `Reverb 2` becomes the neutral `Oscairn` model for **Hall**, `Reverb 1` becomes the neutral `Oscairn`
+     model for **Room**, and **Plate** gets a new neutral `Oscairn` model.
+   - **Q2b:** `Yamaha SPX Stage` (`StageA`) uses the exact same `TankReverb` kernel as `HallB`/`HallC` (differing only
+     in `Fit` constants: mono spread, early-reflection offsets, tighter 133.6 Hz low shelf), so there is **no separate
+     Stage Type** — `Yamaha SPX Stage` is a model under **Hall**.
+3. **Oscairn neutral models (Q3):** **Every Type gets an `Oscairn` neutral model** so built-in Oscairn models have full
+   feature parity with maker models.
+4. **EQ Types & Models (Q4):**
+   - Collapse `TwoBandEq`, `ThreeBandEq`, and `MasterEq` (all `SeriesEq<N, P>`) into **one `Parametric EQ` Type** using
+     a fixed 8-band pool (each band has `Enabled`, `Type`, `Freq`, `Gain`, `Q`) so the UI can add/remove points by
+     toggling bands on/off and hiding inactive bands; includes an `Oscairn` neutral model plus Yamaha 2-band, 3-band, and
+     5-band models.
+   - **`Yamaha VCM EQ 501`** (`FiveBandEq`, with its 3-band parallel/feedback boost-cut network) is a **model under
+     `Parametric EQ`** (selecting the VCM-501 mid-band topology).
+   - **UI:** Build an interactive EQ response-curve widget in `org.oscairn.effects.eq`'s `Layouts/` (RFC 0051 Slint
+     widget, zero idle CPU); track live audio spectrum overlay (RTA) as a follow-up host+widget feature.
+5. **Rotary model type sharing (Q5):** **Option A** — one shared `org.oscairn.effects.rotary-model` item type backed by
+   `org.oscairn.rotary`'s engine.
+6. **Per-Type parameter sets (Q6):** **Fixed per-Type parameter set** for now (models do not add or remove parameters).
+7. **Data-driven model CPU cost (Q7):** Keep data-model cost as close as possible to compiled constants and optimize
+   where possible.
+8. **Yamaha model package tag prefix (Q8):** **`yamaha-v`** (e.g. `yamaha-v0.1.0` for `org.oscairn.effects.yamaha`).
