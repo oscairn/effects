@@ -119,7 +119,7 @@ fn registry_is_single_source_of_truth_for_all_plugins() {
             total += 1;
         }
     }
-    assert_eq!(total, 37, "origin/main plus the neutral Oscairn models");
+    assert_eq!(total, 43, "34 existing models plus neutral Chorus, Delay, and Tremolo models");
     assert!(models("org.oscairn.unknown").is_none());
 }
 

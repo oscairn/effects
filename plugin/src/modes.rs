@@ -10,8 +10,8 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, oscairn_chorus, plate, reverb1, reverb2, tank, tremolo_rotary, Kernel,
-    MAX_PARAMS,
+    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, plate, reverb1,
+    reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -261,14 +261,12 @@ pub fn default_model_for_type(plugin_id: &str, effect_type: u32) -> Option<&'sta
     models(plugin_id)?.iter().find(|m| m.effect_type == effect_type)
 }
 
-/// Look up the built-in `Oscairn` neutral model for `(plugin_id, effect_type)`, falling back to the
-/// plugin's first built-in model if a type has no dedicated neutral model yet (e.g. Reverb Plate before Slice 10).
+/// Look up the built-in `Oscairn` neutral model for `(plugin_id, effect_type)`. A Type-0 model is also
+/// the shared neutral fallback for types that do not have one yet (for example Reverb Plate). Never fall
+/// back to a built-in model of a different, nonzero Type.
 pub fn built_in_model_for_type(plugin_id: &str, effect_type: u32) -> Option<&'static ModelEntry> {
     let list = models(plugin_id)?;
-    list.iter()
-        .find(|m| m.built_in && m.effect_type == effect_type)
-        .or_else(|| list.iter().find(|m| m.built_in && m.effect_type == 0))
-        .or_else(|| list.iter().find(|m| m.built_in))
+    list.iter().find(|m| m.built_in && m.effect_type == effect_type).or_else(|| list.iter().find(|m| m.built_in && m.effect_type == 0))
 }
 
 /// Look up the `(Type, model_id)` mapping for any mode-based plugin id and legacy Mode number.
@@ -327,11 +325,15 @@ impl Category for Delay {
     const TEXT: &'static [Fmt] = tables::DELAY_TEXT;
     // Types: 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay.
     const MODELS: &'static [ModelEntry] = &[
+        built_in_model_param_set::<oscairn_delay::OscairnCrossDelay>(0, "org.oscairn.delay.oscairn-cross-delay", "Oscairn", 2, true),
         model::<cross::TempoCrossDelay>(0, "org.oscairn.delay.yamaha-tempo-cross-delay", "Yamaha Tempo Cross Delay", 1, true),
         model::<cross::CrossDelay>(0, "org.oscairn.delay.yamaha-cross-delay", "Yamaha Cross Delay", 2, true),
+        built_in_model_param_set::<oscairn_delay::OscairnStereoDelay>(1, "org.oscairn.delay.oscairn-stereo-delay", "Oscairn", 4, true),
         model::<cross::TempoStereoDelay>(1, "org.oscairn.delay.yamaha-tempo-delay-stereo", "Yamaha Tempo Delay Stereo", 3, true),
         model::<delays::LrDelay>(1, "org.oscairn.delay.yamaha-delay-lr", "Yamaha Delay LR", 4, true),
+        built_in_model_param_set::<oscairn_delay::OscairnLcrDelay>(2, "org.oscairn.delay.oscairn-lcr-delay", "Oscairn", 5, true),
         model::<delays::LcrDelay>(2, "org.oscairn.delay.yamaha-delay-lcr", "Yamaha Delay LCR", 5, true),
+        built_in_model_param_set::<oscairn_delay::OscairnMonoDelay>(3, "org.oscairn.delay.oscairn-mono-delay", "Oscairn", 6, true),
         model::<delays::TempoMonoDelay>(3, "org.oscairn.delay.yamaha-tempo-delay-mono", "Yamaha Tempo Delay Mono", 6, true),
     ];
 }
@@ -398,6 +400,8 @@ impl Category for TremoloRotary {
         model::<tremolo_rotary::RotarySpeaker>(0, "org.oscairn.rotary.yamaha-rotary-speaker-1", "Yamaha Rotary Speaker 1", 1, false),
         model::<tremolo_rotary::AutoPan>(1, "org.oscairn.tremolo.yamaha-auto-pan", "Yamaha Auto Pan", 2, false),
         model::<tremolo_rotary::Tremolo>(2, "org.oscairn.tremolo.yamaha-tremolo", "Yamaha Tremolo", 3, false),
+        built_in_model_param_set::<oscairn_tremolo::OscairnAutoPan>(1, "org.oscairn.tremolo-rotary.oscairn-auto-pan", "Oscairn", 2, true),
+        built_in_model_param_set::<oscairn_tremolo::OscairnTremolo>(2, "org.oscairn.tremolo-rotary.oscairn-tremolo", "Oscairn", 3, true),
     ];
 }
 
@@ -692,11 +696,8 @@ impl<C: Category> ModeFx<C> {
         C::MODELS.iter().find(|m| m.effect_type == effect_type)
     }
     fn built_in_selection(effect_type: u32) -> ModelSelection {
-        if let Some(entry) = C::MODELS
-            .iter()
-            .find(|m| m.built_in && m.effect_type == effect_type)
-            .or_else(|| C::MODELS.iter().find(|m| m.built_in && m.effect_type == 0))
-            .or_else(|| C::MODELS.iter().find(|m| m.built_in))
+        if let Some(entry) =
+            C::MODELS.iter().find(|m| m.built_in && m.effect_type == effect_type).or_else(|| C::MODELS.iter().find(|m| m.built_in && m.effect_type == 0))
         {
             ModelSelection::from_entry(entry, Sha256::EMPTY)
         } else {

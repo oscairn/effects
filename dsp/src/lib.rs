@@ -25,6 +25,8 @@ pub mod math;
 pub mod monotank;
 pub mod oscairn_amp;
 pub mod oscairn_chorus;
+pub mod oscairn_delay;
+pub mod oscairn_tremolo;
 pub mod overdrive;
 pub mod oversample;
 pub mod plate;
