@@ -117,7 +117,7 @@ fn states_saved_by_published_versions_open_in_this_build() {
                             mode = v as u32;
                         }
                     }
-                } else if id != "org.oscairn.delay" {
+                } else if id != "org.oscairn.delay" && id != "org.oscairn.rotary" {
                     mode = value(&h, 1) as u32;
                 }
                 let out = render(&mut h);
@@ -131,7 +131,7 @@ fn states_saved_by_published_versions_open_in_this_build() {
                 assert!(fresh.load(&bytes));
                 assert_eq!(render(&mut again), render(&mut fresh), "{} round trip", file.display());
                 let digest = file.with_extension("render");
-                if !digest.exists() || (id != "org.oscairn.delay" && !PORTED.contains(&(id, mode))) {
+                if !digest.exists() || (id != "org.oscairn.delay" && id != "org.oscairn.rotary" && !PORTED.contains(&(id, mode))) {
                     continue;
                 }
                 let want: Vec<f64> = std::fs::read_to_string(&digest).unwrap().split_whitespace().map(|w| w.parse().unwrap()).collect();
@@ -146,5 +146,5 @@ fn states_saved_by_published_versions_open_in_this_build() {
     }
     eprintln!("{opened} states opened, {rendered} renders matched");
     assert!(opened > 0);
-    assert_eq!(rendered, 183);
+    assert_eq!(rendered, 214);
 }
