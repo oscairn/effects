@@ -21,7 +21,7 @@ on:
       version:
         description: 'Release version for workflow_dispatch (X.Y.Z)'
         type: string
-        default: '0.1.0'
+        default: '0.2.0'
       dry_run:
         description: 'Build and validate without creating a release; upload files as a workflow artifact'
         type: boolean
@@ -56,7 +56,7 @@ jobs:
             esac
           else
             MODEL="${INPUT_MODEL:-yamaha}"
-            TAG="${MODEL}-v${INPUT_VERSION:-0.1.0}"
+            TAG="${MODEL}-v${INPUT_VERSION:-0.2.0}"
           fi
           CONF="release/models/${MODEL}.conf"
           [ -f "$CONF" ] || { echo "Missing config: $CONF" >&2; exit 1; }
