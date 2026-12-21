@@ -1,6 +1,6 @@
 {
   "format": "oscairn.layout",
-  "version": 1,
+  "version": 2,
   "screen": {
     "mode": "full",
     "min": {
@@ -13,6 +13,93 @@
     }
   },
   "pages": [
+    {
+      "id": "parametric-eq",
+      "title": "Parametric EQ",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "item-picker",
+          "id": "model",
+          "type": "org.oscairn.effects.eq-model",
+          "label": "Model",
+          "none": "Oscairn",
+          "maxVersion": 1,
+          "filter": {
+            "field": "type",
+            "param": 2
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "selection",
+          "id": "band",
+          "count": 8,
+          "label": "Band",
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1320
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "widget",
+          "source": "widgets/eq-curve.slint",
+          "component": "EqCurve",
+          "api": 1,
+          "selection": "band",
+          "parameters": [
+            { "id": 1280 }, { "id": 1281 }, { "id": 1282 }, { "id": 1283 }, { "id": 1284 },
+            { "id": 1285 }, { "id": 1286 }, { "id": 1287 }, { "id": 1288 }, { "id": 1289 },
+            { "id": 1290 }, { "id": 1291 }, { "id": 1292 }, { "id": 1293 }, { "id": 1294 },
+            { "id": 1295 }, { "id": 1296 }, { "id": 1297 }, { "id": 1298 }, { "id": 1299 },
+            { "id": 1300 }, { "id": 1301 }, { "id": 1302 }, { "id": 1303 }, { "id": 1304 },
+            { "id": 1305 }, { "id": 1306 }, { "id": 1307 }, { "id": 1308 }, { "id": 1309 },
+            { "id": 1310 }, { "id": 1311 }, { "id": 1312 }, { "id": 1313 }, { "id": 1314 },
+            { "id": 1315 }, { "id": 1316 }, { "id": 1317 }, { "id": 1318 }, { "id": 1319 }
+          ],
+          "fallback": {
+            "element": "label",
+            "text": "Parametric EQ (8-band)"
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 4,
+            "h": 3
+          }
+        }
+      ]
+    },
     {
       "id": "five-band-eq",
       "title": "Yamaha VCM EQ 501",

@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.eq-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.eq.yamaha-2-band-eq",
+    "name": "Yamaha 2-Band EQ",
+    "description": "Compiled kernel bridge for the Yamaha 2-Band EQ model.",
+    "tags": [
+      "yamaha",
+      "eq",
+      "parametric"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 0
+    }
+  },
+  "type": "Parametric EQ",
+  "kernel": "two-band-eq"
+}
