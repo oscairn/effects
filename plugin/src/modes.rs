@@ -418,9 +418,9 @@ impl<C: Category> Plugin for ModeFx<C> {
         self.after_load();
         Ok(())
     }
-    fn value_to_text(id: u32, value: f64) -> Option<String> {
-        let i = C::PARAMS.iter().position(|p| p.id == id)?;
-        C::TEXT[i].text(C::PARAMS[i].min, C::PARAMS[i].max, value)
+    fn value_to_text(id: u32, value: f64) -> Result<String, ()> {
+        let i = C::PARAMS.iter().position(|p| p.id == id).ok_or(())?;
+        Ok(C::TEXT[i].text(C::PARAMS[i].min, C::PARAMS[i].max, value).unwrap_or_else(|| C::PARAMS[i].text(value)))
     }
     fn memory(&self, rate: f64, _max_frames: u32) -> Option<Memory> {
         let kernel = Self::mode(self.wanted).and_then(|m| m.kernel).map_or(0, |(_, bytes)| bytes(rate));

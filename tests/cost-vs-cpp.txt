@@ -1,79 +1,79 @@
 # Rust vs C++ 0.3.9: <label> <Rust> <C++> <Rust over C++>, instructions per block. - : no C++ baseline (the plugin is not in the C++ package).
-dyn1-silence                      3466      2439   +42.1%
-dyn1-signal                      92362     92830    -0.5%
-dyn2-silence                      3466      2439   +42.1%
-dyn2-signal                      15095     21006   -28.1%
-dyn1-low                         62538     64029    -2.3%
-eq1-signal                        5763      6478   -11.0%
-eq1-silence                       3467      2439   +42.1%
-eq2-signal                        5510      6174   -10.8%
-eq2-silence                       3467      2438   +42.2%
-eq3-signal                        5367      6150   -12.7%
-eq3-silence                       3467      2438   +42.2%
-eq4-signal                        5874      6566   -10.5%
-eq4-silence                       3467      2439   +42.1%
-del1-signal                      57755    138237   -58.2%
-del1-silence                      3458      2438   +41.8%
-del2-signal                      57675    138181   -58.3%
-del2-silence                      3458      2438   +41.8%
-del3-signal                      62272    140238   -55.6%
-del3-silence                      3458      2439   +41.8%
-del4-signal                      56998    138622   -58.9%
-del4-silence                      3458      2439   +41.8%
-del5-signal                      37166     76886   -51.7%
-del5-silence                      3458      2439   +41.8%
-del6-signal                      33880     74534   -54.5%
-del6-silence                      3458      2439   +41.8%
-rev1-signal                      39857     52757   -24.5%
-rev1-silence                      3468      2439   +42.2%
-rev2-signal                      80850     81346    -0.6%
-rev2-silence                     82194     81840    +0.4%
-rev3-signal                     107750    106494    +1.2%
-rev3-silence                      3468      2439   +42.2%
-rev4-signal                      88239     93080    -5.2%
-rev4-silence                      3468      2439   +42.2%
-rev5-signal                      88239     93273    -5.4%
-rev5-silence                      3468      2439   +42.2%
-rev6-signal                      88238     93465    -5.6%
-rev6-silence                      3468      2439   +42.2%
-rev7-signal                      92807    100203    -7.4%
-rev7-mono-signal                 92679    100077    -7.4%
-rev7-silence                      3468      2439   +42.2%
-rev8-signal                      92807     99865    -7.1%
-rev8-mono-signal                 92679     99739    -7.1%
-rev8-silence                      3468      2439   +42.2%
-rev9-signal                      92807     99442    -6.7%
-rev9-mono-signal                 92679     99316    -6.7%
-rev9-silence                      3468      2439   +42.2%
-cho1-signal                      56502     61474    -8.1%
-cho1-silence                      9240      9016    +2.5%
-cho2-signal                      58295     62786    -7.2%
-cho2-silence                      9247      8784    +5.3%
-cho3-signal                      41182     44602    -7.7%
-cho3-silence                      9280      9056    +2.5%
-cho4-signal                      58336     60690    -3.9%
-cho4-silence                      9147      8760    +4.4%
-cho5-signal                      51218     47825    +7.1%
-cho5-silence                      8032      8207    -2.1%
-cho1-eq-signal                   76935     78266    -1.7%
-trot1-signal                     80762     83849    -3.7%
-trot1-mono-signal                80634     83723    -3.7%
-trot1-silence                    82152     84375    -2.6%
-trot2-signal                     23179     25666    -9.7%
-trot2-silence                    24509     26113    -6.1%
-trot3-signal                     41170     39857    +3.3%
-trot3-silence                    41896     39734    +5.4%
-amp1-signal                      50503     48426    +4.3%
-amp1-mono-signal                 50374     48300    +4.3%
-amp1-silence                     12895     14488   -11.0%
-odel-signal                      10634         -
-odel-silence                     11499         -
-rot-custom-signal                97817         -
-rot-custom-silence                7055         -
-rot-classic-signal               97817         -
-rot-classic-silence               7055         -
-rot-overdrive-signal            144331         -
-rot-overdrive-silence             7055         -
-rot-studio-signal               152010         -
-rot-studio-silence                7055         -
-rot-studio-drive-signal         152008         -
+dyn1-silence                      2102      2439   -13.8%
+dyn1-signal                      92446     92830    -0.4%
+dyn2-silence                      2102      2439   -13.8%
+dyn2-signal                      15179     21006   -27.7%
+dyn1-low                         62622     64029    -2.2%
+eq1-signal                        5847      6478    -9.7%
+eq1-silence                       2103      2439   -13.8%
+eq2-signal                        5594      6174    -9.4%
+eq2-silence                       2103      2438   -13.7%
+eq3-signal                        5451      6150   -11.4%
+eq3-silence                       2103      2438   -13.7%
+eq4-signal                        5958      6566    -9.3%
+eq4-silence                       2103      2439   -13.8%
+del1-signal                      57844    138237   -58.2%
+del1-silence                      2103      2438   -13.7%
+del2-signal                      57764    138181   -58.2%
+del2-silence                      2103      2438   -13.7%
+del3-signal                      62361    140238   -55.5%
+del3-silence                      2103      2439   -13.8%
+del4-signal                      57087    138622   -58.8%
+del4-silence                      2103      2439   -13.8%
+del5-signal                      37255     76886   -51.5%
+del5-silence                      2103      2439   -13.8%
+del6-signal                      33969     74534   -54.4%
+del6-silence                      2103      2439   -13.8%
+rev1-signal                      39937     52757   -24.3%
+rev1-silence                      2102      2439   -13.8%
+rev2-signal                      81120     81346    -0.3%
+rev2-silence                     81011     81840    -1.0%
+rev3-signal                     107830    106494    +1.3%
+rev3-silence                      2102      2439   -13.8%
+rev4-signal                      88319     93080    -5.1%
+rev4-silence                      2102      2439   -13.8%
+rev5-signal                      88319     93273    -5.3%
+rev5-silence                      2102      2439   -13.8%
+rev6-signal                      88318     93465    -5.5%
+rev6-silence                      2102      2439   -13.8%
+rev7-signal                      92887    100203    -7.3%
+rev7-mono-signal                 92759    100077    -7.3%
+rev7-silence                      2102      2439   -13.8%
+rev8-signal                      92887     99865    -7.0%
+rev8-mono-signal                 92759     99739    -7.0%
+rev8-silence                      2102      2439   -13.8%
+rev9-signal                      92887     99442    -6.6%
+rev9-mono-signal                 92759     99316    -6.6%
+rev9-silence                      2102      2439   -13.8%
+cho1-signal                      56594     61474    -7.9%
+cho1-silence                      7880      9016   -12.6%
+cho2-signal                      58387     62786    -7.0%
+cho2-silence                      7887      8784   -10.2%
+cho3-signal                      41274     44602    -7.5%
+cho3-silence                      7920      9056   -12.5%
+cho4-signal                      58428     60690    -3.7%
+cho4-silence                      7787      8760   -11.1%
+cho5-signal                      51310     47825    +7.3%
+cho5-silence                      6672      8207   -18.7%
+cho1-eq-signal                   77027     78266    -1.6%
+trot1-signal                     80849     83849    -3.6%
+trot1-mono-signal                80721     83723    -3.6%
+trot1-silence                    80787     84375    -4.3%
+trot2-signal                     23266     25666    -9.4%
+trot2-silence                    23144     26113   -11.4%
+trot3-signal                     41257     39857    +3.5%
+trot3-silence                    40531     39734    +2.0%
+amp1-signal                      50597     48426    +4.5%
+amp1-mono-signal                 50468     48300    +4.5%
+amp1-silence                     11537     14488   -20.4%
+odel-signal                      10723         -
+odel-silence                     10135         -
+rot-custom-signal                95054         -
+rot-custom-silence                5645         -
+rot-classic-signal               95054         -
+rot-classic-silence               5645         -
+rot-overdrive-signal            140043         -
+rot-overdrive-silence             5645         -
+rot-studio-signal               147850         -
+rot-studio-silence                5645         -
+rot-studio-drive-signal         147850         -

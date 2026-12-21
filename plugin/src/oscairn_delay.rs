@@ -72,7 +72,7 @@ impl Plugin for OscairnDelay {
         }
         Ok(())
     }
-    fn value_to_text(_id: u32, value: f64) -> Option<String> {
-        Some(format!("{value:.3}"))
+    fn value_to_text(_id: u32, value: f64) -> Result<String, ()> {
+        Ok(format!("{value:.3}"))
     }
 }
