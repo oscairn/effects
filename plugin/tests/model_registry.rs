@@ -119,7 +119,7 @@ fn registry_is_single_source_of_truth_for_all_plugins() {
             total += 1;
         }
     }
-    assert_eq!(total, 34, "origin/main plus the neutral Oscairn Amp");
+    assert_eq!(total, 36, "Slice 10 adds the neutral Plate, Amp, and Tremolo & Rotary models");
     assert!(models("org.oscairn.unknown").is_none());
 }
 
