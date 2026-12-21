@@ -1198,3 +1198,38 @@ fn slice10_amp_builtin_oscairn_selects_processes_and_stays_allocation_free() {
     let changed = (16..frames).any(|i| (out[0][i] - input[0][i - 16]).abs() > 1e-4 || (out[1][i] - input[1][i - 16]).abs() > 1e-4);
     assert!(changed, "built-in Amp is pass-through");
 }
+
+#[test]
+fn slice10_chorus_builtin_models_select_without_yamaha_and_stay_allocation_free() {
+    let cases = [
+        (0, "org.oscairn.chorus.oscairn-chorus", "1=1\n2=0\n256=8\n257=127\n258=0\n259=10\n267=63\n268=1\n"),
+        (1, "org.oscairn.chorus.oscairn-dual-modulator", "1=3\n2=1\n768=8\n769=127\n770=127\n771=0\n772=10\n780=63\n781=1\n"),
+        (2, "org.oscairn.chorus.oscairn-detune", "1=5\n2=2\n1280=50\n1281=0\n1282=0\n1283=63\n1288=63\n"),
+    ];
+    for (effect_type, model_id, parameters) in cases {
+        let h = Draft5EffectHost::new("org.oscairn.effects.chorus", Vec::new());
+        let state = format!("oscairn-effects-1 org.oscairn.effects.chorus\n{parameters}");
+        assert!(h.load(state.as_bytes()), "chorus state must load for Type {effect_type}");
+        h.set_item(DEFAULT_MODEL_PICKER_ID, CHORUS_MODEL_FORMAT, None).unwrap();
+        let mut zeros_l = [0.0f32; 64];
+        let mut zeros_r = [0.0f32; 64];
+        let mut out_l = [0.0f32; 64];
+        let mut out_r = [0.0f32; 64];
+        THREAD_ALLOCS.with(|c| c.set(0));
+        COUNT_THIS_THREAD.with(|c| c.set(true));
+        h.process_block(&mut zeros_l, &mut zeros_r, &mut out_l, &mut out_r);
+        COUNT_THIS_THREAD.with(|c| c.set(false));
+        assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "Chorus NULL swap allocated for Type {effect_type}");
+        h.on_main_thread();
+        assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "built-in Chorus must report get_item -> false");
+        assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
+        let saved = h.save();
+        let pos = saved.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
+        let choice = decode_state_model_body(&saved[pos..]).unwrap().unwrap();
+        assert_eq!(choice.model_id, model_id);
+        assert_eq!(choice.effect_type, effect_type);
+        let out = render_draft5(&h, 4096);
+        assert!(out.iter().flatten().all(|x| x.is_finite()));
+        assert!(out.iter().flatten().any(|&x| x != 0.0), "built-in Chorus produced silence for Type {effect_type}");
+    }
+}
