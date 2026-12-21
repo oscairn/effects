@@ -678,8 +678,18 @@ fn assets_draft_5_lists_rotary_models() {
     struct MockAssetsDraft5 {
         resolve: Option<unsafe extern "C" fn()>,
         library_root: Option<unsafe extern "C" fn()>,
+        create: Option<unsafe extern "C" fn()>,
+        resolve_sample: Option<unsafe extern "C" fn()>,
         item_count: Option<unsafe extern "C" fn(*const clap_host, *const c_char, u32) -> u32>,
         item_get: Option<unsafe extern "C" fn(*const clap_host, u32, *mut OscairnItem) -> bool>,
+    }
+
+    unsafe extern "C" fn trap_create() {
+        panic!("plugin called oscairn_host_assets.create instead of item_count");
+    }
+
+    unsafe extern "C" fn trap_resolve_sample() {
+        panic!("plugin called oscairn_host_assets.resolve_sample instead of item_get");
     }
 
     unsafe extern "C" fn mock_count(_h: *const clap_host, ty: *const c_char, max_ver: u32) -> u32 {
@@ -697,7 +707,14 @@ fn assets_draft_5_lists_rotary_models() {
         true
     }
 
-    static ASSETS: MockAssetsDraft5 = MockAssetsDraft5 { resolve: None, library_root: None, item_count: Some(mock_count), item_get: Some(mock_get) };
+    static ASSETS: MockAssetsDraft5 = MockAssetsDraft5 {
+        resolve: None,
+        library_root: None,
+        create: Some(trap_create),
+        resolve_sample: Some(trap_resolve_sample),
+        item_count: Some(mock_count),
+        item_get: Some(mock_get),
+    };
 
     unsafe extern "C" fn get_ext(_h: *const clap_host, id: *const c_char) -> *const c_void {
         if unsafe { CStr::from_ptr(id) } == OSCAIRN_EXT_ASSETS_DRAFT_5 {

@@ -150,13 +150,25 @@ pub struct OscairnItem {
 }
 
 /// Oscairn's host assets extension, `oscairn.assets/draft-5` (RFC 0052).
+/// Matches `oscairn_host_assets_t` of `assets.h`: drafts 1..=4 (`resolve`, `library_root`, `create`,
+/// `resolve_sample`) followed by draft 5 (`item_count`, `item_get`).
 #[repr(C)]
 struct OscairnHostAssetsDraft5 {
     resolve: *const c_void,
     library_root: Option<unsafe extern "C" fn(*const c_void, *const c_char, *const c_char, *mut c_char, u32) -> bool>,
+    create: *const c_void,
+    resolve_sample: *const c_void,
     item_count: Option<unsafe extern "C" fn(*const clap_host, *const c_char, u32) -> u32>,
     item_get: Option<unsafe extern "C" fn(*const clap_host, u32, *mut OscairnItem) -> bool>,
 }
+
+const _: () = {
+    assert!(std::mem::size_of::<OscairnItem>() == std::mem::size_of::<oscairn_plugin::sys::oscairn_item>());
+    assert!(std::mem::offset_of!(OscairnItem, version) == std::mem::offset_of!(oscairn_plugin::sys::oscairn_item, version));
+    assert!(std::mem::size_of::<OscairnHostAssetsDraft5>() == std::mem::size_of::<oscairn_plugin::sys::oscairn_host_assets>());
+    assert!(std::mem::offset_of!(OscairnHostAssetsDraft5, item_count) == std::mem::offset_of!(oscairn_plugin::sys::oscairn_host_assets, item_count));
+    assert!(std::mem::offset_of!(OscairnHostAssetsDraft5, item_get) == std::mem::offset_of!(oscairn_plugin::sys::oscairn_host_assets, item_get));
+};
 
 /// Oscairn's host assets extension (prefix shared by drafts 2 to 4).
 #[repr(C)]

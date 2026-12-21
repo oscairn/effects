@@ -32,7 +32,7 @@ use oscairn_plugin::sys;
 use oscairn_plugin::{Class, Factory, CLAP_VERSION};
 use rotary::RotaryBridge;
 use rotary_model::{item_text, OscairnItem, RotaryModel, BUILT_IN_ID, FORMAT as ROTARY_MODEL_FORMAT, VERSION as ROTARY_MODEL_VERSION};
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
@@ -62,12 +62,21 @@ pub struct OscairnPluginItemChoice {
 /// The plugin binary's path, captured from `clap_entry.init` for `Oscairn Rotary/Models` fallback discovery.
 static PLUGIN_PATH: OnceLock<PathBuf> = OnceLock::new();
 
+type RotaryInitResult = (Vec<String>, Arc<RotaryBridge>);
+
 thread_local! {
     /// Host pointer during `OscairnRotary::new` so it can query `oscairn.assets` (draft-5 or `library_root`).
     static CURRENT_HOST: Cell<*const clap_host> = const { Cell::new(null()) };
-    /// Display names and bridge captured during `OscairnRotary::new` by `rotary_init`.
-    static LAST_ROTARY_INIT: RefCell<Option<(Vec<String>, Arc<RotaryBridge>)>> = const { RefCell::new(None) };
+    /// Stack slot populated by `report_rotary_init` during `rotary_init`. Both thread-locals hold `Copy`
+    /// raw pointers (`!needs_drop`) so the `.clap` shared library registers no `__cxa_thread_atexit_impl`
+    /// destructor on Linux.
+    static ROTARY_INIT_OUT: Cell<*mut Option<RotaryInitResult>> = const { Cell::new(null_mut()) };
 }
+
+const _: () = {
+    assert!(!std::mem::needs_drop::<Cell<*const clap_host>>());
+    assert!(!std::mem::needs_drop::<Cell<*mut Option<RotaryInitResult>>>());
+};
 
 pub(crate) fn current_host() -> *const clap_host {
     CURRENT_HOST.with(Cell::get)
@@ -78,7 +87,11 @@ pub(crate) fn plugin_path() -> Option<&'static Path> {
 }
 
 pub(crate) fn report_rotary_init(names: Vec<String>, bridge: Arc<RotaryBridge>) {
-    LAST_ROTARY_INIT.with(|cell| *cell.borrow_mut() = Some((names, bridge)));
+    let out = ROTARY_INIT_OUT.with(Cell::get);
+    if !out.is_null() {
+        // SAFETY: `out` points to the stack-local `Option<RotaryInitResult>` in `rotary_init` on this thread.
+        unsafe { *out = Some((names, bridge)) };
+    }
 }
 
 static SDK_FACTORY: Factory = Factory::new(&[
@@ -188,12 +201,21 @@ unsafe extern "C" fn rotary_init(p: *const clap_plugin) -> bool {
         w.host_state = unsafe { get(w.host, CLAP_EXT_STATE.as_ptr()) }.cast();
         w.host_log = unsafe { get(w.host, CLAP_EXT_LOG.as_ptr()) }.cast();
     }
+    struct InitGuard;
+    impl Drop for InitGuard {
+        fn drop(&mut self) {
+            CURRENT_HOST.with(|c| c.set(null()));
+            ROTARY_INIT_OUT.with(|c| c.set(null_mut()));
+        }
+    }
+    let mut init_out: Option<RotaryInitResult> = None;
     CURRENT_HOST.with(|c| c.set(w.host));
-    LAST_ROTARY_INIT.with(|c| *c.borrow_mut() = None);
+    ROTARY_INIT_OUT.with(|c| c.set(std::ptr::from_mut(&mut init_out)));
+    let _guard = InitGuard;
     // SAFETY: forwarding `init` to the inner SDK plugin.
     let ok = unsafe { (*w.inner).init.is_some_and(|f| f(w.inner)) };
-    CURRENT_HOST.with(|c| c.set(null()));
-    if let Some((names, bridge)) = LAST_ROTARY_INIT.with(|c| c.borrow_mut().take()) {
+    drop(_guard);
+    if let Some((names, bridge)) = init_out {
         w.model_names = names;
         w.bridge = Some(bridge);
     }
