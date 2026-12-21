@@ -47,7 +47,7 @@ fn section(doc: &str, id: &str) -> Vec<Vec<String>> {
 /// What the "Unit / value labels" column shows: every value's text, separated by commas, when the parameter has up
 /// to 20 whole-number steps; otherwise the text of the minimum, then "to", then the text of the maximum.
 fn shown<P: Plugin>(p: &Param) -> String {
-    let text = |v: f64| P::value_to_text(p.id, v).unwrap_or_else(|| p.text(v)).trim().to_string();
+    let text = |v: f64| P::value_to_text(p.id, v).unwrap_or_else(|()| p.text(v)).trim().to_string();
     if p.is_stepped() && p.max - p.min < 20.0 {
         (p.min as i64..=p.max as i64).map(|v| text(v as f64)).collect::<Vec<_>>().join(", ")
     } else {
