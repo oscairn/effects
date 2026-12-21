@@ -92,20 +92,33 @@ fn states_saved_by_published_versions_open_in_this_build() {
     let (mut opened, mut rendered) = (0, 0);
     // tests/states/<plugin id>/<plugin version>/*.state, the layout oscairn/packages' state check reads.
     for plugin in sorted(&root).into_iter().filter(|p| p.is_dir()) {
+        let dir_id = plugin.file_name().unwrap().to_str().unwrap();
         for version in sorted(&plugin).into_iter().filter(|p| p.is_dir()) {
             for file in sorted(&version).into_iter().filter(|f| f.extension().is_some_and(|e| e == "state")) {
-                let text = std::fs::read_to_string(&file).unwrap();
-                let id = &text[18..text.find('\n').unwrap()];
-                let Ok(mut h) = Harness::new(&clap_entry, &CString::new(id).unwrap(), 48000.0, 4096) else { continue };
-                assert!(h.load(text.as_bytes()), "{}", file.display());
-                let mut mode = 0;
-                for line in text.lines().skip(1) {
-                    let (k, v) = line.split_once('=').unwrap();
-                    let (k, v): (u32, f64) = (k.parse().unwrap(), v.parse().unwrap());
-                    assert_eq!(value(&h, k), v, "{} parameter {k}", file.display());
-                    if k == 1 {
-                        mode = v as u32;
+                let bytes = std::fs::read(&file).unwrap();
+                let is_text = bytes.starts_with(b"oscairn-effects-1 ");
+                let text = is_text.then(|| std::str::from_utf8(&bytes).unwrap());
+                let id = match text {
+                    Some(t) => &t[18..t.find('\n').unwrap()],
+                    None => {
+                        assert!(bytes.starts_with(b"OSCS"), "{}", file.display());
+                        dir_id
                     }
+                };
+                let Ok(mut h) = Harness::new(&clap_entry, &CString::new(id).unwrap(), 48000.0, 4096) else { continue };
+                assert!(h.load(&bytes), "{}", file.display());
+                let mut mode = 0;
+                if let Some(t) = text {
+                    for line in t.lines().skip(1) {
+                        let (k, v) = line.split_once('=').unwrap();
+                        let (k, v): (u32, f64) = (k.parse().unwrap(), v.parse().unwrap());
+                        assert_eq!(value(&h, k), v, "{} parameter {k}", file.display());
+                        if k == 1 {
+                            mode = v as u32;
+                        }
+                    }
+                } else if id != "org.oscairn.delay" {
+                    mode = value(&h, 1) as u32;
                 }
                 let out = render(&mut h);
                 assert!(out.iter().flatten().all(|x| x.is_finite()), "{}", file.display());
@@ -115,10 +128,10 @@ fn states_saved_by_published_versions_open_in_this_build() {
                 let mut again = Harness::new(&clap_entry, &CString::new(id).unwrap(), 48000.0, 4096).unwrap();
                 assert!(again.load(&saved));
                 let mut fresh = Harness::new(&clap_entry, &CString::new(id).unwrap(), 48000.0, 4096).unwrap();
-                assert!(fresh.load(text.as_bytes()));
+                assert!(fresh.load(&bytes));
                 assert_eq!(render(&mut again), render(&mut fresh), "{} round trip", file.display());
                 let digest = file.with_extension("render");
-                if !digest.exists() || !PORTED.contains(&(id, mode)) {
+                if !digest.exists() || (id != "org.oscairn.delay" && !PORTED.contains(&(id, mode))) {
                     continue;
                 }
                 let want: Vec<f64> = std::fs::read_to_string(&digest).unwrap().split_whitespace().map(|w| w.parse().unwrap()).collect();
@@ -133,5 +146,5 @@ fn states_saved_by_published_versions_open_in_this_build() {
     }
     eprintln!("{opened} states opened, {rendered} renders matched");
     assert!(opened > 0);
-    assert_eq!(rendered, 153);
+    assert_eq!(rendered, 183);
 }
