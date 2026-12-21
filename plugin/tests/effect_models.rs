@@ -1062,3 +1062,36 @@ fn all_seven_effect_plugins_states_render_bit_identically_with_models_yamaha_ins
     }
     assert!(total_checked > 0);
 }
+
+#[test]
+fn slice10_amp_builtin_oscairn_selects_processes_and_stays_allocation_free() {
+    let items = shipped_yamaha_bridge_items(&AMP_SPEC);
+    let h = Draft5EffectHost::new("org.oscairn.effects.amp-chain", items);
+    h.set_item(DEFAULT_MODEL_PICKER_ID, AMP_MODEL_FORMAT, None).unwrap();
+
+    let mut il = vec![0.1f32; 64];
+    let mut ir = vec![-0.1f32; 64];
+    let mut ol = vec![0.0f32; 64];
+    let mut or = vec![0.0f32; 64];
+    THREAD_ALLOCS.with(|c| c.set(0));
+    COUNT_THIS_THREAD.with(|c| c.set(true));
+    h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+    COUNT_THIS_THREAD.with(|c| c.set(false));
+    assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "Amp NULL swap allocated");
+    h.on_main_thread();
+    assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "built-in Amp must report get_item -> false");
+
+    let saved = h.save();
+    let pos = saved.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
+    let choice = decode_state_model_body(&saved[pos..]).unwrap().unwrap();
+    assert_eq!(choice.model_id, "org.oscairn.amp-chain.oscairn-amp");
+    assert_eq!(choice.effect_type, 0);
+
+    let frames = 4096;
+    let out = render_draft5(&h, frames);
+    let input = test_signal(frames);
+    assert!(out.iter().flatten().all(|x| x.is_finite()));
+    assert!(out.iter().flatten().any(|&x| x != 0.0), "built-in Amp produced silence");
+    let changed = (16..frames).any(|i| (out[0][i] - input[0][i - 16]).abs() > 1e-4 || (out[1][i] - input[1][i - 16]).abs() > 1e-4);
+    assert!(changed, "built-in Amp is pass-through");
+}
