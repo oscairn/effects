@@ -64,7 +64,8 @@ const P_NEG_32: f64 = 1.0 / 4294967296.0; // ChorusFamily.h:350-352
 const MAX_DELAY_MS: f64 = 50.0; // plugin/src/tables.rs:820,847,868-870
 const MAX_PM_DEPTH: i32 = 127; // plugin/src/tables.rs:818,843,846
 const FADE_SECONDS: f64 = 0.002; // Hall A's output ramp, hall.rs:384
-const PITCH_WINDOW_SAMPLES: f64 = 2048.0; // PitchNetwork.h:125-126 uses this depth scale
+const PITCH_WINDOW_SAMPLES: f64 = 2048.0; // ChorusFamily.h:307 and PitchNetwork.h:125-126 use this depth scale
+const FEEDBACK_CEILING: f64 = 0.90 * (1.0 - WORD); // Slice 10's strict <0.90 ceiling, one reference word below
 const PITCH_NETWORK_LONGEST: f64 = 1.0 + 2205.0 + 2880.0 + 2.0; // PitchNetwork.h:56-58
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -194,9 +195,9 @@ fn mix_value(p: f32, fallback: f64) -> f64 {
 }
 
 fn feedback_value(p: f32, scale: f64, fallback: i64) -> f64 {
-    // ChorusFamily.h:485,543,606: signed feedback in 1/32768 words. Both
-    // reference scales remain below the Slice 10 ceiling of 0.90.
-    (stepped(p, -63, 63, fallback) as f64 * scale * WORD).clamp(-0.90, 0.90)
+    // ChorusFamily.h:485,543,606: signed feedback in 1/32768 words, with
+    // the Slice 10 strict ceiling applied below.
+    (stepped(p, -63, 63, fallback) as f64 * scale * WORD).clamp(-FEEDBACK_CEILING, FEEDBACK_CEILING)
 }
 
 fn mod_line_len(rate: f64) -> usize {
