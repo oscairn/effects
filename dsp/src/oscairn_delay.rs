@@ -363,6 +363,7 @@ impl Core {
             LCR => lcr::EQ_LOW_FREQ,
             _ => mono::EQ_LOW_FREQ,
         };
+        // Ranges are the exact DELAY contracts in plugin/src/tables.rs.
         let low_hz = value(params, eq).clamp(32.0, 2000.0);
         let low_db = value(params, eq + 1).clamp(-12.0, 12.0);
         let high_hz = value(params, eq + 2).clamp(500.0, 16000.0);
@@ -370,6 +371,7 @@ impl Core {
         self.lo.set(false, low_hz, low_db, rate, n, now);
         self.hi.set(true, high_hz, high_db, rate, n, now);
         if kind == LCR {
+            // LcrDelay.h: centre gain is (rounded Level C / 127)^2.
             let level = math::lround(value(params, lcr::LEVEL_C).clamp(0.0, 127.0)) as f64 / 127.0;
             self.center.to(level * level, n, now);
         } else {
@@ -412,6 +414,7 @@ impl Core {
             _ => {
                 let tempo = if tempo.is_finite() && tempo > 0.0 { tempo } else { 120.0 };
                 let note_index = math::lround(value(params, mono::DELAY_TIME)).clamp(0, 19);
+                // Task text: Lag and Diffusion are -63..63 ms.
                 let lag = value(params, mono::LAG).clamp(-63.0, 63.0);
                 let diffusion = value(params, mono::DIFFUSION).clamp(-63.0, 63.0);
                 // TempoMonoDelay.h: halve the note while the longest tap would
