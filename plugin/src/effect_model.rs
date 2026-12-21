@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Oscairn effect model items (RFC 0052, Mode/Model Slices 6 & 9a):
-//! `org.oscairn.effects.{reverb,delay,dynamics,tremolo,rotary,chorus,amp}-model`, version 1.
+//! Oscairn effect model items (RFC 0052, Mode/Model Slices 6, 9a & 9b):
+//! `org.oscairn.effects.{reverb,delay,eq,dynamics,tremolo,rotary,chorus,amp}-model`, version 1.
 //!
 //! A compiled-kernel bridge model item is a `<name>.o<effect>-model` folder holding `model.json`
 //! (`format`, `version`, `info`, `type`, `kernel`), validated strictly before selecting the compiled
@@ -34,6 +34,7 @@ pub const TREMOLO_ROTARY_TREMOLO_PICKER_ID: &str = "tremolo";
 /// RFC 0052 item type / format ids.
 pub const REVERB_MODEL_FORMAT: &str = "org.oscairn.effects.reverb-model";
 pub const DELAY_MODEL_FORMAT: &str = "org.oscairn.effects.delay-model";
+pub const EQ_MODEL_FORMAT: &str = "org.oscairn.effects.eq-model";
 pub const DYNAMICS_MODEL_FORMAT: &str = "org.oscairn.effects.dynamics-model";
 pub const TREMOLO_MODEL_FORMAT: &str = "org.oscairn.effects.tremolo-model";
 pub const CHORUS_MODEL_FORMAT: &str = "org.oscairn.effects.chorus-model";
@@ -123,6 +124,20 @@ pub const DELAY_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     ],
 };
 
+pub const EQ_SPEC: BridgeFormatSpec = BridgeFormatSpec {
+    plugin_id: "org.oscairn.effects.eq",
+    format: EQ_MODEL_FORMAT,
+    folder_suffix: ".oeq-model",
+    log_label: "eq",
+    types: &[(0, "Parametric EQ")],
+    kernels: &[
+        ("five-band-eq", "org.oscairn.eq.yamaha-vcm-eq-501"),
+        ("two-band-eq", "org.oscairn.eq.yamaha-2-band-eq"),
+        ("three-band-eq", "org.oscairn.eq.yamaha-3-band-eq"),
+        ("master-eq", "org.oscairn.eq.yamaha-5-band-eq"),
+    ],
+};
+
 pub const DYNAMICS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     plugin_id: "org.oscairn.effects.dynamics",
     format: DYNAMICS_MODEL_FORMAT,
@@ -165,8 +180,8 @@ pub const AMP_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     kernels: &[("amp-chain", "org.oscairn.amp.yamaha-multi-fx")],
 };
 
-/// All six compiled-kernel bridge format specifications (every Slice 6 + 9a effect model type).
-pub const ALL_BRIDGE_SPECS: &[&BridgeFormatSpec] = &[&REVERB_SPEC, &DELAY_SPEC, &DYNAMICS_SPEC, &TREMOLO_SPEC, &CHORUS_SPEC, &AMP_SPEC];
+/// All seven compiled-kernel bridge format specifications (every Slice 6 + 9a + 9b effect model type).
+pub const ALL_BRIDGE_SPECS: &[&BridgeFormatSpec] = &[&REVERB_SPEC, &DELAY_SPEC, &EQ_SPEC, &DYNAMICS_SPEC, &TREMOLO_SPEC, &CHORUS_SPEC, &AMP_SPEC];
 
 const REVERB_PLUGIN_SPEC: PluginModelSpec = PluginModelSpec {
     plugin_id: "org.oscairn.effects.reverb",
@@ -193,6 +208,20 @@ const DELAY_PLUGIN_SPEC: PluginModelSpec = PluginModelSpec {
         effect_types: &[],
         default_effect_type: 0,
         kind: PickerKind::Bridge(&DELAY_SPEC),
+    }],
+};
+
+const EQ_PLUGIN_SPEC: PluginModelSpec = PluginModelSpec {
+    plugin_id: "org.oscairn.effects.eq",
+    log_label: "eq",
+    pickers: &[PickerSpec {
+        picker_id: DEFAULT_MODEL_PICKER_ID,
+        item_type: EQ_MODEL_FORMAT,
+        version: VERSION as u32,
+        log_label: "eq",
+        effect_types: &[],
+        default_effect_type: 0,
+        kind: PickerKind::Bridge(&EQ_SPEC),
     }],
 };
 
@@ -268,6 +297,7 @@ pub fn plugin_spec(plugin_id: &str) -> Option<&'static PluginModelSpec> {
     match plugin_id {
         "org.oscairn.effects.reverb" => Some(&REVERB_PLUGIN_SPEC),
         "org.oscairn.effects.delay" => Some(&DELAY_PLUGIN_SPEC),
+        "org.oscairn.effects.eq" => Some(&EQ_PLUGIN_SPEC),
         "org.oscairn.effects.dynamics" => Some(&DYNAMICS_PLUGIN_SPEC),
         "org.oscairn.effects.tremolo-rotary" => Some(&TREMOLO_ROTARY_PLUGIN_SPEC),
         "org.oscairn.effects.chorus" => Some(&CHORUS_PLUGIN_SPEC),

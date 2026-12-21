@@ -224,6 +224,16 @@ const fn built_in_model<K: Kernel + Send + 'static>(
     }
 }
 
+const fn built_in_model_param_set<K: Kernel + Send + 'static>(
+    effect_type: u32,
+    model_id: &'static str,
+    display_name: &'static str,
+    parameter_set: u32,
+    skips_asleep: bool,
+) -> ModelEntry {
+    ModelEntry { effect_type, model_id, display_name, parameter_set, legacy_mode: None, built_in: true, kernel: Some((make::<K>, bytes::<K>)), skips_asleep }
+}
+
 /// Return the model registry for a mode-based plugin id.
 pub fn models(plugin_id: &str) -> Option<&'static [ModelEntry]> {
     match plugin_id {
@@ -335,12 +345,13 @@ impl Category for Eq {
     };
     const PARAMS: &'static [Param] = tables::EQ;
     const TEXT: &'static [Fmt] = tables::EQ_TEXT;
-    // Types: 0 Parametric EQ (unified across all four models).
+    // Types: 0 Parametric EQ (unified across all four Yamaha models plus built-in 8-band Oscairn Parametric EQ).
     const MODELS: &'static [ModelEntry] = &[
         model::<eqs::FiveBandEq>(0, "org.oscairn.eq.yamaha-vcm-eq-501", "Yamaha VCM EQ 501", 1, true),
         model::<eqs::TwoBandEq>(0, "org.oscairn.eq.yamaha-2-band-eq", "Yamaha 2-Band EQ", 2, true),
         model::<eqs::ThreeBandEq>(0, "org.oscairn.eq.yamaha-3-band-eq", "Yamaha 3-Band EQ", 3, true),
         model::<eqs::MasterEq>(0, "org.oscairn.eq.yamaha-5-band-eq", "Yamaha 5-Band EQ", 4, true),
+        built_in_model_param_set::<eqs::ParametricEq>(0, "org.oscairn.eq.oscairn", "Oscairn", 5, true),
     ];
 }
 

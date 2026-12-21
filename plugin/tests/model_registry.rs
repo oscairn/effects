@@ -119,7 +119,7 @@ fn registry_is_single_source_of_truth_for_all_plugins() {
             total += 1;
         }
     }
-    assert_eq!(total, 30);
+    assert_eq!(total, 31);
     assert!(models("org.oscairn.unknown").is_none());
 }
 
@@ -128,7 +128,9 @@ fn state_body_round_trips_and_renders_identically_to_legacy_state() {
     for &plugin_id in PLUGINS {
         let reg = models(plugin_id).unwrap();
         for entry in reg {
-            let mode = entry.legacy_mode.expect("all Slice 2 models have a legacy mode");
+            let Some(mode) = entry.legacy_mode else {
+                continue;
+            };
             let legacy_text = format!("oscairn-effects-1 {plugin_id}\n1={mode}\n");
 
             // 1. Load legacy text state (no model body) and save migrated v2 state (with MDL2 body).

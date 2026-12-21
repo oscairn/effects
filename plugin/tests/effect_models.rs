@@ -5,8 +5,8 @@
 //! rendering of every saved state in `tests/states/`).
 use oscairn_effects::effect_model::{
     self, BridgeFormatSpec, ALL_BRIDGE_SPECS, AMP_MODEL_FORMAT, AMP_SPEC, CHORUS_MODEL_FORMAT, CHORUS_SPEC, DEFAULT_MODEL_PICKER_ID, DELAY_MODEL_FORMAT,
-    DELAY_SPEC, DYNAMICS_MODEL_FORMAT, DYNAMICS_SPEC, REVERB_MODEL_FORMAT, REVERB_SPEC, TREMOLO_MODEL_FORMAT, TREMOLO_ROTARY_ROTARY_PICKER_ID,
-    TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_SPEC,
+    DELAY_SPEC, DYNAMICS_MODEL_FORMAT, DYNAMICS_SPEC, EQ_MODEL_FORMAT, EQ_SPEC, REVERB_MODEL_FORMAT, REVERB_SPEC, TREMOLO_MODEL_FORMAT,
+    TREMOLO_ROTARY_ROTARY_PICKER_ID, TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_SPEC,
 };
 use oscairn_effects::rotary_model::{self, OscairnItem, FORMAT as ROTARY_MODEL_FORMAT, OSCAIRN_EXT_ASSETS_DRAFT_5};
 use oscairn_effects::{
@@ -524,7 +524,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
-    let expected_counts = [(&REVERB_SPEC, 7usize), (&DELAY_SPEC, 6), (&DYNAMICS_SPEC, 2), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 5), (&AMP_SPEC, 1)];
+    let expected_counts = [(&REVERB_SPEC, 7usize), (&DELAY_SPEC, 6), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 2), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 5), (&AMP_SPEC, 1)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -843,11 +843,79 @@ fn missing_yamaha_reverb_models_fall_back_to_oscairn_and_log_warning() {
 }
 
 #[test]
-fn all_six_effect_plugins_states_render_bit_identically_with_models_yamaha_installed_via_draft5() {
+fn slice9b_eq_item_choice_builtin_parametric_eq_zero_alloc_and_missing_fallback() {
+    let items = shipped_yamaha_bridge_items(&EQ_SPEC);
+    assert_eq!(items.len(), 4, "expected 4 Yamaha EQ bridge items in Models-Yamaha/");
+    let h = Draft5EffectHost::new("org.oscairn.effects.eq", items.clone());
+
+    // Switch through all 4 Yamaha EQ models and verify get_item + zero audio-thread allocations.
+    let mut il = vec![0.1f32; 64];
+    let mut ir = vec![-0.1f32; 64];
+    let mut ol = vec![0.0f32; 64];
+    let mut or = vec![0.0f32; 64];
+    for (target_id, expected_mode) in [
+        ("org.oscairn.eq.yamaha-vcm-eq-501", 1.0),
+        ("org.oscairn.eq.yamaha-2-band-eq", 2.0),
+        ("org.oscairn.eq.yamaha-3-band-eq", 3.0),
+        ("org.oscairn.eq.yamaha-5-band-eq", 4.0),
+    ] {
+        let target = items.iter().find(|i| i.id == target_id).unwrap();
+        let target_c = make_oscairn_item(target);
+        h.set_item(DEFAULT_MODEL_PICKER_ID, EQ_MODEL_FORMAT, Some(&target_c)).unwrap();
+        assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID), Some((target.id.clone(), target.sha256.clone())));
+
+        THREAD_ALLOCS.with(|c| c.set(0));
+        COUNT_THIS_THREAD.with(|c| c.set(true));
+        h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+        COUNT_THIS_THREAD.with(|c| c.set(false));
+        assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "EQ process() allocated on audio thread");
+        h.on_main_thread();
+
+        assert_eq!(h.param_value(TYPE_PARAM_ID), 0.0);
+        assert_eq!(h.param_value(MODE_PARAM_ID), expected_mode);
+    }
+
+    // Save Master EQ state, verify missing-model fallback to built-in 8-band Oscairn Parametric EQ + warning.
+    let master_state = h.save();
+    let missing = Draft5EffectHost::new("org.oscairn.effects.eq", Vec::new());
+    assert!(missing.load(&master_state));
+    assert!(missing.get_item(DEFAULT_MODEL_PICKER_ID).is_none(), "missing EQ model must fall back to built-in Oscairn");
+    assert_eq!(missing.param_value(TYPE_PARAM_ID), 0.0);
+    assert!(
+        missing.logs().iter().any(|(sev, msg)| *sev == CLAP_LOG_WARNING && msg.contains("yamaha-5-band-eq") && msg.contains("not installed")),
+        "expected missing EQ model warning, got {:?}",
+        missing.logs()
+    );
+
+    // set_item(NULL) activates built-in 8-band Oscairn Parametric EQ (zero audio-thread allocations).
+    h.set_item(DEFAULT_MODEL_PICKER_ID, EQ_MODEL_FORMAT, None).expect("set_item(NULL) must never be refused");
+    THREAD_ALLOCS.with(|c| c.set(0));
+    COUNT_THIS_THREAD.with(|c| c.set(true));
+    h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+    COUNT_THIS_THREAD.with(|c| c.set(false));
+    assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "EQ process() allocated on NULL swap");
+    h.on_main_thread();
+    assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none());
+
+    // Round-trip the built-in Oscairn Parametric EQ state and verify MDL2 body names org.oscairn.eq.oscairn.
+    let oscairn_state = h.save();
+    let pos = oscairn_state.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
+    let choice = decode_state_model_body(&oscairn_state[pos..]).unwrap().unwrap();
+    assert_eq!(choice.model_id, "org.oscairn.eq.oscairn");
+    assert_eq!(choice.effect_type, 0);
+    let h2 = Draft5EffectHost::new("org.oscairn.effects.eq", Vec::new());
+    assert!(h2.load(&oscairn_state));
+    assert!(h2.get_item(DEFAULT_MODEL_PICKER_ID).is_none());
+    assert!(h2.logs().is_empty(), "loading built-in Oscairn EQ must log no warnings");
+}
+
+#[test]
+fn all_seven_effect_plugins_states_render_bit_identically_with_models_yamaha_installed_via_draft5() {
     let items = all_shipped_yamaha_items();
     let plugins = [
         "org.oscairn.effects.reverb",
         "org.oscairn.effects.delay",
+        "org.oscairn.effects.eq",
         "org.oscairn.effects.dynamics",
         "org.oscairn.effects.chorus",
         "org.oscairn.effects.tremolo-rotary",

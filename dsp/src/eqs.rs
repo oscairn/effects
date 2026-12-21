@@ -386,3 +386,246 @@ impl Kernel for MasterEq {
         self.inner.process(params, left, right, design_master);
     }
 }
+
+/// Built-in neutral 8-band Parametric EQ (`org.oscairn.eq.oscairn`, `no_std`-compatible).
+///
+/// Parameter layout (`0..41`):
+/// - For each band `b = 0..8` at base `b * 5`:
+///   - `0`: Enabled (`0` = Off, `1` = On)
+///   - `1`: Type (`0` = Low Shelf, `1` = Peak, `2` = High Shelf, `3` = Low-pass 6 dB, `4` = High-pass 6 dB)
+///   - `2`: Frequency (`20.0..=20000.0` Hz)
+///   - `3`: Gain (`-18.0..=18.0` dB)
+///   - `4`: Q (`0.1..=12.0`)
+/// - `40`: Output Level (`-24.0..=24.0` dB)
+///
+/// Disabled bands (and unity-gain shelves/peaks) are skipped completely in the audio loop.
+pub struct ParametricEq {
+    rate: f64,
+    bands: [Biquad; 8],
+    active: [bool; 8],
+    last: [f32; 41],
+    gain: f32,
+}
+
+fn rbj_peaking(f: &mut Biquad, rate: f64, hz: f64, gain_db: f64, q: f64) {
+    let a = math::powf(10.0, gain_db / 40.0);
+    let w0 = 2.0 * math::PI * hz.clamp(20.0, 0.49 * rate) / rate;
+    let al = math::sin(w0) / (2.0 * q.clamp(0.1, 12.0));
+    let c = math::cos(w0);
+    f.set(1.0 + al * a, -2.0 * c, 1.0 - al * a, 1.0 + al / a, -2.0 * c, 1.0 - al / a);
+}
+
+fn rbj_shelf(f: &mut Biquad, rate: f64, hz: f64, gain_db: f64, q: f64, high: bool) {
+    let a = math::powf(10.0, gain_db / 40.0);
+    let w0 = 2.0 * math::PI * hz.clamp(20.0, 0.49 * rate) / rate;
+    let al = math::sin(w0) / (2.0 * q.clamp(0.1, 12.0));
+    let c = math::cos(w0);
+    let s2 = 2.0 * math::sqrt(a) * al;
+    if high {
+        f.set(
+            a * ((a + 1.0) + (a - 1.0) * c + s2),
+            -2.0 * a * ((a - 1.0) + (a + 1.0) * c),
+            a * ((a + 1.0) + (a - 1.0) * c - s2),
+            (a + 1.0) - (a - 1.0) * c + s2,
+            2.0 * ((a - 1.0) - (a + 1.0) * c),
+            (a + 1.0) - (a - 1.0) * c - s2,
+        );
+    } else {
+        f.set(
+            a * ((a + 1.0) - (a - 1.0) * c + s2),
+            2.0 * a * ((a - 1.0) - (a + 1.0) * c),
+            a * ((a + 1.0) - (a - 1.0) * c - s2),
+            (a + 1.0) + (a - 1.0) * c + s2,
+            -2.0 * ((a - 1.0) + (a + 1.0) * c),
+            (a + 1.0) + (a - 1.0) * c - s2,
+        );
+    }
+}
+
+impl ParametricEq {
+    fn update(&mut self, params: &[f32; MAX_PARAMS]) {
+        let mut changed = false;
+        for i in 0..41 {
+            let v = params[i];
+            changed = changed || v != self.last[i];
+            self.last[i] = v;
+        }
+        if !changed {
+            return;
+        }
+        for b in 0..8 {
+            let base = b * 5;
+            let enabled = self.last[base] >= 0.5;
+            let kind = math::lround(self.last[base + 1] as f64);
+            let hz = (self.last[base + 2] as f64).clamp(20.0, 20000.0);
+            let gain_db = (self.last[base + 3] as f64).clamp(-18.0, 18.0);
+            let q = (self.last[base + 4] as f64).clamp(0.1, 12.0);
+            let is_pass = kind == 3 || kind == 4;
+            let on = enabled && (is_pass || gain_db != 0.0);
+            set_active(&mut self.bands, &mut self.active, b, on);
+            if !on {
+                continue;
+            }
+            match kind {
+                0 => rbj_shelf(&mut self.bands[b], self.rate, hz, gain_db, q, false),
+                1 => rbj_peaking(&mut self.bands[b], self.rate, hz, gain_db, q),
+                2 => rbj_shelf(&mut self.bands[b], self.rate, hz, gain_db, q, true),
+                3 => lowpass1(&mut self.bands[b], self.rate, hz),
+                4 => highpass1(&mut self.bands[b], self.rate, hz),
+                _ => self.active[b] = false,
+            }
+        }
+        let out_db = self.last[40].clamp(-24.0, 24.0);
+        self.gain = if out_db == 0.0 { 1.0 } else { math::powff(10.0, out_db / 20.0) };
+    }
+}
+
+impl Kernel for ParametricEq {
+    const PARAMS: usize = 41;
+
+    fn memory(_rate: f64) -> usize {
+        0
+    }
+
+    fn new(rate: f64) -> Self {
+        ParametricEq { rate, bands: [Biquad::default(); 8], active: [false; 8], last: [0.0; 41], gain: 1.0 }
+    }
+
+    fn initialize(&mut self, params: &[f32; MAX_PARAMS], _memory: &mut [f32]) {
+        for b in &mut self.bands {
+            b.reset();
+        }
+        self.active = [false; 8];
+        self.last = [f32::NAN; 41];
+        self.update(params);
+    }
+
+    fn process(&mut self, params: &[f32; MAX_PARAMS], _tempo: f64, _memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) {
+        self.update(params);
+        for b in 0..8 {
+            if self.active[b] {
+                let band = &mut self.bands[b];
+                for i in 0..BLOCK {
+                    left[i] = band.run(0, left[i]);
+                    right[i] = band.run(1, right[i]);
+                }
+            }
+        }
+        if self.gain != 1.0 {
+            for i in 0..BLOCK {
+                left[i] *= self.gain;
+                right[i] *= self.gain;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn neutral_params() -> [f32; MAX_PARAMS] {
+        let mut p = [0.0f32; MAX_PARAMS];
+        let defaults = [
+            (1.0, 0.0, 100.0),
+            (1.0, 1.0, 1000.0),
+            (1.0, 2.0, 8000.0),
+            (0.0, 1.0, 250.0),
+            (0.0, 1.0, 500.0),
+            (0.0, 1.0, 2000.0),
+            (0.0, 1.0, 4000.0),
+            (0.0, 1.0, 12000.0),
+        ];
+        for (b, (en, ty, hz)) in defaults.iter().enumerate() {
+            p[b * 5] = *en;
+            p[b * 5 + 1] = *ty;
+            p[b * 5 + 2] = *hz;
+            p[b * 5 + 3] = 0.0;
+            p[b * 5 + 4] = 0.7;
+        }
+        p[40] = 0.0;
+        p
+    }
+
+    fn tone_rms(eq: &mut ParametricEq, p: &[f32; MAX_PARAMS], hz: f64) -> f64 {
+        let rate = 48000.0;
+        let mut l = [0.0f32; BLOCK];
+        let mut r = [0.0f32; BLOCK];
+        let mut acc = 0.0f64;
+        let mut n = 0usize;
+        for blk in 0..60 {
+            for i in 0..BLOCK {
+                let t = (blk * BLOCK + i) as f64 / rate;
+                let s = math::sin(2.0 * math::PI * hz * t) as f32;
+                l[i] = s;
+                r[i] = s;
+            }
+            eq.process(p, 120.0, &mut [], &mut l, &mut r);
+            if blk >= 30 {
+                for &x in &l {
+                    acc += (x as f64) * (x as f64);
+                    n += 1;
+                }
+            }
+        }
+        math::sqrt(acc / n as f64)
+    }
+
+    #[test]
+    fn parametric_eq_flat_and_disabled_bands_are_bit_identical_passthrough() {
+        let p = neutral_params();
+        let mut eq = ParametricEq::new(48000.0);
+        eq.initialize(&p, &mut []);
+        assert_eq!(eq.active, [false; 8]);
+        let mut l = [0.25f32; BLOCK];
+        let mut r = [-0.5f32; BLOCK];
+        eq.process(&p, 120.0, &mut [], &mut l, &mut r);
+        assert_eq!(l, [0.25f32; BLOCK]);
+        assert_eq!(r, [-0.5f32; BLOCK]);
+    }
+
+    #[test]
+    fn parametric_eq_peak_boost_and_disable_toggle() {
+        let mut p = neutral_params();
+        // Band 2: Peak at 1 kHz, +6 dB, Q = 1.0
+        p[5] = 1.0;
+        p[6] = 1.0;
+        p[7] = 1000.0;
+        p[8] = 6.0;
+        p[9] = 1.0;
+        let mut eq = ParametricEq::new(48000.0);
+        eq.initialize(&p, &mut []);
+        assert!(eq.active[1]);
+        let rms_1k = tone_rms(&mut eq, &p, 1000.0);
+        let gain_db = 20.0 * math::log10(rms_1k / math::sqrt(0.5));
+        assert!((gain_db - 6.0).abs() < 0.15, "expected ~+6 dB at 1 kHz, got {gain_db:.2} dB");
+
+        // Disabling Band 2 restores unity.
+        p[5] = 0.0;
+        eq.initialize(&p, &mut []);
+        assert!(!eq.active[1]);
+        let rms_off = tone_rms(&mut eq, &p, 1000.0);
+        let gain_off = 20.0 * math::log10(rms_off / math::sqrt(0.5));
+        assert!(gain_off.abs() < 0.02, "expected 0 dB when disabled, got {gain_off:.2} dB");
+    }
+
+    #[test]
+    fn parametric_eq_shelves_and_pass_filters_shape_spectrum() {
+        let mut p = neutral_params();
+        // Band 1: Low Shelf at 200 Hz, +6 dB
+        p[0] = 1.0;
+        p[1] = 0.0;
+        p[2] = 200.0;
+        p[3] = 6.0;
+        // Band 4: Low-pass 6 dB at 1000 Hz
+        p[15] = 1.0;
+        p[16] = 3.0;
+        p[17] = 1000.0;
+        let mut eq = ParametricEq::new(48000.0);
+        eq.initialize(&p, &mut []);
+        let rms_low = tone_rms(&mut eq, &p, 50.0);
+        let rms_high = tone_rms(&mut eq, &p, 8000.0);
+        assert!(rms_low > 1.2, "low shelf should boost 50 Hz (rms={rms_low})");
+        assert!(rms_high < 0.15, "low-pass should attenuate 8 kHz (rms={rms_high})");
+    }
+}

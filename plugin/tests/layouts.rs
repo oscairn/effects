@@ -42,11 +42,21 @@ fn elements(layout: &Value) -> Vec<(&str, &Value)> {
 }
 
 fn ids(layout: &Value) -> Vec<u64> {
-    elements(layout)
-        .iter()
-        .filter(|(_, e)| e["element"] != "item-picker")
-        .map(|(_, e)| e["parameter"]["id"].as_u64().expect("every parameter element names a parameter by id"))
-        .collect()
+    let mut out = Vec::new();
+    for (_, e) in elements(layout) {
+        match e["element"].as_str().unwrap() {
+            "item-picker" | "selection" => {}
+            "widget" => {
+                if let Some(arr) = e.get("parameters").and_then(Value::as_array) {
+                    for p in arr {
+                        out.push(p["id"].as_u64().expect("widget parameter ref names a parameter by id"));
+                    }
+                }
+            }
+            _ => out.push(e["parameter"]["id"].as_u64().expect("every parameter element names a parameter by id")),
+        }
+    }
+    out
 }
 
 #[test]
@@ -54,29 +64,65 @@ fn layouts_are_version_1_files_that_fit_the_fantom() {
     for (name, params) in plugins() {
         let l = read(name);
         assert_eq!(l["format"], "oscairn.layout", "{name}");
-        assert_eq!(l["version"], 1, "{name}");
+        let version = l["version"].as_u64().unwrap_or(0);
+        assert!(matches!(version, 1 | 2), "{name}: unsupported layout version {version}");
         let (w, h) = (l["screen"]["min"]["width"].as_u64().unwrap(), l["screen"]["min"]["height"].as_u64().unwrap());
         assert!(w <= 640 && h <= 340, "{name}: minimum {w}x{h} does not fit the FANTOM's Part Edit area");
         assert!(l["pages"].as_array().unwrap().len() <= 16, "{name}");
         let mut picker_ids = BTreeSet::new();
-        for (page, e) in elements(&l) {
-            let kind = e["element"].as_str().unwrap();
-            assert!(["knob", "slider", "switch", "list", "item-picker"].contains(&kind), "{name} {page}: {e}");
-            if kind == "item-picker" {
-                let id = e["id"].as_str().unwrap_or("");
-                assert!(!id.is_empty() && id.len() <= 32, "{name} {page}: item-picker missing/invalid id");
-                assert!(picker_ids.insert(id.to_owned()), "{name} {page}: duplicate item-picker id '{id}'");
-                assert!(e["type"].as_str().is_some_and(|s| !s.is_empty()), "{name} {page}: item-picker missing type");
-                assert!(e["maxVersion"].as_u64().is_some_and(|v| v >= 1), "{name} {page}: item-picker missing maxVersion");
-                if let Some(none) = e.get("none") {
-                    assert!(none.as_str().is_some_and(|s| !s.is_empty() && s.len() <= 32), "{name} {page}: invalid item-picker none");
+        for page in l["pages"].as_array().unwrap() {
+            let page_title = page["title"].as_str().unwrap();
+            let mut selections = BTreeSet::new();
+            for e in page["elements"].as_array().unwrap() {
+                if e["element"] == "selection" {
+                    let sid = e["id"].as_str().unwrap_or("");
+                    assert!(!sid.is_empty(), "{name} {page_title}: selection missing id");
+                    assert!(e["count"].as_u64().is_some_and(|c| c >= 1), "{name} {page_title}: selection missing count");
+                    selections.insert(sid.to_owned());
                 }
-                if let Some(filter) = e.get("filter") {
-                    let f = filter.as_object().unwrap_or_else(|| panic!("{name} {page}: filter must be an object"));
-                    assert!(f.get("field").and_then(Value::as_str).is_some_and(|s| !s.is_empty() && s.len() <= 32), "{name} {page}: invalid filter.field");
-                    let pid = f.get("param").and_then(Value::as_u64).unwrap_or_else(|| panic!("{name} {page}: filter missing param")) as u32;
-                    let param = params.iter().find(|p| p.id == pid).unwrap_or_else(|| panic!("{name} {page}: filter.param {pid} does not exist"));
-                    assert!(param.is_stepped(), "{name} {page}: filter.param {pid} is not stepped");
+            }
+            for e in page["elements"].as_array().unwrap() {
+                let kind = e["element"].as_str().unwrap();
+                let allowed = if version == 2 {
+                    &["knob", "slider", "switch", "list", "item-picker", "selection", "widget"][..]
+                } else {
+                    &["knob", "slider", "switch", "list", "item-picker"][..]
+                };
+                assert!(allowed.contains(&kind), "{name} {page_title}: {e}");
+                if kind == "item-picker" {
+                    let id = e["id"].as_str().unwrap_or("");
+                    assert!(!id.is_empty() && id.len() <= 32, "{name} {page_title}: item-picker missing/invalid id");
+                    assert!(picker_ids.insert(id.to_owned()), "{name} {page_title}: duplicate item-picker id '{id}'");
+                    assert!(e["type"].as_str().is_some_and(|s| !s.is_empty()), "{name} {page_title}: item-picker missing type");
+                    assert!(e["maxVersion"].as_u64().is_some_and(|v| v >= 1), "{name} {page_title}: item-picker missing maxVersion");
+                    if let Some(none) = e.get("none") {
+                        assert!(none.as_str().is_some_and(|s| !s.is_empty() && s.len() <= 32), "{name} {page_title}: invalid item-picker none");
+                    }
+                    if let Some(filter) = e.get("filter") {
+                        let f = filter.as_object().unwrap_or_else(|| panic!("{name} {page_title}: filter must be an object"));
+                        assert!(
+                            f.get("field").and_then(Value::as_str).is_some_and(|s| !s.is_empty() && s.len() <= 32),
+                            "{name} {page_title}: invalid filter.field"
+                        );
+                        let pid = f.get("param").and_then(Value::as_u64).unwrap_or_else(|| panic!("{name} {page_title}: filter missing param")) as u32;
+                        let param = params.iter().find(|p| p.id == pid).unwrap_or_else(|| panic!("{name} {page_title}: filter.param {pid} does not exist"));
+                        assert!(param.is_stepped(), "{name} {page_title}: filter.param {pid} is not stepped");
+                    }
+                } else if kind == "widget" {
+                    let src = e["source"].as_str().unwrap_or("");
+                    assert!(src.starts_with("widgets/") && src.ends_with(".slint"), "{name} {page_title}: invalid widget source '{src}'");
+                    let widget_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Layouts").join(name).join(src);
+                    assert!(widget_path.is_file(), "{name} {page_title}: widget file does not exist: {}", widget_path.display());
+                    assert!(e["component"].as_str().is_some_and(|s| !s.is_empty()), "{name} {page_title}: widget missing component");
+                    assert_eq!(e["api"].as_u64(), Some(1), "{name} {page_title}: widget api must be 1");
+                    assert!(e.get("place").is_some(), "{name} {page_title}: widget missing place");
+                    assert!(e.get("fallback").and_then(Value::as_object).is_some(), "{name} {page_title}: widget missing fallback");
+                    if let Some(sel) = e.get("selection").and_then(Value::as_str) {
+                        assert!(selections.contains(sel), "{name} {page_title}: widget selection '{sel}' not declared on page");
+                    }
+                    if let Some(arr) = e.get("parameters").and_then(Value::as_array) {
+                        assert!(arr.len() <= 128, "{name} {page_title}: widget binds more than 128 parameters");
+                    }
                 }
             }
         }
@@ -100,8 +146,20 @@ fn every_id_exists_and_every_visible_parameter_is_on_a_page() {
 fn no_page_shows_a_parameter_twice() {
     for (name, _) in plugins() {
         for page in read(name)["pages"].as_array().unwrap() {
-            let ids: Vec<u64> =
-                page["elements"].as_array().unwrap().iter().filter(|e| e["element"] != "item-picker").map(|e| e["parameter"]["id"].as_u64().unwrap()).collect();
+            let mut ids = Vec::new();
+            for e in page["elements"].as_array().unwrap() {
+                match e["element"].as_str().unwrap() {
+                    "item-picker" | "selection" => {}
+                    "widget" => {
+                        if let Some(arr) = e.get("parameters").and_then(Value::as_array) {
+                            for p in arr {
+                                ids.push(p["id"].as_u64().unwrap());
+                            }
+                        }
+                    }
+                    _ => ids.push(e["parameter"]["id"].as_u64().unwrap()),
+                }
+            }
             assert_eq!(ids.iter().collect::<BTreeSet<_>>().len(), ids.len(), "{name} {}: a parameter twice", page["title"]);
         }
     }
@@ -127,7 +185,14 @@ fn every_folder_is_a_plugin_id_and_holds_only_json_files() {
         let name = entry.file_name().into_string().unwrap();
         assert!(ids.contains(&name.as_str()), "Layouts/{name} is not a plugin id");
         for f in std::fs::read_dir(entry.path()).unwrap().map(|e| e.unwrap().path()) {
-            assert_eq!(f.extension().and_then(|x| x.to_str()), Some("json"), "{f:?}");
+            if f.is_dir() {
+                assert_eq!(f.file_name().and_then(|x| x.to_str()), Some("widgets"), "{f:?}");
+                for w in std::fs::read_dir(&f).unwrap().map(|e| e.unwrap().path()) {
+                    assert_eq!(w.extension().and_then(|x| x.to_str()), Some("slint"), "{w:?}");
+                }
+            } else {
+                assert_eq!(f.extension().and_then(|x| x.to_str()), Some("json"), "{f:?}");
+            }
         }
     }
 }
