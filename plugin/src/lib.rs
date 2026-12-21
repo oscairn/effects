@@ -10,7 +10,8 @@ mod tables;
 mod text;
 
 pub use modes::{
-    legacy_mode_mapping, AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx, LegacyModeMapping, ReverbFx, TremoloRotaryFx, MODE_PARAM_ID, TYPE_PARAM_ID,
+    decode_state_model_body, default_model_for_type, legacy_mode_mapping, model_by_id, models, AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx,
+    LegacyModeMapping, ModelEntry, ReverbFx, StateModelChoice, TremoloRotaryFx, MODE_PARAM_ID, STATE_MODEL_MAGIC, TYPE_PARAM_ID,
 };
 pub use oscairn_delay::OscairnDelay;
 pub use rotary::OscairnRotary;
