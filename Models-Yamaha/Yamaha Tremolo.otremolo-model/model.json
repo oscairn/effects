@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.tremolo-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.tremolo.yamaha-tremolo",
+    "name": "Yamaha Tremolo",
+    "description": "Compiled kernel bridge for the Yamaha Tremolo model.",
+    "tags": [
+      "yamaha",
+      "tremolo"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 2
+    }
+  },
+  "type": "Tremolo",
+  "kernel": "tremolo"
+}

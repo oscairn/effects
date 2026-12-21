@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.tremolo-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.tremolo.yamaha-auto-pan",
+    "name": "Yamaha Auto Pan",
+    "description": "Compiled kernel bridge for the Yamaha Auto Pan model.",
+    "tags": [
+      "yamaha",
+      "tremolo",
+      "auto-pan"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 1
+    }
+  },
+  "type": "Auto Pan",
+  "kernel": "auto-pan"
+}
