@@ -10,8 +10,8 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, oscairn_tremolo, plate, reverb1, reverb2, tank, tremolo_rotary, Kernel,
-    MAX_PARAMS,
+    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, oscairn_delay, oscairn_tremolo, plate, reverb1, reverb2, tank,
+    tremolo_rotary, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -325,11 +325,15 @@ impl Category for Delay {
     const TEXT: &'static [Fmt] = tables::DELAY_TEXT;
     // Types: 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay.
     const MODELS: &'static [ModelEntry] = &[
+        built_in_model_param_set::<oscairn_delay::OscairnCrossDelay>(0, "org.oscairn.delay.oscairn-cross-delay", "Oscairn", 2, true),
         model::<cross::TempoCrossDelay>(0, "org.oscairn.delay.yamaha-tempo-cross-delay", "Yamaha Tempo Cross Delay", 1, true),
         model::<cross::CrossDelay>(0, "org.oscairn.delay.yamaha-cross-delay", "Yamaha Cross Delay", 2, true),
+        built_in_model_param_set::<oscairn_delay::OscairnStereoDelay>(1, "org.oscairn.delay.oscairn-stereo-delay", "Oscairn", 4, true),
         model::<cross::TempoStereoDelay>(1, "org.oscairn.delay.yamaha-tempo-delay-stereo", "Yamaha Tempo Delay Stereo", 3, true),
         model::<delays::LrDelay>(1, "org.oscairn.delay.yamaha-delay-lr", "Yamaha Delay LR", 4, true),
+        built_in_model_param_set::<oscairn_delay::OscairnLcrDelay>(2, "org.oscairn.delay.oscairn-lcr-delay", "Oscairn", 5, true),
         model::<delays::LcrDelay>(2, "org.oscairn.delay.yamaha-delay-lcr", "Yamaha Delay LCR", 5, true),
+        built_in_model_param_set::<oscairn_delay::OscairnMonoDelay>(3, "org.oscairn.delay.oscairn-mono-delay", "Oscairn", 6, true),
         model::<delays::TempoMonoDelay>(3, "org.oscairn.delay.yamaha-tempo-delay-mono", "Yamaha Tempo Delay Mono", 6, true),
     ];
 }
