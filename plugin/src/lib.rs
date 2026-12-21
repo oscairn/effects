@@ -14,10 +14,15 @@ pub use oscairn_delay::OscairnDelay;
 pub use rotary::OscairnRotary;
 
 use oscairn_plugin::clap_sys::entry::clap_plugin_entry;
-use oscairn_plugin::clap_sys::events::{clap_input_events, clap_output_events};
+use oscairn_plugin::clap_sys::events::{
+    clap_event_header, clap_event_param_value, clap_input_events, clap_output_events, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_PARAM_VALUE,
+};
 use oscairn_plugin::clap_sys::ext::audio_ports::{clap_audio_port_info, clap_plugin_audio_ports, CLAP_EXT_AUDIO_PORTS};
-use oscairn_plugin::clap_sys::ext::params::{clap_param_info, clap_plugin_params, CLAP_EXT_PARAMS};
-use oscairn_plugin::clap_sys::ext::state::{clap_plugin_state, CLAP_EXT_STATE};
+use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_ERROR};
+use oscairn_plugin::clap_sys::ext::params::{
+    clap_host_params, clap_param_info, clap_plugin_params, CLAP_EXT_PARAMS, CLAP_PARAM_RESCAN_INFO, CLAP_PARAM_RESCAN_VALUES,
+};
+use oscairn_plugin::clap_sys::ext::state::{clap_host_state, clap_plugin_state, CLAP_EXT_STATE};
 use oscairn_plugin::clap_sys::factory::plugin_factory::{clap_plugin_factory, CLAP_PLUGIN_FACTORY_ID};
 use oscairn_plugin::clap_sys::host::clap_host;
 use oscairn_plugin::clap_sys::plugin::{clap_plugin, clap_plugin_descriptor};
@@ -25,20 +30,43 @@ use oscairn_plugin::clap_sys::process::{clap_process, clap_process_status};
 use oscairn_plugin::clap_sys::stream::{clap_istream, clap_ostream};
 use oscairn_plugin::sys;
 use oscairn_plugin::{Class, Factory, CLAP_VERSION};
+use rotary::RotaryBridge;
+use rotary_model::{item_text, OscairnItem, RotaryModel, BUILT_IN_ID, FORMAT as ROTARY_MODEL_FORMAT, VERSION as ROTARY_MODEL_VERSION};
 use std::cell::{Cell, RefCell};
-use std::ffi::{c_char, c_void, CStr};
+use std::ffi::{c_char, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
+
+/// Oscairn's plugin item-choice extension, `oscairn.item-choice/draft-1` (oscairn-clap `assets.h`, RFC 0052).
+pub const OSCAIRN_EXT_ITEM_CHOICE: &CStr = c"oscairn.item-choice/draft-1";
+/// The `item-picker` element's id in `Layouts/org.oscairn.rotary/layout.json`.
+pub const ROTARY_MODEL_PICKER_ID: &str = "model";
+
+/// `oscairn_plugin_item_choice_t` of `assets.h` (RFC 0052).
+#[repr(C)]
+pub struct OscairnPluginItemChoice {
+    pub set_item: Option<
+        unsafe extern "C" fn(
+            plugin: *const clap_plugin,
+            picker: *const c_char,
+            type_: *const c_char,
+            item: *const OscairnItem,
+            message: *mut c_char,
+            message_capacity: u32,
+        ) -> bool,
+    >,
+    pub get_item: Option<unsafe extern "C" fn(plugin: *const clap_plugin, picker: *const c_char, id: *mut c_char, sha256: *mut c_char) -> bool>,
+}
 
 /// The plugin binary's path, captured from `clap_entry.init` for `Oscairn Rotary/Models` fallback discovery.
 static PLUGIN_PATH: OnceLock<PathBuf> = OnceLock::new();
 
 thread_local! {
-    /// Host pointer during `OscairnRotary::new` so it can query `oscairn.assets` `library_root`.
+    /// Host pointer during `OscairnRotary::new` so it can query `oscairn.assets` (draft-5 or `library_root`).
     static CURRENT_HOST: Cell<*const clap_host> = const { Cell::new(null()) };
-    /// Display names of the models loaded by `OscairnRotary::new`, captured by `RotaryPlugin::init`.
-    static LAST_MODEL_NAMES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// Display names and bridge captured during `OscairnRotary::new` by `rotary_init`.
+    static LAST_ROTARY_INIT: RefCell<Option<(Vec<String>, Arc<RotaryBridge>)>> = const { RefCell::new(None) };
 }
 
 pub(crate) fn current_host() -> *const clap_host {
@@ -49,8 +77,8 @@ pub(crate) fn plugin_path() -> Option<&'static Path> {
     PLUGIN_PATH.get().map(PathBuf::as_path)
 }
 
-pub(crate) fn report_rotary_model_names(names: Vec<String>) {
-    LAST_MODEL_NAMES.with(|cell| *cell.borrow_mut() = names);
+pub(crate) fn report_rotary_init(names: Vec<String>, bridge: Arc<RotaryBridge>) {
+    LAST_ROTARY_INIT.with(|cell| *cell.borrow_mut() = Some((names, bridge)));
 }
 
 static SDK_FACTORY: Factory = Factory::new(&[
@@ -119,15 +147,21 @@ unsafe extern "C" fn wrap_create_plugin(_f: *const clap_plugin_factory, host: *c
         inner_audio_ports: null(),
         inner_ui: null(),
         inner_memory: null(),
+        host_params: null(),
+        host_state: null(),
+        host_log: null(),
         model_names: Vec::new(),
+        bridge: None,
+        processing: false,
     });
     Box::into_raw(wrapped).cast::<clap_plugin>()
 }
 
 /// Thin wrapper around `OscairnRotary`'s `clap_plugin` so `init` passes the raw host pointer
-/// (for `oscairn.assets` `library_root`) and `clap_plugin_params` reports the dynamic model list
-/// count and display names. Every extension `OscairnRotary` exposes is forwarded with `w.inner`
-/// so no SDK callback ever receives the wrapper pointer.
+/// (for `oscairn.assets`), `clap_plugin_params` reports the dynamic model list count and display
+/// names, and `oscairn.item-choice/draft-1` (`set_item`/`get_item`) switches models lock-free.
+/// Every extension `OscairnRotary` exposes is forwarded with `w.inner` so no SDK callback ever
+/// receives the wrapper pointer.
 #[repr(C)]
 struct RotaryPlugin {
     raw: clap_plugin,
@@ -138,18 +172,31 @@ struct RotaryPlugin {
     inner_audio_ports: *const clap_plugin_audio_ports,
     inner_ui: *const sys::oscairn_plugin_ui,
     inner_memory: *const sys::oscairn_plugin_memory,
+    host_params: *const clap_host_params,
+    host_state: *const clap_host_state,
+    host_log: *const clap_host_log,
     model_names: Vec<String>,
+    bridge: Option<Arc<RotaryBridge>>,
+    processing: bool,
 }
 
 unsafe extern "C" fn rotary_init(p: *const clap_plugin) -> bool {
     // SAFETY: `p` is a `RotaryPlugin` created by `wrap_create_plugin`, called on the main thread.
     let w = unsafe { &mut *(p as *mut RotaryPlugin) };
+    if let Some(get) = unsafe { w.host.as_ref() }.and_then(|h| h.get_extension) {
+        w.host_params = unsafe { get(w.host, CLAP_EXT_PARAMS.as_ptr()) }.cast();
+        w.host_state = unsafe { get(w.host, CLAP_EXT_STATE.as_ptr()) }.cast();
+        w.host_log = unsafe { get(w.host, CLAP_EXT_LOG.as_ptr()) }.cast();
+    }
     CURRENT_HOST.with(|c| c.set(w.host));
-    LAST_MODEL_NAMES.with(|c| c.borrow_mut().clear());
+    LAST_ROTARY_INIT.with(|c| *c.borrow_mut() = None);
     // SAFETY: forwarding `init` to the inner SDK plugin.
     let ok = unsafe { (*w.inner).init.is_some_and(|f| f(w.inner)) };
     CURRENT_HOST.with(|c| c.set(null()));
-    w.model_names = LAST_MODEL_NAMES.with(|c| std::mem::take(&mut *c.borrow_mut()));
+    if let Some((names, bridge)) = LAST_ROTARY_INIT.with(|c| c.borrow_mut().take()) {
+        w.model_names = names;
+        w.bridge = Some(bridge);
+    }
     ok
 }
 
@@ -182,13 +229,18 @@ unsafe extern "C" fn rotary_deactivate(p: *const clap_plugin) {
 
 unsafe extern "C" fn rotary_start_processing(p: *const clap_plugin) -> bool {
     // SAFETY: forwarding to the inner SDK plugin.
-    let w = unsafe { &*(p as *const RotaryPlugin) };
-    unsafe { (*w.inner).start_processing.is_some_and(|f| f(w.inner)) }
+    let w = unsafe { &mut *(p as *mut RotaryPlugin) };
+    let ok = unsafe { (*w.inner).start_processing.is_some_and(|f| f(w.inner)) };
+    if ok {
+        w.processing = true;
+    }
+    ok
 }
 
 unsafe extern "C" fn rotary_stop_processing(p: *const clap_plugin) {
     // SAFETY: forwarding to the inner SDK plugin.
-    let w = unsafe { &*(p as *const RotaryPlugin) };
+    let w = unsafe { &mut *(p as *mut RotaryPlugin) };
+    w.processing = false;
     unsafe {
         if let Some(f) = (*w.inner).stop_processing {
             f(w.inner);
@@ -261,7 +313,196 @@ unsafe extern "C" fn rotary_get_extension(p: *const clap_plugin, id: *const c_ch
         }
         return if w.inner_memory.is_null() { null() } else { std::ptr::from_ref(&ROTARY_MEMORY).cast() };
     }
+    if cid == OSCAIRN_EXT_ITEM_CHOICE {
+        return std::ptr::from_ref(&ROTARY_ITEM_CHOICE).cast();
+    }
     null()
+}
+
+/// Copy `text` into a C buffer of `cap` bytes, NUL-terminated and truncated at a UTF-8 boundary.
+unsafe fn write_c_str(dst: *mut c_char, cap: usize, text: &str) {
+    if dst.is_null() || cap == 0 {
+        return;
+    }
+    let mut n = text.len().min(cap - 1);
+    while !text.is_char_boundary(n) {
+        n -= 1;
+    }
+    // SAFETY: caller guarantees `dst` is writable for `cap` bytes.
+    unsafe {
+        std::ptr::copy_nonoverlapping(text.as_bytes().as_ptr().cast::<c_char>(), dst, n);
+        *dst.add(n) = 0;
+    }
+}
+
+fn log_rotary_error(w: &RotaryPlugin, msg: &str) {
+    let Some(func) = (unsafe { w.host_log.as_ref() }).and_then(|l| l.log) else { return };
+    if let Ok(cmsg) = CString::new(msg) {
+        // SAFETY: `func` takes the host pointer and a NUL-terminated string on the main thread.
+        unsafe { func(w.host, CLAP_LOG_ERROR, cmsg.as_ptr()) };
+    }
+}
+
+/// Flush the 9 rotor parameter defaults (ids 5..=13) into `w.inner` when not processing so
+/// `clap_plugin_params.get_value` immediately reflects the chosen model's defaults.
+unsafe fn flush_rotor_defaults(w: &mut RotaryPlugin, defaults: [f64; 9]) {
+    if w.inner_params.is_null() {
+        w.inner_params = unsafe { (*w.inner).get_extension.map_or(null(), |f| f(w.inner, CLAP_EXT_PARAMS.as_ptr())) }.cast();
+    }
+    let Some(flush) = (unsafe { w.inner_params.as_ref() }).and_then(|p| p.flush) else { return };
+    let mut events = [clap_event_param_value {
+        header: clap_event_header {
+            size: std::mem::size_of::<clap_event_param_value>() as u32,
+            time: 0,
+            space_id: CLAP_CORE_EVENT_SPACE_ID,
+            type_: CLAP_EVENT_PARAM_VALUE,
+            flags: 0,
+        },
+        param_id: 0,
+        cookie: null_mut(),
+        note_id: -1,
+        port_index: -1,
+        channel: -1,
+        key: -1,
+        value: 0.0,
+    }; 9];
+    for (i, ev) in events.iter_mut().enumerate() {
+        ev.param_id = 5 + i as u32;
+        ev.value = defaults[i];
+    }
+    unsafe extern "C" fn ev_size(_list: *const clap_input_events) -> u32 {
+        9
+    }
+    unsafe extern "C" fn ev_get(list: *const clap_input_events, index: u32) -> *const clap_event_header {
+        let arr = unsafe { &*((*list).ctx as *const [clap_event_param_value; 9]) };
+        std::ptr::from_ref(&arr[index as usize].header)
+    }
+    unsafe extern "C" fn out_push(_list: *const clap_output_events, _ev: *const clap_event_header) -> bool {
+        true
+    }
+    let in_ev = clap_input_events { ctx: std::ptr::from_ref(&events).cast_mut().cast(), size: Some(ev_size), get: Some(ev_get) };
+    let out_ev = clap_output_events { ctx: null_mut(), try_push: Some(out_push) };
+    // SAFETY: called on the main thread while not processing.
+    unsafe { flush(w.inner, &in_ev, &out_ev) };
+}
+
+static ROTARY_ITEM_CHOICE: OscairnPluginItemChoice = OscairnPluginItemChoice { set_item: Some(rotary_item_choice_set), get_item: Some(rotary_item_choice_get) };
+
+unsafe extern "C" fn rotary_item_choice_set(
+    p: *const clap_plugin,
+    picker: *const c_char,
+    type_: *const c_char,
+    item: *const OscairnItem,
+    message: *mut c_char,
+    message_capacity: u32,
+) -> bool {
+    let refuse = |reason: &str| {
+        unsafe { write_c_str(message, message_capacity as usize, reason) };
+        false
+    };
+    if p.is_null() {
+        return refuse("null plugin");
+    }
+    if picker.is_null() {
+        return refuse("missing picker id");
+    }
+    let Ok(picker) = unsafe { CStr::from_ptr(picker) }.to_str() else {
+        return refuse("invalid picker id");
+    };
+    if picker != ROTARY_MODEL_PICKER_ID {
+        return refuse(&format!("unknown picker '{picker}'"));
+    }
+    if type_.is_null() {
+        return refuse("missing item type");
+    }
+    let Ok(type_) = unsafe { CStr::from_ptr(type_) }.to_str() else {
+        return refuse("invalid item type");
+    };
+    if type_ != ROTARY_MODEL_FORMAT {
+        return refuse(&format!("unsupported item type '{type_}'"));
+    }
+    let w = unsafe { &mut *(p as *mut RotaryPlugin) };
+    let Some(bridge) = w.bridge.clone() else {
+        return refuse("plugin not initialized");
+    };
+    let chosen = if item.is_null() {
+        RotaryModel::built_in()
+    } else {
+        let item = unsafe { &*item };
+        if item.type_[0] != 0 {
+            match item_text(&item.type_) {
+                Some(ref t) if t == ROTARY_MODEL_FORMAT => {}
+                _ => return refuse("item type does not match org.oscairn.effects.rotary-model"),
+            }
+        }
+        if item.version > ROTARY_MODEL_VERSION as u32 {
+            return refuse(&format!("unsupported rotary model version {}: this plugin reads version {ROTARY_MODEL_VERSION}", item.version));
+        }
+        let Some(id) = item_text(&item.id) else {
+            return refuse("invalid rotary model item id");
+        };
+        if id.is_empty() || rotary_model::canonical_id(&id) == BUILT_IN_ID {
+            return refuse("invalid rotary model item id");
+        }
+        let Some(sha256) = item_text(&item.sha256) else {
+            return refuse("invalid rotary model item sha256");
+        };
+        let Some(path) = item_text(&item.path) else {
+            return refuse("invalid rotary model item path");
+        };
+        if path.is_empty() {
+            return refuse("empty rotary model item path");
+        }
+        let mut m = match rotary_model::read(Path::new(&path)) {
+            Ok(m) if m.id == id => m,
+            Ok(m) => {
+                let e = format!("{path}: its id is {}, expected {id}", m.id);
+                log_rotary_error(w, &format!("rotary model refused: {e}"));
+                return refuse(&e);
+            }
+            Err(e) => {
+                log_rotary_error(w, &format!("rotary model refused: {e}"));
+                return refuse(&e);
+            }
+        };
+        m.sha256 = sha256;
+        m
+    };
+    bridge.set_from_choice(&chosen, true);
+    if !w.processing {
+        unsafe { flush_rotor_defaults(w, chosen.defaults) };
+    }
+    if let Some(rescan) = unsafe { w.host_params.as_ref() }.and_then(|h| h.rescan) {
+        unsafe { rescan(w.host, CLAP_PARAM_RESCAN_INFO | CLAP_PARAM_RESCAN_VALUES) };
+    }
+    if let Some(mark_dirty) = unsafe { w.host_state.as_ref() }.and_then(|s| s.mark_dirty) {
+        unsafe { mark_dirty(w.host) };
+    }
+    true
+}
+
+unsafe extern "C" fn rotary_item_choice_get(p: *const clap_plugin, picker: *const c_char, id: *mut c_char, sha256: *mut c_char) -> bool {
+    if p.is_null() || picker.is_null() || id.is_null() || sha256.is_null() {
+        return false;
+    }
+    let Ok(picker) = unsafe { CStr::from_ptr(picker) }.to_str() else {
+        return false;
+    };
+    if picker != ROTARY_MODEL_PICKER_ID {
+        return false;
+    }
+    let w = unsafe { &*(p as *const RotaryPlugin) };
+    let Some(ref bridge) = w.bridge else {
+        return false;
+    };
+    let Some((item_id, item_sha)) = bridge.active_item() else {
+        return false;
+    };
+    unsafe {
+        write_c_str(id, 65, &item_id);
+        write_c_str(sha256, 65, &item_sha);
+    }
+    true
 }
 
 static ROTARY_STATE: clap_plugin_state = clap_plugin_state { save: Some(rs_save), load: Some(rs_load) };

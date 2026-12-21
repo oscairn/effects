@@ -33,12 +33,12 @@ in its file (`cabinet.laws` holds the tone, drive and horn speed-up laws), so th
 | Model | Name | Id | File | Source |
 | --- | --- | --- | --- | --- |
 | 0 | Neutral | `org.oscairn.rotary.neutral` | built in | a generic Leslie, built into the plugin: setBfree's `b_whirl/whirl.c`, `initValues` geometry, and speeds and times from Herrera, Hanson and Abel, AES 127th Convention, 2009; no value from any maker's instrument |
-| 1 | Custom | `org.oscairn.rotary.custom` | `Models/custom.json` | the neutral voicing the panel starts from: setBfree's rotor values, a different geometry; not a sourced one |
-| 2 | Yamaha VCM Studio | `org.oscairn.rotary.yamaha-vcm-studio` | `Models-Yamaha/yamaha-vcm-studio.json` | measured from renders of Yamaha's VCM Rotary Speaker, type Studio (`data/measurements/vcm-rotary`, `data/measurements/vcm-rotary-gaps`) |
-| 3 | Yamaha VCM Classic | `org.oscairn.rotary.yamaha-vcm-classic` | `Models-Yamaha/yamaha-vcm-classic.json` | the same reference, type Classic (`data/measurements/vcm-rotary-gaps`) |
-| 4 | Yamaha VCM Overdrive | `org.oscairn.rotary.yamaha-vcm-overdrive` | `Models-Yamaha/yamaha-vcm-overdrive.json` | the same reference, type Overdrive (`data/measurements/vcm-rotary-gaps`) |
-| 5 | Yamaha Rotary Speaker 1 | `org.oscairn.rotary.yamaha-rotary-speaker-1` | `Models-Yamaha/yamaha-rotary-speaker-1.json` | measured from renders of Yamaha's Rotary Speaker 1 (type `06 20`) |
-| 6 | Yamaha Rotary Speaker 2 | `org.oscairn.rotary.yamaha-rotary-speaker-2` | `Models-Yamaha/yamaha-rotary-speaker-2.json` | measured from renders of Yamaha's Rotary Speaker 2 (type `06 30`) |
+| 1 | Custom | `org.oscairn.rotary.custom` | `Models/Custom.orotary-model/model.json` | the neutral voicing the panel starts from: setBfree's rotor values, a different geometry; not a sourced one |
+| 2 | Yamaha VCM Studio | `org.oscairn.rotary.yamaha-vcm-studio` | `Models-Yamaha/Yamaha VCM Studio.orotary-model/model.json` | measured from renders of Yamaha's VCM Rotary Speaker, type Studio (`data/measurements/vcm-rotary`, `data/measurements/vcm-rotary-gaps`) |
+| 3 | Yamaha VCM Classic | `org.oscairn.rotary.yamaha-vcm-classic` | `Models-Yamaha/Yamaha VCM Classic.orotary-model/model.json` | the same reference, type Classic (`data/measurements/vcm-rotary-gaps`) |
+| 4 | Yamaha VCM Overdrive | `org.oscairn.rotary.yamaha-vcm-overdrive` | `Models-Yamaha/Yamaha VCM Overdrive.orotary-model/model.json` | the same reference, type Overdrive (`data/measurements/vcm-rotary-gaps`) |
+| 5 | Yamaha Rotary Speaker 1 | `org.oscairn.rotary.yamaha-rotary-speaker-1` | `Models-Yamaha/Yamaha Rotary Speaker 1.orotary-model/model.json` | measured from renders of Yamaha's Rotary Speaker 1 (type `06 20`) |
+| 6 | Yamaha Rotary Speaker 2 | `org.oscairn.rotary.yamaha-rotary-speaker-2` | `Models-Yamaha/Yamaha Rotary Speaker 2.orotary-model/model.json` | measured from renders of Yamaha's Rotary Speaker 2 (type `06 30`) |
 
 ## The fields
 
@@ -63,15 +63,18 @@ also holds in the kernel have no parameter and are in [rotary.md](rotary.md#mode
 
 ## Discovery, installing, and fallback
 
+The rotary model item type `org.oscairn.effects.rotary-model` is declared in `Types/org.oscairn.effects/rotary-model.json`
+(folder `RotaryModels`, suffix `.orotary-model`, document `model.json`). The five Yamaha models ship as a separate
+RFC 0052 model package (`org.oscairn.effects.yamaha`, `kind: "models"`, `modelsFor: org.oscairn.effects`).
+
 When an instance initializes:
 
-- Under a host with Oscairn's `oscairn.assets` extension (drafts 2-4, `library_root`), it scans `Models/` inside
-  `org.oscairn.rotary.models` (version `1.0.0`, shipped as a Format 4 `assets` part of `org.oscairn.effects`),
-  then `Models-Yamaha/` inside `org.oscairn.rotary.models-yamaha` (version `1.0.0`, a separate part: the maker
-  models), and then `Models/` inside `org.oscairn.rotary.user-models` (any version, for user-installed models). A
-  library that is not installed adds nothing.
-- Under a host without `oscairn.assets`, it scans `Oscairn Rotary/Models` and `Oscairn Rotary/Models-Yamaha` beside the
-  plugin binary; deleting the second folder removes the Yamaha models.
+- Under a host with `oscairn.assets/draft-5`, it lists installed items of type `org.oscairn.effects.rotary-model`
+  (version 1) via `item_count` / `item_get`. The host's `item-picker` (layout element `id: "model"`) selects models
+  through `oscairn.item-choice/draft-1` (`set_item` / `get_item`).
+- Under a host with older `oscairn.assets` (drafts 2-4, `library_root`), it falls back to scanning the legacy asset
+  libraries; under a host without `oscairn.assets`, it scans `Oscairn Rotary/{RotaryModels,Models,Models-Yamaha}` beside
+  the plugin binary.
 - Neutral (`org.oscairn.rotary.neutral`) is built in: it is always the first model and the default, so standalone
   loading and `plugin-check` work cleanly with no assets installed. A file with that id is refused (the built-in is
   kept).

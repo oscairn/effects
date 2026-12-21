@@ -14,10 +14,11 @@
       "title": "Rotary",
       "elements": [
         {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          }
+          "element": "item-picker",
+          "id": "model",
+          "type": "org.oscairn.effects.rotary-model",
+          "label": "Model",
+          "maxVersion": 1
         },
         {
           "element": "switch",

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Oscairn Rotary model files: kind `org.oscairn.rotary/model`, version 1 (oscairn/effects#15).
+//! Oscairn Rotary model items: type `org.oscairn.effects.rotary-model`, version 1 (RFC 0052, oscairn/effects#15).
 //!
-//! A model file is one JSON object (`docs/rotary-model.schema.json`, `docs/rotary.md`, `docs/models.md`).
-//! Files are untrusted input: the reader checks size, kind, version, every field's type, finiteness, range
-//! and array length, and refuses unknown fields and symlinks before anything reaches `oscairn-effects-dsp`.
+//! A model item is a `<name>.orotary-model` folder holding `model.json` (`docs/rotary-model.schema.json`,
+//! `docs/rotary.md`, `docs/models.md`); legacy flat `.json` files of kind `org.oscairn.rotary/model` are also
+//! accepted by the reader. Files are untrusted input: the reader checks size, format/kind, version, every field's
+//! type, finiteness, range and array length, and refuses unknown fields and symlinks before anything reaches
+//! `oscairn-effects-dsp`.
 
 use oscairn_effects_dsp::rotary::{Cabinet, Laws, Model};
 use oscairn_plugin::clap_sys::host::clap_host;
@@ -12,7 +14,12 @@ use std::ffi::{c_char, c_void, CStr};
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
-/// The kind every rotary model file declares.
+/// The RFC 0052 item type and format every rotary model document declares.
+pub const FORMAT: &str = "org.oscairn.effects.rotary-model";
+/// The folder suffix of a rotary model item and the name of its document.
+pub const FOLDER_SUFFIX: &str = ".orotary-model";
+pub const DOCUMENT: &str = "model.json";
+/// The legacy flat-file kind accepted for backward compatibility.
 pub const KIND: &str = "org.oscairn.rotary/model";
 /// The format version this reader accepts.
 pub const VERSION: u64 = 1;
@@ -52,9 +59,16 @@ pub const SHIPPED_IDS: [&str; 7] = [
     "org.oscairn.rotary.yamaha-rotary-speaker-2",
 ];
 
-/// Every allowed top-level field of a rotary model file.
-pub const FIELDS: [&str; 12] =
+/// Every allowed top-level field of an RFC 0052 rotary model item document.
+pub const FIELDS: [&str; 10] =
+    ["format", "version", "info", "horn_radius", "drum_radius", "horn_squarings", "drum_squarings", "cabinet_q", "defaults", "cabinet"];
+
+/// Every allowed top-level field of a legacy flat rotary model file (`kind: "org.oscairn.rotary/model"`).
+const LEGACY_FIELDS: [&str; 12] =
     ["kind", "version", "id", "name", "notes", "horn_radius", "drum_radius", "horn_squarings", "drum_squarings", "cabinet_q", "defaults", "cabinet"];
+
+/// Required members of an RFC 0052 document's `info` block.
+const INFO_MEMBERS: [&str; 9] = ["id", "name", "description", "tags", "color", "revision", "parent", "hash", "origin"];
 
 /// Every allowed field of `defaults` (in the order of parameter ids 5-13).
 pub const DEFAULT_FIELDS: [&str; 9] = ["horn_slow", "horn_fast", "horn_accel", "horn_brake", "drum_slow", "drum_fast", "drum_accel", "drum_brake", "crossover"];
@@ -123,6 +137,27 @@ pub const LAWS_FIELDS: [&str; 11] = [
     "horn_up_kick",
 ];
 
+/// `oscairn_item_t` of `assets.h` (RFC 0052).
+#[repr(C)]
+pub struct OscairnItem {
+    pub type_: [c_char; 129],
+    pub id: [c_char; 65],
+    pub name: [c_char; 257],
+    pub sha256: [c_char; 65],
+    pub library: [c_char; 65],
+    pub path: [c_char; 1024],
+    pub version: u32,
+}
+
+/// Oscairn's host assets extension, `oscairn.assets/draft-5` (RFC 0052).
+#[repr(C)]
+struct OscairnHostAssetsDraft5 {
+    resolve: *const c_void,
+    library_root: Option<unsafe extern "C" fn(*const c_void, *const c_char, *const c_char, *mut c_char, u32) -> bool>,
+    item_count: Option<unsafe extern "C" fn(*const clap_host, *const c_char, u32) -> u32>,
+    item_get: Option<unsafe extern "C" fn(*const clap_host, u32, *mut OscairnItem) -> bool>,
+}
+
 /// Oscairn's host assets extension (prefix shared by drafts 2 to 4).
 #[repr(C)]
 struct OscairnHostAssets {
@@ -130,9 +165,10 @@ struct OscairnHostAssets {
     library_root: Option<unsafe extern "C" fn(*const c_void, *const c_char, *const c_char, *mut c_char, u32) -> bool>,
 }
 
+pub const OSCAIRN_EXT_ASSETS_DRAFT_5: &CStr = c"oscairn.assets/draft-5";
+const OSCAIRN_ITEMS_MAX: u32 = 1024;
 const OSCAIRN_EXT_ASSETS: [&CStr; 3] = [c"oscairn.assets/draft-4", c"oscairn.assets/draft-3", c"oscairn.assets/draft-2"];
-/// Asset libraries consulted in order, each with the folder of model files inside it: the shipped models, the
-/// maker models (a separate part that may be left out), then user-installed models.
+/// Asset libraries consulted in order on hosts without draft-5 `item_count`/`item_get`.
 const MODEL_LIBRARIES: [(&CStr, &CStr, &str); 3] = [
     (c"org.oscairn.rotary.models", c"1.0.0", "Models"),
     (c"org.oscairn.rotary.models-yamaha", c"1.0.0", MAKER_FOLDER),
@@ -142,11 +178,20 @@ const MODEL_LIBRARIES: [(&CStr, &CStr, &str); 3] = [
 /// removes them.
 pub const MAKER_FOLDER: &str = "Models-Yamaha";
 
+/// Decode a NUL-terminated fixed-size C buffer from `OscairnItem` as UTF-8.
+pub fn item_text(buf: &[c_char]) -> Option<String> {
+    let end = buf.iter().position(|&c| c == 0)?;
+    let bytes: Vec<u8> = buf[..end].iter().map(|&c| c as u8).collect();
+    String::from_utf8(bytes).ok()
+}
+
 /// A validated rotary model ready to hand to `oscairn-effects-dsp`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RotaryModel {
     pub id: String,
     pub name: String,
+    /// Content hash reported by the host (`oscairn.assets/draft-5` or `set_item`), or empty when listed locally.
+    pub sha256: String,
     pub model: Model,
     pub defaults: [f64; 9],
 }
@@ -155,12 +200,82 @@ impl RotaryModel {
     /// The built-in Neutral model: a generic Leslie with setBfree's geometry (horn 19.2 cm, drum 22.0 cm, from
     /// `b_whirl/whirl.c`) and the AES speeds above, and no measured cabinet.
     pub fn built_in() -> Self {
-        Self { id: BUILT_IN_ID.into(), name: BUILT_IN_NAME.into(), model: Model::DEFAULT, defaults: DEFAULT_ROTOR }
+        Self { id: BUILT_IN_ID.into(), name: BUILT_IN_NAME.into(), sha256: String::new(), model: Model::DEFAULT, defaults: DEFAULT_ROTOR }
     }
 }
 
-/// Discovers model folders from `oscairn.assets` (shipped library, then user library),
-/// or `<plugin_dir>/Oscairn Rotary/Models` and `.../Models-Yamaha` when the host does not offer `oscairn.assets`.
+/// Lists models from `oscairn.assets/draft-5` (`item_count`/`item_get` for `org.oscairn.effects.rotary-model`),
+/// or falls back to `model_folders` (`oscairn.assets/draft-2..4` `library_root` or filesystem beside the plugin).
+pub(crate) fn discover_models(host: *const clap_host, plugin_path: Option<&Path>, refused: &mut Vec<String>) -> Vec<RotaryModel> {
+    if let Some(items) = host_items(host, refused) {
+        return items;
+    }
+    let folders = model_folders(host, plugin_path);
+    list(&folders, refused)
+}
+
+/// Lists rotary model items via `oscairn.assets/draft-5`; returns `None` when the host does not offer draft 5.
+fn host_items(host: *const clap_host, refused: &mut Vec<String>) -> Option<Vec<RotaryModel>> {
+    // SAFETY: `host` is the host pointer passed to `create_plugin`, or null in standalone unit tests.
+    let get = unsafe { host.as_ref() }.and_then(|h| h.get_extension)?;
+    // SAFETY: querying `oscairn.assets/draft-5` on the main thread.
+    let assets = unsafe { get(host, OSCAIRN_EXT_ASSETS_DRAFT_5.as_ptr()) } as *const OscairnHostAssetsDraft5;
+    // SAFETY: `assets` is valid when non-null.
+    let assets = unsafe { assets.as_ref() }?;
+    let (item_count, item_get) = (assets.item_count?, assets.item_get?);
+    let ty = std::ffi::CString::new(FORMAT).ok()?;
+    // SAFETY: calling host's `item_count` on the main thread with a NUL-terminated type id.
+    let count = unsafe { item_count(host, ty.as_ptr(), VERSION as u32) }.min(OSCAIRN_ITEMS_MAX);
+    let mut loaded: Vec<RotaryModel> = vec![RotaryModel::built_in()];
+    for index in 0..count {
+        if loaded.len() >= MAX_MODELS {
+            refused.push(format!("more than {MAX_MODELS} rotary models; skipped remaining host items"));
+            break;
+        }
+        // SAFETY: `OscairnItem` is plain C data; zero-initializing ensures NUL termination.
+        let mut item: OscairnItem = unsafe { std::mem::zeroed() };
+        // SAFETY: calling host's `item_get` on the main thread.
+        if !unsafe { item_get(host, index, &mut item) } {
+            break;
+        }
+        let (Some(id), Some(path), Some(sha256)) = (item_text(&item.id), item_text(&item.path), item_text(&item.sha256)) else {
+            continue;
+        };
+        if id.is_empty() || path.is_empty() || canonical_id(&id) == BUILT_IN_ID {
+            continue;
+        }
+        match read(Path::new(&path)) {
+            Ok(mut m) => {
+                if m.id != id {
+                    refused.push(format!("{path}: id is {}, expected {id}", m.id));
+                    continue;
+                }
+                if loaded.iter().any(|x| x.id == m.id) {
+                    refused.push(format!("{path}: id {} is already loaded; keeping the first", m.id));
+                    continue;
+                }
+                m.sha256 = sha256;
+                loaded.push(m);
+            }
+            Err(e) => refused.push(e),
+        }
+    }
+    Some(order_models(loaded))
+}
+
+fn order_models(mut loaded: Vec<RotaryModel>) -> Vec<RotaryModel> {
+    let mut ordered = Vec::with_capacity(loaded.len());
+    for shipped in SHIPPED_IDS {
+        if let Some(pos) = loaded.iter().position(|m| m.id == shipped) {
+            ordered.push(loaded.remove(pos));
+        }
+    }
+    ordered.extend(loaded);
+    ordered
+}
+
+/// Discovers model folders from `oscairn.assets` (drafts 2-4 `library_root`),
+/// or `<plugin_dir>/Oscairn Rotary/{RotaryModels,Models,Models-Yamaha}` when the host does not offer `oscairn.assets`.
 pub(crate) fn model_folders(host: *const clap_host, plugin_path: Option<&Path>) -> Vec<PathBuf> {
     // SAFETY: `host` is the host pointer passed to `create_plugin`, or null in standalone unit tests.
     let get = unsafe { host.as_ref() }.and_then(|h| h.get_extension);
@@ -191,12 +306,13 @@ pub(crate) fn model_folders(host: *const clap_host, plugin_path: Option<&Path>) 
         None => plugin_path
             .filter(|p| !p.as_os_str().is_empty())
             .and_then(|p| p.parent())
-            .map(|d| ["Models", MAKER_FOLDER].map(|f| d.join("Oscairn Rotary").join(f)).to_vec())
+            .map(|d| ["RotaryModels", "Models", MAKER_FOLDER].map(|f| d.join("Oscairn Rotary").join(f)).to_vec())
             .unwrap_or_default(),
     }
 }
 
-/// Loads all valid `.json` models in `folders` (in folder order, sorted by filename).
+/// Loads all valid rotary models in `folders` (in folder order, sorted by entry name): RFC 0052 item folders
+/// `<name>.orotary-model/model.json` and legacy flat `.json` files.
 /// Symlinks, invalid files, and duplicate ids are skipped with a message appended to `refused`.
 /// Neutral is built in and always first; shipped models (matching [`SHIPPED_IDS`]) follow in canonical order so
 /// existing saved states (indices 0-4) stay stable, then user models in discovery order. A folder that is not
@@ -205,14 +321,19 @@ pub fn list(folders: &[PathBuf], refused: &mut Vec<String>) -> Vec<RotaryModel> 
     let mut loaded: Vec<RotaryModel> = vec![RotaryModel::built_in()];
     for folder in folders {
         let Ok(entries) = std::fs::read_dir(folder) else { continue };
-        let mut names: Vec<String> = entries.filter_map(|e| e.ok()).filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".json")).collect();
+        let mut names: Vec<String> = entries
+            .filter_map(|e| e.ok())
+            .filter_map(|e| e.file_name().into_string().ok())
+            .filter(|n| n.ends_with(FOLDER_SUFFIX) || n.ends_with(".json"))
+            .collect();
         names.sort();
         for name in names {
             if loaded.len() >= MAX_MODELS {
                 refused.push(format!("{}: more than {MAX_MODELS} rotary models; skipped", folder.join(&name).display()));
                 break;
             }
-            match read_in_dir(folder, &name) {
+            let res = if name.ends_with(FOLDER_SUFFIX) { read_item_in_dir(folder, &name) } else { read_in_dir(folder, &name) };
+            match res {
                 Ok(m) if loaded.iter().any(|x| x.id == m.id) => {
                     refused.push(format!("{}: id {} is already loaded; keeping the first", folder.join(&name).display(), m.id));
                 }
@@ -221,14 +342,39 @@ pub fn list(folders: &[PathBuf], refused: &mut Vec<String>) -> Vec<RotaryModel> 
             }
         }
     }
-    let mut ordered = Vec::with_capacity(loaded.len());
-    for shipped in SHIPPED_IDS {
-        if let Some(pos) = loaded.iter().position(|m| m.id == shipped) {
-            ordered.push(loaded.remove(pos));
+    order_models(loaded)
+}
+
+/// Reads and validates an RFC 0052 item folder `<folder>/<dirname>/model.json` strictly inside `root`.
+pub fn read_item_in_dir(root: &Path, dirname: &str) -> Result<RotaryModel, String> {
+    if dirname.is_empty()
+        || dirname.contains('\0')
+        || dirname.contains('/')
+        || dirname.contains('\\')
+        || !dirname.ends_with(FOLDER_SUFFIX)
+        || dirname.len() <= FOLDER_SUFFIX.len()
+    {
+        return Err(format!("{dirname:?}: invalid rotary model folder name"));
+    }
+    let mut comps = Path::new(dirname).components();
+    match (comps.next(), comps.next()) {
+        (Some(Component::Normal(_)), None) => {}
+        _ => return Err(format!("{dirname:?}: path traversal or non-folder name")),
+    }
+    let canon_root = std::fs::canonicalize(root).map_err(|e| format!("{}: {e}", root.display()))?;
+    let item_dir = canon_root.join(dirname);
+    let dir_meta = std::fs::symlink_metadata(&item_dir).map_err(|e| format!("{}: {e}", item_dir.display()))?;
+    if !dir_meta.file_type().is_dir() {
+        return Err(format!("{}: not a directory (symlinks are refused)", item_dir.display()));
+    }
+    let doc = item_dir.join(DOCUMENT);
+    let model = read(&doc)?;
+    if let Ok(canon_file) = std::fs::canonicalize(&doc) {
+        if !canon_file.starts_with(&canon_root) {
+            return Err(format!("{}: resolves outside model folder", doc.display()));
         }
     }
-    ordered.extend(loaded);
-    ordered
+    Ok(model)
 }
 
 /// The index of the model a saved state names, or the notice to report when it is not installed (the caller then
@@ -288,28 +434,71 @@ pub fn parse(text: &str) -> Result<RotaryModel, String> {
     }
     let root: Value = serde_json::from_str(text).map_err(|e| format!("not valid JSON: {e}"))?;
     let obj = root.as_object().ok_or("not a JSON object")?;
-    only(obj, &FIELDS, "model")?;
 
-    match obj.get("kind") {
-        Some(Value::String(k)) if k == KIND => {}
-        Some(other) => return Err(format!("kind is {other}, not \"{KIND}\": not a rotary model")),
-        None => return Err(format!("no `kind`: a rotary model says \"kind\": \"{KIND}\"")),
-    }
-    match obj.get("version") {
-        Some(v) if v.as_u64() == Some(VERSION) => {}
-        Some(v) => return Err(format!("version {v}: this plugin reads version {VERSION}")),
-        None => return Err("no `version`".into()),
-    }
+    let (id, name) = if obj.contains_key("format") {
+        only(obj, &FIELDS, "model")?;
+        match obj.get("format") {
+            Some(Value::String(f)) if f == FORMAT => {}
+            Some(other) => return Err(format!("format is {other}, not \"{FORMAT}\": not a rotary model")),
+            None => unreachable!(),
+        }
+        match obj.get("version") {
+            Some(v) if v.as_u64() == Some(VERSION) => {}
+            Some(v) => return Err(format!("version {v}: this plugin reads version {VERSION}")),
+            None => return Err("no `version`".into()),
+        }
+        let info = obj.get("info").and_then(Value::as_object).ok_or("no `info` object")?;
+        only(info, &INFO_MEMBERS, "info")?;
+        for &m in &INFO_MEMBERS {
+            if !info.contains_key(m) {
+                return Err(format!("`info` has no `{m}`"));
+            }
+        }
+        let id = text_field(info, "id", 128)?.ok_or("no `info.id`")?;
+        let name = text_field(info, "name", 64)?.ok_or("no `info.name`")?;
+        if let Some(desc) = info.get("description").and_then(Value::as_str) {
+            if desc.len() > 4096 {
+                return Err(format!("`info.description` is {} bytes: at most 4096", desc.len()));
+            }
+        } else {
+            return Err("`info.description` is not a string".into());
+        }
+        if !info.get("tags").is_some_and(Value::is_array) {
+            return Err("`info.tags` is not an array".into());
+        }
+        for key in ["color", "revision", "parent", "hash"] {
+            if !info.get(key).is_some_and(Value::is_string) {
+                return Err(format!("`info.{key}` is not a string"));
+            }
+        }
+        if !info.get("origin").is_some_and(|v| v.is_null() || v.is_object()) {
+            return Err("`info.origin` is neither null nor an object".into());
+        }
+        (id, name)
+    } else {
+        only(obj, &LEGACY_FIELDS, "model")?;
+        match obj.get("kind") {
+            Some(Value::String(k)) if k == KIND => {}
+            Some(other) => return Err(format!("kind is {other}, not \"{KIND}\": not a rotary model")),
+            None => return Err(format!("no `format` or `kind`: a rotary model says \"format\": \"{FORMAT}\"")),
+        }
+        match obj.get("version") {
+            Some(v) if v.as_u64() == Some(VERSION) => {}
+            Some(v) => return Err(format!("version {v}: this plugin reads version {VERSION}")),
+            None => return Err("no `version`".into()),
+        }
+        let id = text_field(obj, "id", 128)?.ok_or("no `id`")?;
+        let name = text_field(obj, "name", 64)?.ok_or("no `name`")?;
+        text_field(obj, "notes", 4096)?;
+        (id, name)
+    };
 
-    let id = text_field(obj, "id", 128)?.ok_or("no `id`")?;
     if !id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')) {
         return Err(format!("`id` {id:?} has a character other than A-Z, a-z, 0-9, '.', '-' and '_'"));
     }
     if id == "." || id == ".." || id.contains("..") {
         return Err(format!("`id` {id:?} must not contain '..' or be '.'"));
     }
-    let name = text_field(obj, "name", 64)?.ok_or("no `name`")?;
-    text_field(obj, "notes", 4096)?;
 
     let mut model = Model::DEFAULT;
     if let Some(x) = obj.get("horn_radius") {
@@ -344,7 +533,7 @@ pub fn parse(text: &str) -> Result<RotaryModel, String> {
         model.cabinet = if x.is_null() { None } else { Some(parse_cabinet(x)?) };
     }
 
-    Ok(RotaryModel { id, name, model, defaults })
+    Ok(RotaryModel { id, name, sha256: String::new(), model, defaults })
 }
 
 fn parse_cabinet(x: &Value) -> Result<Cabinet, String> {
