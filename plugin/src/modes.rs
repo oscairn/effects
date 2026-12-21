@@ -10,8 +10,8 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, oscairn_delay, oscairn_tremolo, plate, reverb1, reverb2, tank,
-    tremolo_rotary, Kernel, MAX_PARAMS,
+    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, plate, reverb1,
+    reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -425,6 +425,9 @@ impl Category for Chorus {
         model::<chorus::DualModulator>(1, "org.oscairn.chorus.yamaha-2-modulator", "Yamaha 2 Modulator", 3, false),
         model::<chorus::ChorusC>(0, "org.oscairn.chorus.yamaha-symphonic", "Yamaha Symphonic", 4, false),
         model::<chorus::DualDetune>(2, "org.oscairn.chorus.yamaha-ensemble-detune", "Yamaha Ensemble Detune", 5, false),
+        built_in_model_param_set::<oscairn_chorus::OscairnChorus>(0, "org.oscairn.chorus.oscairn-chorus", "Oscairn", 1, false),
+        built_in_model_param_set::<oscairn_chorus::OscairnDualModulator>(1, "org.oscairn.chorus.oscairn-dual-modulator", "Oscairn", 3, false),
+        built_in_model_param_set::<oscairn_chorus::OscairnDetune>(2, "org.oscairn.chorus.oscairn-detune", "Oscairn", 5, false),
     ];
 }
 
