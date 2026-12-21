@@ -4,7 +4,7 @@
 //! are reused from `monotank::PLATE_A` and `tank::Fit`; Plate A itself is not changed.
 use crate::eq;
 use crate::hall::{self, FirstOrder, Line, LineBuf, Ramp};
-use crate::math;
+use crate::math::{self, PI};
 use crate::monotank;
 use crate::tank;
 use crate::{Kernel, BLOCK, MAX_PARAMS};
@@ -124,6 +124,63 @@ fn sample(buf: &LineBuf, d: usize) -> f64 {
     buf.buf[at] as f64
 }
 
+/// Second-order RBJ shelf (slope 1, direct form I) whose coefficients ramp linearly, states per side.
+/// Reuses `monotank::Shelf`'s ramp pattern so output EQ moves stay click-free over `fade_len`.
+#[derive(Clone, Copy, Debug, Default)]
+struct Shelf {
+    b0: Ramp,
+    b1: Ramp,
+    b2: Ramp,
+    a1: Ramp,
+    a2: Ramp,
+    x1: [f64; 2],
+    x2: [f64; 2],
+    y1: [f64; 2],
+    y2: [f64; 2],
+}
+
+impl Shelf {
+    fn set(&mut self, high: bool, hz: f64, g_db: f64, rate: f64, n: i32, now: bool) {
+        let a = math::powf(10.0, g_db / 40.0);
+        let w0 = 2.0 * PI * hz.min(0.45 * rate) / rate;
+        let c = math::cos(w0);
+        let s_a = 2.0 * math::sqrt(a) * math::sin(w0) / 2.0 * math::sqrt(2.0);
+        let s = if high { -1.0 } else { 1.0 };
+        let c0 = a * ((a + 1.0) - s * (a - 1.0) * c + s_a);
+        let c1 = s * 2.0 * a * ((a - 1.0) - s * (a + 1.0) * c);
+        let c2 = a * ((a + 1.0) - s * (a - 1.0) * c - s_a);
+        let d0 = (a + 1.0) + s * (a - 1.0) * c + s_a;
+        let d1 = -s * 2.0 * ((a - 1.0) + s * (a + 1.0) * c);
+        let d2 = (a + 1.0) + s * (a - 1.0) * c - s_a;
+        self.b0.to(c0 / d0, n, now);
+        self.b1.to(c1 / d0, n, now);
+        self.b2.to(c2 / d0, n, now);
+        self.a1.to(d1 / d0, n, now);
+        self.a2.to(d2 / d0, n, now);
+    }
+
+    #[inline]
+    fn step<const RAMP: bool>(&mut self) {
+        if RAMP {
+            self.b0.next();
+            self.b1.next();
+            self.b2.next();
+            self.a1.next();
+            self.a2.next();
+        }
+    }
+
+    #[inline]
+    fn run(&mut self, s: usize, x: f64) -> f64 {
+        let y = self.b0.v * x + self.b1.v * self.x1[s] + self.b2.v * self.x2[s] - self.a1.v * self.y1[s] - self.a2.v * self.y2[s];
+        self.x2[s] = self.x1[s];
+        self.x1[s] = x;
+        self.y2[s] = self.y1[s];
+        self.y1[s] = y;
+        y
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Settings {
     time: f64,
@@ -165,8 +222,8 @@ struct Core {
     ramping: i32,
     quiet: f64,
     plate_type: usize,
-    lo: eq::Biquad,
-    hi: eq::Biquad,
+    lo: Shelf,
+    hi: Shelf,
 }
 impl Core {
     fn new(rate: f64) -> Core {
@@ -194,8 +251,8 @@ impl Core {
             ramping: 0,
             quiet: 0.1,
             plate_type: 0,
-            lo: eq::Biquad::default(),
-            hi: eq::Biquad::default(),
+            lo: Shelf::default(),
+            hi: Shelf::default(),
         }
     }
 
@@ -206,8 +263,8 @@ impl Core {
             self.damp[s].clear();
             self.shelf[s].clear();
         }
-        self.lo.reset();
-        self.hi.reset();
+        self.lo = Shelf::default();
+        self.hi = Shelf::default();
         self.loop_gain = Ramp::default();
         self.rev_g = Ramp::default();
         self.level = Ramp::default();
@@ -268,8 +325,8 @@ impl Core {
             self.shelf[s].low_shelf(f.shelf_hz, shelf_db, rate, n, now);
         }
         // Output shelf ranges are the existing Plate parameter ranges (tables.rs:95-98).
-        eq::first_order_shelf_at(&mut self.lo, q.eq_low_hz.clamp(22.0, 1000.0), q.eq_low_db.clamp(-12.0, 12.0), false, rate);
-        eq::first_order_shelf_at(&mut self.hi, q.eq_high_hz.clamp(500.0, 18000.0), q.eq_high_db.clamp(-12.0, 12.0), true, rate);
+        self.lo.set(false, q.eq_low_hz.clamp(22.0, 1000.0), q.eq_low_db.clamp(-12.0, 12.0), rate, n, now);
+        self.hi.set(true, q.eq_high_hz.clamp(500.0, 18000.0), q.eq_high_db.clamp(-12.0, 12.0), rate, n, now);
         self.quiet = 0.1 + q.initial_delay_ms / 1000.0 + q.time;
     }
 }
@@ -335,8 +392,10 @@ impl Core {
                     t[s] += f.out_gain[s][tap] * sample(taps[out_src[s][tap]], d_out[s][tap]);
                 }
             }
-            let yl = self.hi.run(0, self.lo.run(0, (rg * (t[0] - cg * t[1]) * lv) as f32));
-            let yr = self.hi.run(1, self.lo.run(1, (rg * (t[1] - cg * t[0]) * lv) as f32));
+            self.lo.step::<RAMP>();
+            self.hi.step::<RAMP>();
+            let yl = self.hi.run(0, self.lo.run(0, rg * (t[0] - cg * t[1]) * lv)) as f32;
+            let yr = self.hi.run(1, self.lo.run(1, rg * (t[1] - cg * t[0]) * lv)) as f32;
             left[k] = yl;
             right[k] = yr;
         }
@@ -591,5 +650,64 @@ mod tests {
         run_blocks(&mut kernel, &p, &mut memory[..n], 32, true, &mut second_l, &mut second_r);
         assert_eq!(first_l, second_l);
         assert_eq!(first_r, second_r);
+    }
+
+    #[test]
+    fn shelf_gain_jump_ramps_smoothly_without_step_discontinuity() {
+        let rate = 48000.0;
+        let n = OscairnPlate::memory(rate);
+        assert!(n <= MEMORY);
+        let warmup_blocks = 128;
+        let switch_blocks = 32;
+        let total_blocks = warmup_blocks + switch_blocks;
+        for (slot, hz, freq_slot, shelf_hz) in
+            [(params::EQ_LOW_GAIN, 100.0, params::EQ_LOW_FREQ, 500.0), (params::EQ_HIGH_GAIN, 1000.0, params::EQ_HIGH_FREQ, 500.0)]
+        {
+            let mut p = params();
+            p[params::EQ_LOW_GAIN] = 0.0;
+            p[params::EQ_HIGH_GAIN] = 0.0;
+            p[freq_slot] = shelf_hz;
+            p[slot] = -12.0;
+
+            let mut kernel = OscairnPlate::new(rate);
+            let mut memory = [0.0f32; MEMORY];
+            kernel.initialize(&p, &mut memory[..n]);
+
+            let mut out_l = [0.0f32; FRAMES];
+            let mut out_r = [0.0f32; FRAMES];
+            for block in 0..total_blocks {
+                if block == warmup_blocks {
+                    p[slot] = 12.0;
+                }
+                let (mut l, mut r) = ([0.0f32; BLOCK], [0.0f32; BLOCK]);
+                for i in 0..BLOCK {
+                    let t = (block * BLOCK + i) as f64 / rate;
+                    let s = math::sin(2.0 * PI * hz * t) as f32;
+                    l[i] = s;
+                    r[i] = s;
+                }
+                kernel.process(&p, 120.0, &mut memory[..n], &mut l, &mut r);
+                out_l[block * BLOCK..(block + 1) * BLOCK].copy_from_slice(&l);
+                out_r[block * BLOCK..(block + 1) * BLOCK].copy_from_slice(&r);
+            }
+
+            let total_frames = total_blocks * BLOCK;
+            let split = warmup_blocks * BLOCK;
+            assert!(out_l[..total_frames].iter().chain(&out_r[..total_frames]).all(|x| x.is_finite()));
+
+            // After the 5 ms (240-sample) ramp settles, peak level must be clearly boosted over pre-switch.
+            let pre_peak = out_l[split - 512..split].iter().chain(&out_r[split - 512..split]).fold(0.0f32, |m, &v| m.max(v.abs()));
+            let post_peak = out_l[total_frames - 512..total_frames].iter().chain(&out_r[total_frames - 512..total_frames]).fold(0.0f32, |m, &v| m.max(v.abs()));
+            assert!(pre_peak > 1.0e-3, "slot={slot}: pre_peak={pre_peak}");
+            assert!(post_peak > pre_peak * 4.0, "slot={slot}: pre_peak={pre_peak}, post_peak={post_peak}");
+
+            // At the switch boundary, a ramped shelf has no single-sample jump exceeding normal post-ramp slope.
+            let post_max_delta = out_l[total_frames - 512..total_frames]
+                .windows(2)
+                .chain(out_r[total_frames - 512..total_frames].windows(2))
+                .fold(0.0f32, |m, w| m.max((w[1] - w[0]).abs()));
+            let boundary_delta = (out_l[split] - out_l[split - 1]).abs().max((out_r[split] - out_r[split - 1]).abs());
+            assert!(boundary_delta < post_max_delta, "slot={slot}: boundary_delta={boundary_delta} >= post_max_delta={post_max_delta} (unramped step click)");
+        }
     }
 }
