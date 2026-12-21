@@ -9,7 +9,7 @@ use crate::tables;
 use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
-use oscairn_effects_dsp::{amp_chain, chorus, cross, delays, dynamics, eqs, hall, monotank, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS};
+use oscairn_effects_dsp::{amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS};
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_RESCAN_VALUES;
@@ -372,6 +372,7 @@ impl Category for Dynamics {
     const MODELS: &'static [ModelEntry] = &[
         model::<dynamics::CircuitCompressor>(0, "org.oscairn.dynamics.yamaha-vcm-compressor-376", "Yamaha VCM Compressor 376", 1, true),
         model::<dynamics::CompressorA>(0, "org.oscairn.dynamics.yamaha-classic-compressor", "Yamaha Classic Compressor", 2, true),
+        built_in_model_param_set::<comp::OscairnCompressor>(0, "org.oscairn.dynamics.oscairn-comp", "Oscairn", 2, true),
     ];
 }
 
