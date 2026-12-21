@@ -1,0 +1,22 @@
+{
+  "format": "oscairn.type",
+  "version": 1,
+  "id": "org.oscairn.effects.tremolo-model",
+  "name": "Tremolo Model",
+  "plural": "Tremolo Models",
+  "recognize": {
+    "folder": ".otremolo-model",
+    "document": "model.json",
+    "format": "org.oscairn.effects.tremolo-model"
+  },
+  "storage": "managed",
+  "folder": "TremoloModels",
+  "identity": "id",
+  "fields": [
+    {
+      "id": "type",
+      "name": "Type",
+      "facet": true
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "oscairn.type",
+  "version": 1,
+  "id": "org.oscairn.effects.amp-model",
+  "name": "Amp Model",
+  "plural": "Amp Models",
+  "recognize": {
+    "folder": ".oamp-model",
+    "document": "model.json",
+    "format": "org.oscairn.effects.amp-model"
+  },
+  "storage": "managed",
+  "folder": "AmpModels",
+  "identity": "id",
+  "fields": [
+    {
+      "id": "type",
+      "name": "Type",
+      "facet": true
+    }
+  ]
+}

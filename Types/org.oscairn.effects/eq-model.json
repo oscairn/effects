@@ -1,0 +1,22 @@
+{
+  "format": "oscairn.type",
+  "version": 1,
+  "id": "org.oscairn.effects.eq-model",
+  "name": "EQ Model",
+  "plural": "EQ Models",
+  "recognize": {
+    "folder": ".oeq-model",
+    "document": "model.json",
+    "format": "org.oscairn.effects.eq-model"
+  },
+  "storage": "managed",
+  "folder": "EqModels",
+  "identity": "id",
+  "fields": [
+    {
+      "id": "type",
+      "name": "Type",
+      "facet": true
+    }
+  ]
+}

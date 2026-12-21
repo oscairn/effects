@@ -1,0 +1,22 @@
+{
+  "format": "oscairn.type",
+  "version": 1,
+  "id": "org.oscairn.effects.reverb-model",
+  "name": "Reverb Model",
+  "plural": "Reverb Models",
+  "recognize": {
+    "folder": ".oreverb-model",
+    "document": "model.json",
+    "format": "org.oscairn.effects.reverb-model"
+  },
+  "storage": "managed",
+  "folder": "ReverbModels",
+  "identity": "id",
+  "fields": [
+    {
+      "id": "type",
+      "name": "Type",
+      "facet": true
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "oscairn.type",
+  "version": 1,
+  "id": "org.oscairn.effects.chorus-model",
+  "name": "Chorus Model",
+  "plural": "Chorus Models",
+  "recognize": {
+    "folder": ".ochorus-model",
+    "document": "model.json",
+    "format": "org.oscairn.effects.chorus-model"
+  },
+  "storage": "managed",
+  "folder": "ChorusModels",
+  "identity": "id",
+  "fields": [
+    {
+      "id": "type",
+      "name": "Type",
+      "facet": true
+    }
+  ]
+}

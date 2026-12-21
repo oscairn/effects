@@ -4,18 +4,21 @@
 mod denormals;
 mod modes;
 mod oscairn_delay;
+pub mod reverb_model;
 mod rotary;
 pub mod rotary_model;
 mod tables;
 mod text;
 
 pub use modes::{
-    decode_state_model_body, default_model_for_type, legacy_mode_mapping, model_by_id, models, AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx,
-    LegacyModeMapping, ModelEntry, ReverbFx, StateModelChoice, TremoloRotaryFx, MODE_PARAM_ID, STATE_MODEL_MAGIC, TYPE_PARAM_ID,
+    built_in_model_for_type, decode_state_model_body, default_model_for_type, legacy_mode_mapping, model_by_id, models, AmpChainFx, ChorusFx, DelayFx,
+    DynamicsFx, EqFx, LegacyModeMapping, ModelEntry, ReverbFx, StateModelChoice, TremoloRotaryFx, MODE_PARAM_ID, STATE_MODEL_MAGIC, TYPE_PARAM_ID,
 };
 pub use oscairn_delay::OscairnDelay;
+pub use reverb_model::REVERB_MODEL_PICKER_ID;
 pub use rotary::OscairnRotary;
 
+use modes::ReverbBridge;
 use oscairn_plugin::clap_sys::entry::clap_plugin_entry;
 use oscairn_plugin::clap_sys::events::{
     clap_event_header, clap_event_param_value, clap_input_events, clap_output_events, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_PARAM_VALUE,
@@ -33,6 +36,7 @@ use oscairn_plugin::clap_sys::process::{clap_process, clap_process_status};
 use oscairn_plugin::clap_sys::stream::{clap_istream, clap_ostream};
 use oscairn_plugin::sys;
 use oscairn_plugin::{Class, Factory, CLAP_VERSION};
+use reverb_model::{FORMAT as REVERB_MODEL_FORMAT, VERSION as REVERB_MODEL_VERSION};
 use rotary::RotaryBridge;
 use rotary_model::{item_text, OscairnItem, RotaryModel, BUILT_IN_ID, FORMAT as ROTARY_MODEL_FORMAT, VERSION as ROTARY_MODEL_VERSION};
 use std::cell::Cell;
@@ -68,17 +72,20 @@ static PLUGIN_PATH: OnceLock<PathBuf> = OnceLock::new();
 type RotaryInitResult = (Vec<String>, Arc<RotaryBridge>);
 
 thread_local! {
-    /// Host pointer during `OscairnRotary::new` so it can query `oscairn.assets` (draft-5 or `library_root`).
+    /// Host pointer during `OscairnRotary::new` / `ReverbFx::new` so they can query `oscairn.assets`.
     static CURRENT_HOST: Cell<*const clap_host> = const { Cell::new(null()) };
-    /// Stack slot populated by `report_rotary_init` during `rotary_init`. Both thread-locals hold `Copy`
+    /// Stack slot populated by `report_rotary_init` during `rotary_init`. All thread-locals hold `Copy`
     /// raw pointers (`!needs_drop`) so the `.clap` shared library registers no `__cxa_thread_atexit_impl`
     /// destructor on Linux.
     static ROTARY_INIT_OUT: Cell<*mut Option<RotaryInitResult>> = const { Cell::new(null_mut()) };
+    /// Stack slot populated by `report_reverb_init` during `reverb_init`.
+    static REVERB_INIT_OUT: Cell<*mut Option<Arc<ReverbBridge>>> = const { Cell::new(null_mut()) };
 }
 
 const _: () = {
     assert!(!std::mem::needs_drop::<Cell<*const clap_host>>());
     assert!(!std::mem::needs_drop::<Cell<*mut Option<RotaryInitResult>>>());
+    assert!(!std::mem::needs_drop::<Cell<*mut Option<Arc<ReverbBridge>>>>());
 };
 
 pub(crate) fn current_host() -> *const clap_host {
@@ -94,6 +101,14 @@ pub(crate) fn report_rotary_init(names: Vec<String>, bridge: Arc<RotaryBridge>) 
     if !out.is_null() {
         // SAFETY: `out` points to the stack-local `Option<RotaryInitResult>` in `rotary_init` on this thread.
         unsafe { *out = Some((names, bridge)) };
+    }
+}
+
+pub(crate) fn report_reverb_init(bridge: Arc<ReverbBridge>) {
+    let out = REVERB_INIT_OUT.with(Cell::get);
+    if !out.is_null() {
+        // SAFETY: `out` points to the stack-local `Option<Arc<ReverbBridge>>` in `reverb_init` on this thread.
+        unsafe { *out = Some(bridge) };
     }
 }
 
@@ -137,7 +152,40 @@ unsafe extern "C" fn wrap_create_plugin(_f: *const clap_plugin_factory, host: *c
         return inner;
     }
     // SAFETY: `id` is a valid NUL-terminated CLAP plugin id.
-    if unsafe { CStr::from_ptr(id) } != c"org.oscairn.rotary" {
+    let cid = unsafe { CStr::from_ptr(id) };
+    if cid == c"org.oscairn.effects.reverb" {
+        let wrapped = Box::new(ReverbPlugin {
+            raw: clap_plugin {
+                // SAFETY: `inner` is valid and just created by the SDK factory.
+                desc: unsafe { (*inner).desc },
+                plugin_data: null_mut(),
+                init: Some(reverb_init),
+                destroy: Some(reverb_destroy),
+                activate: Some(reverb_activate),
+                deactivate: Some(reverb_deactivate),
+                start_processing: Some(reverb_start_processing),
+                stop_processing: Some(reverb_stop_processing),
+                reset: Some(reverb_reset),
+                process: Some(reverb_process),
+                get_extension: Some(reverb_get_extension),
+                on_main_thread: Some(reverb_on_main_thread),
+            },
+            inner,
+            host,
+            inner_params: null(),
+            inner_state: null(),
+            inner_audio_ports: null(),
+            inner_ui: null(),
+            inner_memory: null(),
+            host_params: null(),
+            host_state: null(),
+            host_log: null(),
+            bridge: None,
+            processing: false,
+        });
+        return Box::into_raw(wrapped).cast::<clap_plugin>();
+    }
+    if cid != c"org.oscairn.rotary" {
         return inner;
     }
     let wrapped = Box::new(RotaryPlugin {
@@ -639,6 +687,432 @@ unsafe extern "C" fn rp_text_to_value(p: *const clap_plugin, param_id: u32, text
 unsafe extern "C" fn rp_flush(p: *const clap_plugin, in_ev: *const clap_input_events, out_ev: *const clap_output_events) {
     // SAFETY: forwarding to the inner `clap_plugin_params`.
     let w = unsafe { &*(p as *const RotaryPlugin) };
+    unsafe {
+        if let Some(f) = (*w.inner_params).flush {
+            f(w.inner, in_ev, out_ev);
+        }
+    }
+}
+
+/// Thin wrapper around `ReverbFx`'s `clap_plugin` so `init` passes the raw host pointer
+/// (for `oscairn.assets/draft-5` and `clap.log`) and `oscairn.item-choice/draft-1` (`set_item`/`get_item`)
+/// switches compiled reverb kernel bridge models lock-free.
+#[repr(C)]
+struct ReverbPlugin {
+    raw: clap_plugin,
+    inner: *const clap_plugin,
+    host: *const clap_host,
+    inner_params: *const clap_plugin_params,
+    inner_state: *const clap_plugin_state,
+    inner_audio_ports: *const clap_plugin_audio_ports,
+    inner_ui: *const sys::oscairn_plugin_ui,
+    inner_memory: *const sys::oscairn_plugin_memory,
+    host_params: *const clap_host_params,
+    host_state: *const clap_host_state,
+    host_log: *const clap_host_log,
+    bridge: Option<Arc<ReverbBridge>>,
+    processing: bool,
+}
+
+unsafe extern "C" fn reverb_init(p: *const clap_plugin) -> bool {
+    // SAFETY: `p` is a `ReverbPlugin` created by `wrap_create_plugin`, called on the main thread.
+    let w = unsafe { &mut *(p as *mut ReverbPlugin) };
+    if let Some(get) = unsafe { w.host.as_ref() }.and_then(|h| h.get_extension) {
+        w.host_params = unsafe { get(w.host, CLAP_EXT_PARAMS.as_ptr()) }.cast();
+        w.host_state = unsafe { get(w.host, CLAP_EXT_STATE.as_ptr()) }.cast();
+        w.host_log = unsafe { get(w.host, CLAP_EXT_LOG.as_ptr()) }.cast();
+    }
+    struct InitGuard;
+    impl Drop for InitGuard {
+        fn drop(&mut self) {
+            CURRENT_HOST.with(|c| c.set(null()));
+            REVERB_INIT_OUT.with(|c| c.set(null_mut()));
+        }
+    }
+    let mut init_out: Option<Arc<ReverbBridge>> = None;
+    CURRENT_HOST.with(|c| c.set(w.host));
+    REVERB_INIT_OUT.with(|c| c.set(std::ptr::from_mut(&mut init_out)));
+    let _guard = InitGuard;
+    // SAFETY: forwarding `init` to the inner SDK plugin.
+    let ok = unsafe { (*w.inner).init.is_some_and(|f| f(w.inner)) };
+    drop(_guard);
+    if let Some(bridge) = init_out {
+        w.bridge = Some(bridge);
+    }
+    ok
+}
+
+unsafe extern "C" fn reverb_destroy(p: *const clap_plugin) {
+    // SAFETY: `p` is a `ReverbPlugin` created by `wrap_create_plugin`, destroyed once by the host.
+    let w = unsafe { Box::from_raw(p as *mut ReverbPlugin) };
+    // SAFETY: destroying the inner SDK plugin before dropping the wrapper.
+    unsafe {
+        if let Some(f) = (*w.inner).destroy {
+            f(w.inner);
+        }
+    }
+}
+
+unsafe extern "C" fn reverb_activate(p: *const clap_plugin, rate: f64, min_frames: u32, max_frames: u32) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner).activate.is_some_and(|f| f(w.inner, rate, min_frames, max_frames)) }
+}
+
+unsafe extern "C" fn reverb_deactivate(p: *const clap_plugin) {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe {
+        if let Some(f) = (*w.inner).deactivate {
+            f(w.inner);
+        }
+    }
+}
+
+unsafe extern "C" fn reverb_start_processing(p: *const clap_plugin) -> bool {
+    let w = unsafe { &mut *(p as *mut ReverbPlugin) };
+    let ok = unsafe { (*w.inner).start_processing.is_some_and(|f| f(w.inner)) };
+    if ok {
+        w.processing = true;
+    }
+    ok
+}
+
+unsafe extern "C" fn reverb_stop_processing(p: *const clap_plugin) {
+    let w = unsafe { &mut *(p as *mut ReverbPlugin) };
+    w.processing = false;
+    unsafe {
+        if let Some(f) = (*w.inner).stop_processing {
+            f(w.inner);
+        }
+    }
+}
+
+unsafe extern "C" fn reverb_reset(p: *const clap_plugin) {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe {
+        if let Some(f) = (*w.inner).reset {
+            f(w.inner);
+        }
+    }
+}
+
+unsafe extern "C" fn reverb_process(p: *const clap_plugin, process: *const clap_process) -> clap_process_status {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner).process.unwrap()(w.inner, process) }
+}
+
+unsafe extern "C" fn reverb_on_main_thread(p: *const clap_plugin) {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe {
+        if let Some(f) = (*w.inner).on_main_thread {
+            f(w.inner);
+        }
+    }
+}
+
+unsafe extern "C" fn reverb_get_extension(p: *const clap_plugin, id: *const c_char) -> *const c_void {
+    if id.is_null() {
+        return null();
+    }
+    let w = unsafe { &mut *(p as *mut ReverbPlugin) };
+    let cid = unsafe { CStr::from_ptr(id) };
+    let bytes = cid.to_bytes_with_nul();
+    let fetch = |id: *const c_char| unsafe { (*w.inner).get_extension.map_or(null(), |f| f(w.inner, id)) };
+    if cid == CLAP_EXT_PARAMS {
+        if w.inner_params.is_null() {
+            w.inner_params = fetch(id).cast();
+        }
+        return if w.inner_params.is_null() { null() } else { std::ptr::from_ref(&REVERB_PARAMS).cast() };
+    }
+    if cid == CLAP_EXT_STATE {
+        if w.inner_state.is_null() {
+            w.inner_state = fetch(id).cast();
+        }
+        return if w.inner_state.is_null() { null() } else { std::ptr::from_ref(&REVERB_STATE).cast() };
+    }
+    if cid == CLAP_EXT_AUDIO_PORTS {
+        if w.inner_audio_ports.is_null() {
+            w.inner_audio_ports = fetch(id).cast();
+        }
+        return if w.inner_audio_ports.is_null() { null() } else { std::ptr::from_ref(&REVERB_AUDIO_PORTS).cast() };
+    }
+    if [sys::OSCAIRN_EXT_UI.as_slice(), sys::OSCAIRN_EXT_UI_DRAFT_5, sys::OSCAIRN_EXT_UI_DRAFT_4, sys::OSCAIRN_EXT_UI_DRAFT_3].contains(&bytes) {
+        if w.inner_ui.is_null() {
+            w.inner_ui = fetch(id).cast();
+        }
+        return if w.inner_ui.is_null() { null() } else { std::ptr::from_ref(&REVERB_UI).cast() };
+    }
+    if bytes == sys::OSCAIRN_EXT_MEMORY {
+        if w.inner_memory.is_null() {
+            w.inner_memory = fetch(id).cast();
+        }
+        return if w.inner_memory.is_null() { null() } else { std::ptr::from_ref(&REVERB_MEMORY).cast() };
+    }
+    if cid == OSCAIRN_EXT_ITEM_CHOICE {
+        return std::ptr::from_ref(&REVERB_ITEM_CHOICE).cast();
+    }
+    null()
+}
+
+fn log_reverb_error(w: &ReverbPlugin, msg: &str) {
+    let Some(func) = (unsafe { w.host_log.as_ref() }).and_then(|l| l.log) else { return };
+    if let Ok(cmsg) = CString::new(msg) {
+        // SAFETY: `func` takes the host pointer and a NUL-terminated string on the main thread.
+        unsafe { func(w.host, CLAP_LOG_ERROR, cmsg.as_ptr()) };
+    }
+}
+
+/// Flush `TYPE_PARAM_ID` (and `MODE_PARAM_ID` when present) into `w.inner` when not processing so
+/// `clap_plugin_params.get_value` immediately reflects the chosen reverb model's Type and legacy Mode.
+unsafe fn flush_reverb_type_mode(w: &mut ReverbPlugin, effect_type: u32, legacy_mode: Option<u32>) {
+    if w.inner_params.is_null() {
+        w.inner_params = unsafe { (*w.inner).get_extension.map_or(null(), |f| f(w.inner, CLAP_EXT_PARAMS.as_ptr())) }.cast();
+    }
+    let Some(flush) = (unsafe { w.inner_params.as_ref() }).and_then(|p| p.flush) else { return };
+    let mut events = [clap_event_param_value {
+        header: clap_event_header {
+            size: std::mem::size_of::<clap_event_param_value>() as u32,
+            time: 0,
+            space_id: CLAP_CORE_EVENT_SPACE_ID,
+            type_: CLAP_EVENT_PARAM_VALUE,
+            flags: 0,
+        },
+        param_id: TYPE_PARAM_ID,
+        cookie: null_mut(),
+        note_id: -1,
+        port_index: -1,
+        channel: -1,
+        key: -1,
+        value: effect_type as f64,
+    }; 2];
+    let count: u32 = if let Some(mode) = legacy_mode {
+        events[1].param_id = MODE_PARAM_ID;
+        events[1].value = mode as f64;
+        2
+    } else {
+        1
+    };
+    struct EvCtx<'a> {
+        events: &'a [clap_event_param_value; 2],
+        count: u32,
+    }
+    let ctx = EvCtx { events: &events, count };
+    unsafe extern "C" fn ev_size(list: *const clap_input_events) -> u32 {
+        unsafe { (*((*list).ctx as *const EvCtx<'_>)).count }
+    }
+    unsafe extern "C" fn ev_get(list: *const clap_input_events, index: u32) -> *const clap_event_header {
+        let c = unsafe { &*((*list).ctx as *const EvCtx<'_>) };
+        std::ptr::from_ref(&c.events[index as usize].header)
+    }
+    unsafe extern "C" fn out_push(_list: *const clap_output_events, _ev: *const clap_event_header) -> bool {
+        true
+    }
+    let in_ev = clap_input_events { ctx: std::ptr::from_ref(&ctx).cast_mut().cast(), size: Some(ev_size), get: Some(ev_get) };
+    let out_ev = clap_output_events { ctx: null_mut(), try_push: Some(out_push) };
+    // SAFETY: called on the main thread while not processing.
+    unsafe { flush(w.inner, &in_ev, &out_ev) };
+}
+
+static REVERB_ITEM_CHOICE: OscairnPluginItemChoice = OscairnPluginItemChoice { set_item: Some(reverb_item_choice_set), get_item: Some(reverb_item_choice_get) };
+
+unsafe extern "C" fn reverb_item_choice_set(
+    p: *const clap_plugin,
+    picker: *const c_char,
+    type_: *const c_char,
+    item: *const OscairnItem,
+    message: *mut c_char,
+    message_capacity: u32,
+) -> bool {
+    let refuse = |reason: &str| {
+        unsafe { write_c_str(message, message_capacity as usize, reason) };
+        false
+    };
+    if p.is_null() {
+        return refuse("null plugin");
+    }
+    if picker.is_null() {
+        return refuse("missing picker id");
+    }
+    let Ok(picker) = unsafe { CStr::from_ptr(picker) }.to_str() else {
+        return refuse("invalid picker id");
+    };
+    if picker != REVERB_MODEL_PICKER_ID {
+        return refuse(&format!("unknown picker '{picker}'"));
+    }
+    if type_.is_null() {
+        return refuse("missing item type");
+    }
+    let Ok(type_) = unsafe { CStr::from_ptr(type_) }.to_str() else {
+        return refuse("invalid item type");
+    };
+    if type_ != REVERB_MODEL_FORMAT {
+        return refuse(&format!("unsupported item type '{type_}'"));
+    }
+    let w = unsafe { &mut *(p as *mut ReverbPlugin) };
+    let Some(bridge) = w.bridge.clone() else {
+        return refuse("plugin not initialized");
+    };
+    let (entry, sha256) = if item.is_null() {
+        let cur_type = bridge.current_effect_type();
+        let Some(entry) = built_in_model_for_type("org.oscairn.effects.reverb", cur_type) else {
+            return refuse("no built-in reverb model");
+        };
+        (entry, String::new())
+    } else {
+        let item = unsafe { &*item };
+        if item.type_[0] != 0 {
+            match item_text(&item.type_) {
+                Some(ref t) if t == REVERB_MODEL_FORMAT => {}
+                _ => return refuse("item type does not match org.oscairn.effects.reverb-model"),
+            }
+        }
+        if item.version > REVERB_MODEL_VERSION as u32 {
+            return refuse(&format!("unsupported reverb model version {}: this plugin reads version {REVERB_MODEL_VERSION}", item.version));
+        }
+        let Some(id) = item_text(&item.id) else {
+            return refuse("invalid reverb model item id");
+        };
+        if id.is_empty() {
+            return refuse("invalid reverb model item id");
+        }
+        let Some(sha256) = item_text(&item.sha256) else {
+            return refuse("invalid reverb model item sha256");
+        };
+        let Some(path) = item_text(&item.path) else {
+            return refuse("invalid reverb model item path");
+        };
+        if path.is_empty() {
+            return refuse("empty reverb model item path");
+        }
+        let parsed = match reverb_model::read(Path::new(&path)) {
+            Ok(m) if m.id == id => m,
+            Ok(m) => {
+                let e = format!("{path}: its id is {}, expected {id}", m.id);
+                log_reverb_error(w, &format!("reverb model refused: {e}"));
+                return refuse(&e);
+            }
+            Err(e) => {
+                log_reverb_error(w, &format!("reverb model refused: {e}"));
+                return refuse(&e);
+            }
+        };
+        let Some(entry) = model_by_id("org.oscairn.effects.reverb", parsed.registry_model_id) else {
+            let e = format!("reverb model '{}' has no compiled kernel", parsed.kernel);
+            log_reverb_error(w, &e);
+            return refuse(&e);
+        };
+        (entry, sha256)
+    };
+    bridge.set_from_choice(entry, &sha256);
+    if !w.processing {
+        unsafe { flush_reverb_type_mode(w, entry.effect_type, entry.legacy_mode) };
+    }
+    if let Some(rescan) = unsafe { w.host_params.as_ref() }.and_then(|h| h.rescan) {
+        unsafe { rescan(w.host, CLAP_PARAM_RESCAN_VALUES) };
+    }
+    if let Some(mark_dirty) = unsafe { w.host_state.as_ref() }.and_then(|s| s.mark_dirty) {
+        unsafe { mark_dirty(w.host) };
+    }
+    true
+}
+
+unsafe extern "C" fn reverb_item_choice_get(p: *const clap_plugin, picker: *const c_char, id: *mut c_char, sha256: *mut c_char) -> bool {
+    if p.is_null() || picker.is_null() || id.is_null() || sha256.is_null() {
+        return false;
+    }
+    let Ok(picker) = unsafe { CStr::from_ptr(picker) }.to_str() else {
+        return false;
+    };
+    if picker != REVERB_MODEL_PICKER_ID {
+        return false;
+    }
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    let Some(ref bridge) = w.bridge else {
+        return false;
+    };
+    let Some((item_id, item_sha)) = bridge.active_item() else {
+        return false;
+    };
+    unsafe {
+        write_c_str(id, 65, item_id);
+        write_c_str(sha256, 65, &item_sha);
+    }
+    true
+}
+
+static REVERB_STATE: clap_plugin_state = clap_plugin_state { save: Some(rev_s_save), load: Some(rev_s_load) };
+unsafe extern "C" fn rev_s_save(p: *const clap_plugin, stream: *const clap_ostream) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_state).save.is_some_and(|f| f(w.inner, stream)) }
+}
+unsafe extern "C" fn rev_s_load(p: *const clap_plugin, stream: *const clap_istream) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_state).load.is_some_and(|f| f(w.inner, stream)) }
+}
+
+static REVERB_AUDIO_PORTS: clap_plugin_audio_ports = clap_plugin_audio_ports { count: Some(rev_ap_count), get: Some(rev_ap_get) };
+unsafe extern "C" fn rev_ap_count(p: *const clap_plugin, is_input: bool) -> u32 {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_audio_ports).count.map_or(0, |f| f(w.inner, is_input)) }
+}
+unsafe extern "C" fn rev_ap_get(p: *const clap_plugin, index: u32, is_input: bool, info: *mut clap_audio_port_info) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_audio_ports).get.is_some_and(|f| f(w.inner, index, is_input, info)) }
+}
+
+static REVERB_UI: sys::oscairn_plugin_ui = sys::oscairn_plugin_ui {
+    param_hint: Some(rev_ui_param_hint),
+    algorithm: None,
+    seconds: None,
+    tab_count: None,
+    tab: None,
+    param_tab: None,
+    value_icon: None,
+};
+unsafe extern "C" fn rev_ui_param_hint(p: *const clap_plugin, param_id: u32, hint: *mut sys::oscairn_param_hint) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_ui).param_hint.is_some_and(|f| f(w.inner, param_id, hint)) }
+}
+
+static REVERB_MEMORY: sys::oscairn_plugin_memory = sys::oscairn_plugin_memory { estimate: Some(rev_m_estimate), current: Some(rev_m_current) };
+unsafe extern "C" fn rev_m_estimate(p: *const clap_plugin, rate: f64, max_frames: u32, out: *mut sys::oscairn_memory) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_memory).estimate.is_some_and(|f| f(w.inner, rate, max_frames, out)) }
+}
+unsafe extern "C" fn rev_m_current(p: *const clap_plugin, out: *mut sys::oscairn_memory) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_memory).current.is_some_and(|f| f(w.inner, out)) }
+}
+
+static REVERB_PARAMS: clap_plugin_params = clap_plugin_params {
+    count: Some(rev_p_count),
+    get_info: Some(rev_p_get_info),
+    get_value: Some(rev_p_get_value),
+    value_to_text: Some(rev_p_value_to_text),
+    text_to_value: Some(rev_p_text_to_value),
+    flush: Some(rev_p_flush),
+};
+unsafe extern "C" fn rev_p_count(p: *const clap_plugin) -> u32 {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_params).count.map_or(0, |f| f(w.inner)) }
+}
+unsafe extern "C" fn rev_p_get_info(p: *const clap_plugin, index: u32, info: *mut clap_param_info) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_params).get_info.is_some_and(|f| f(w.inner, index, info)) }
+}
+unsafe extern "C" fn rev_p_get_value(p: *const clap_plugin, param_id: u32, out_value: *mut f64) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_params).get_value.is_some_and(|f| f(w.inner, param_id, out_value)) }
+}
+unsafe extern "C" fn rev_p_value_to_text(p: *const clap_plugin, param_id: u32, value: f64, out_buffer: *mut c_char, out_capacity: u32) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_params).value_to_text.is_some_and(|f| f(w.inner, param_id, value, out_buffer, out_capacity)) }
+}
+unsafe extern "C" fn rev_p_text_to_value(p: *const clap_plugin, param_id: u32, text: *const c_char, out_value: *mut f64) -> bool {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
+    unsafe { (*w.inner_params).text_to_value.is_some_and(|f| f(w.inner, param_id, text, out_value)) }
+}
+unsafe extern "C" fn rev_p_flush(p: *const clap_plugin, in_ev: *const clap_input_events, out_ev: *const clap_output_events) {
+    let w = unsafe { &*(p as *const ReverbPlugin) };
     unsafe {
         if let Some(f) = (*w.inner_params).flush {
             f(w.inner, in_ev, out_ev);

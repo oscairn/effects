@@ -226,8 +226,18 @@ pub(crate) fn discover_models(host: *const clap_host, plugin_path: Option<&Path>
     list(&folders, refused)
 }
 
-/// Lists rotary model items via `oscairn.assets/draft-5`; returns `None` when the host does not offer draft 5.
-fn host_items(host: *const clap_host, refused: &mut Vec<String>) -> Option<Vec<RotaryModel>> {
+/// A raw item entry returned by `oscairn.assets/draft-5` (`item_count`/`item_get`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct HostItem {
+    pub id: String,
+    pub sha256: String,
+    pub path: String,
+    pub version: u32,
+}
+
+/// Lists installed items of `format` (up to `max_version`) via `oscairn.assets/draft-5`.
+/// Returns `None` when the host does not offer `oscairn.assets/draft-5`.
+pub(crate) fn list_host_items(host: *const clap_host, format: &str, max_version: u32) -> Option<Vec<HostItem>> {
     // SAFETY: `host` is the host pointer passed to `create_plugin`, or null in standalone unit tests.
     let get = unsafe { host.as_ref() }.and_then(|h| h.get_extension)?;
     // SAFETY: querying `oscairn.assets/draft-5` on the main thread.
@@ -235,15 +245,11 @@ fn host_items(host: *const clap_host, refused: &mut Vec<String>) -> Option<Vec<R
     // SAFETY: `assets` is valid when non-null.
     let assets = unsafe { assets.as_ref() }?;
     let (item_count, item_get) = (assets.item_count?, assets.item_get?);
-    let ty = std::ffi::CString::new(FORMAT).ok()?;
+    let ty = std::ffi::CString::new(format).ok()?;
     // SAFETY: calling host's `item_count` on the main thread with a NUL-terminated type id.
-    let count = unsafe { item_count(host, ty.as_ptr(), VERSION as u32) }.min(OSCAIRN_ITEMS_MAX);
-    let mut loaded: Vec<RotaryModel> = vec![RotaryModel::built_in()];
+    let count = unsafe { item_count(host, ty.as_ptr(), max_version) }.min(OSCAIRN_ITEMS_MAX);
+    let mut out = Vec::with_capacity(count as usize);
     for index in 0..count {
-        if loaded.len() >= MAX_MODELS {
-            refused.push(format!("more than {MAX_MODELS} rotary models; skipped remaining host items"));
-            break;
-        }
         // SAFETY: `OscairnItem` is plain C data; zero-initializing ensures NUL termination.
         let mut item: OscairnItem = unsafe { std::mem::zeroed() };
         // SAFETY: calling host's `item_get` on the main thread.
@@ -253,20 +259,37 @@ fn host_items(host: *const clap_host, refused: &mut Vec<String>) -> Option<Vec<R
         let (Some(id), Some(path), Some(sha256)) = (item_text(&item.id), item_text(&item.path), item_text(&item.sha256)) else {
             continue;
         };
-        if id.is_empty() || path.is_empty() || canonical_id(&id) == BUILT_IN_ID {
+        if id.is_empty() || path.is_empty() {
             continue;
         }
-        match read(Path::new(&path)) {
+        out.push(HostItem { id, sha256, path, version: item.version });
+    }
+    Some(out)
+}
+
+/// Lists rotary model items via `oscairn.assets/draft-5`; returns `None` when the host does not offer draft 5.
+fn host_items(host: *const clap_host, refused: &mut Vec<String>) -> Option<Vec<RotaryModel>> {
+    let items = list_host_items(host, FORMAT, VERSION as u32)?;
+    let mut loaded: Vec<RotaryModel> = vec![RotaryModel::built_in()];
+    for item in items {
+        if loaded.len() >= MAX_MODELS {
+            refused.push(format!("more than {MAX_MODELS} rotary models; skipped remaining host items"));
+            break;
+        }
+        if canonical_id(&item.id) == BUILT_IN_ID {
+            continue;
+        }
+        match read(Path::new(&item.path)) {
             Ok(mut m) => {
-                if m.id != id {
-                    refused.push(format!("{path}: id is {}, expected {id}", m.id));
+                if m.id != item.id {
+                    refused.push(format!("{}: id is {}, expected {}", item.path, m.id, item.id));
                     continue;
                 }
                 if loaded.iter().any(|x| x.id == m.id) {
-                    refused.push(format!("{path}: id {} is already loaded; keeping the first", m.id));
+                    refused.push(format!("{}: id {} is already loaded; keeping the first", item.path, m.id));
                     continue;
                 }
-                m.sha256 = sha256;
+                m.sha256 = item.sha256;
                 loaded.push(m);
             }
             Err(e) => refused.push(e),

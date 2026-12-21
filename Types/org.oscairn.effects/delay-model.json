@@ -1,0 +1,22 @@
+{
+  "format": "oscairn.type",
+  "version": 1,
+  "id": "org.oscairn.effects.delay-model",
+  "name": "Delay Model",
+  "plural": "Delay Models",
+  "recognize": {
+    "folder": ".odelay-model",
+    "document": "model.json",
+    "format": "org.oscairn.effects.delay-model"
+  },
+  "storage": "managed",
+  "folder": "DelayModels",
+  "identity": "id",
+  "fields": [
+    {
+      "id": "type",
+      "name": "Type",
+      "facet": true
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "oscairn.type",
+  "version": 1,
+  "id": "org.oscairn.effects.dynamics-model",
+  "name": "Dynamics Model",
+  "plural": "Dynamics Models",
+  "recognize": {
+    "folder": ".odynamics-model",
+    "document": "model.json",
+    "format": "org.oscairn.effects.dynamics-model"
+  },
+  "storage": "managed",
+  "folder": "DynamicsModels",
+  "identity": "id",
+  "fields": [
+    {
+      "id": "type",
+      "name": "Type",
+      "facet": true
+    }
+  ]
+}

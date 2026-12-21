@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.reverb-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.reverb.yamaha-spx-hall",
+    "name": "Yamaha SPX Hall",
+    "description": "Compiled kernel bridge for the Yamaha SPX Hall reverb model.",
+    "tags": [
+      "yamaha",
+      "hall"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 0
+    }
+  },
+  "type": "Hall",
+  "kernel": "tank-hall-b"
+}

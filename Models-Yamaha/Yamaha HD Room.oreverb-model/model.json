@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.reverb-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.reverb.yamaha-hd-room",
+    "name": "Yamaha HD Room",
+    "description": "Compiled kernel bridge for the Yamaha HD Room reverb model.",
+    "tags": [
+      "yamaha",
+      "room"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 1
+    }
+  },
+  "type": "Room",
+  "kernel": "monotank-room-a"
+}
