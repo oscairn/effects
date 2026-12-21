@@ -9,7 +9,9 @@ pub mod rotary_model;
 mod tables;
 mod text;
 
-pub use modes::{AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx, ReverbFx, TremoloRotaryFx};
+pub use modes::{
+    legacy_mode_mapping, AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx, LegacyModeMapping, ReverbFx, TremoloRotaryFx, MODE_PARAM_ID, TYPE_PARAM_ID,
+};
 pub use oscairn_delay::OscairnDelay;
 pub use rotary::OscairnRotary;
 

@@ -10,9 +10,47 @@ use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{amp_chain, chorus, cross, delays, dynamics, eqs, hall, monotank, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS};
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
+use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_RESCAN_VALUES;
 use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
 use std::cell::Cell;
 use std::marker::PhantomData;
+
+/// Legacy Mode parameter id (hidden; kept for saved states and existing assignments).
+pub const MODE_PARAM_ID: u32 = 1;
+/// Effect Type parameter id (0-based stepped selector; `fits` filter target for model pickers).
+pub const TYPE_PARAM_ID: u32 = 2;
+
+/// Legacy `(plugin, Mode)` mapping to `(Type, model_id)` (`docs/design-mode-model.md`, Section 1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LegacyModeMapping {
+    /// Legacy Mode parameter value (id 1, 1-based).
+    pub mode: u32,
+    /// New Type parameter value (id 2, 0-based).
+    pub effect_type: u32,
+    /// Target model item id (RFC 0052, <= 64 bytes).
+    pub model_id: &'static str,
+}
+
+impl LegacyModeMapping {
+    const fn new(mode: u32, effect_type: u32, model_id: &'static str) -> Self {
+        Self { mode, effect_type, model_id }
+    }
+}
+
+/// Look up the `(Type, model_id)` mapping for any mode-based plugin id and legacy Mode number.
+pub fn legacy_mode_mapping(plugin_id: &str, mode: u32) -> Option<LegacyModeMapping> {
+    let table = match plugin_id {
+        "org.oscairn.effects.reverb" => Reverb::LEGACY_MODES,
+        "org.oscairn.effects.delay" => Delay::LEGACY_MODES,
+        "org.oscairn.effects.eq" => Eq::LEGACY_MODES,
+        "org.oscairn.effects.dynamics" => Dynamics::LEGACY_MODES,
+        "org.oscairn.effects.tremolo-rotary" => TremoloRotary::LEGACY_MODES,
+        "org.oscairn.effects.chorus" => Chorus::LEGACY_MODES,
+        "org.oscairn.effects.amp-chain" => AmpChain::LEGACY_MODES,
+        _ => return None,
+    };
+    table.iter().copied().find(|m| m.mode == mode)
+}
 
 /// A kernel with its memory, behind one interface for every mode.
 trait Effect: Send {
@@ -72,6 +110,7 @@ pub trait Category: Send + 'static {
     const PARAMS: &'static [Param];
     const TEXT: &'static [Fmt];
     const MODES: &'static [Mode];
+    const LEGACY_MODES: &'static [LegacyModeMapping];
 }
 
 pub struct Reverb;
@@ -98,6 +137,18 @@ impl Category for Reverb {
         ported::<monotank::RoomA>(8, true),
         ported::<monotank::PlateA>(9, true),
     ];
+    // Types: 0 Hall, 1 Room, 2 Plate (Yamaha SPX Stage maps to Hall; no separate Stage Type).
+    const LEGACY_MODES: &'static [LegacyModeMapping] = &[
+        LegacyModeMapping::new(1, 1, "org.oscairn.reverb.oscairn-room"),
+        LegacyModeMapping::new(2, 0, "org.oscairn.reverb.oscairn-hall"),
+        LegacyModeMapping::new(3, 0, "org.oscairn.reverb.yamaha-rev-x-hall"),
+        LegacyModeMapping::new(4, 0, "org.oscairn.reverb.yamaha-spx-hall"),
+        LegacyModeMapping::new(5, 0, "org.oscairn.reverb.yamaha-spx-stage"),
+        LegacyModeMapping::new(6, 0, "org.oscairn.reverb.yamaha-r3-hall"),
+        LegacyModeMapping::new(7, 0, "org.oscairn.reverb.yamaha-hd-hall"),
+        LegacyModeMapping::new(8, 1, "org.oscairn.reverb.yamaha-hd-room"),
+        LegacyModeMapping::new(9, 2, "org.oscairn.reverb.yamaha-hd-plate"),
+    ];
 }
 
 pub struct Delay;
@@ -121,6 +172,15 @@ impl Category for Delay {
         ported::<delays::LcrDelay>(5, true),
         ported::<delays::TempoMonoDelay>(6, true),
     ];
+    // Types: 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay.
+    const LEGACY_MODES: &'static [LegacyModeMapping] = &[
+        LegacyModeMapping::new(1, 0, "org.oscairn.delay.yamaha-tempo-cross-delay"),
+        LegacyModeMapping::new(2, 0, "org.oscairn.delay.yamaha-cross-delay"),
+        LegacyModeMapping::new(3, 1, "org.oscairn.delay.yamaha-tempo-delay-stereo"),
+        LegacyModeMapping::new(4, 1, "org.oscairn.delay.yamaha-delay-lr"),
+        LegacyModeMapping::new(5, 2, "org.oscairn.delay.yamaha-delay-lcr"),
+        LegacyModeMapping::new(6, 3, "org.oscairn.delay.yamaha-tempo-delay-mono"),
+    ];
 }
 
 pub struct Eq;
@@ -138,6 +198,13 @@ impl Category for Eq {
     const TEXT: &'static [Fmt] = tables::EQ_TEXT;
     const MODES: &'static [Mode] =
         &[ported::<eqs::FiveBandEq>(1, true), ported::<eqs::TwoBandEq>(2, true), ported::<eqs::ThreeBandEq>(3, true), ported::<eqs::MasterEq>(4, true)];
+    // Types: 0 Parametric EQ (unified across all four modes).
+    const LEGACY_MODES: &'static [LegacyModeMapping] = &[
+        LegacyModeMapping::new(1, 0, "org.oscairn.eq.yamaha-vcm-eq-501"),
+        LegacyModeMapping::new(2, 0, "org.oscairn.eq.yamaha-2-band-eq"),
+        LegacyModeMapping::new(3, 0, "org.oscairn.eq.yamaha-3-band-eq"),
+        LegacyModeMapping::new(4, 0, "org.oscairn.eq.yamaha-5-band-eq"),
+    ];
 }
 
 pub struct Dynamics;
@@ -154,6 +221,11 @@ impl Category for Dynamics {
     const PARAMS: &'static [Param] = tables::DYNAMICS;
     const TEXT: &'static [Fmt] = tables::DYNAMICS_TEXT;
     const MODES: &'static [Mode] = &[ported::<dynamics::CircuitCompressor>(1, true), ported::<dynamics::CompressorA>(2, true)];
+    // Types: 0 Compressor.
+    const LEGACY_MODES: &'static [LegacyModeMapping] = &[
+        LegacyModeMapping::new(1, 0, "org.oscairn.dynamics.yamaha-vcm-compressor-376"),
+        LegacyModeMapping::new(2, 0, "org.oscairn.dynamics.yamaha-classic-compressor"),
+    ];
 }
 
 pub struct TremoloRotary;
@@ -171,6 +243,12 @@ impl Category for TremoloRotary {
     const TEXT: &'static [Fmt] = tables::TREMOLO_ROTARY_TEXT;
     const MODES: &'static [Mode] =
         &[ported::<tremolo_rotary::RotarySpeaker>(1, false), ported::<tremolo_rotary::AutoPan>(2, false), ported::<tremolo_rotary::Tremolo>(3, false)];
+    // Types: 0 Rotary, 1 Auto Pan, 2 Tremolo.
+    const LEGACY_MODES: &'static [LegacyModeMapping] = &[
+        LegacyModeMapping::new(1, 0, "org.oscairn.rotary.yamaha-rotary-speaker-1"),
+        LegacyModeMapping::new(2, 1, "org.oscairn.tremolo.yamaha-auto-pan"),
+        LegacyModeMapping::new(3, 2, "org.oscairn.tremolo.yamaha-tremolo"),
+    ];
 }
 
 pub struct Chorus;
@@ -193,6 +271,14 @@ impl Category for Chorus {
         ported::<chorus::ChorusC>(4, false),
         ported::<chorus::DualDetune>(5, false),
     ];
+    // Types: 0 Chorus, 1 Dual Modulator, 2 Detune.
+    const LEGACY_MODES: &'static [LegacyModeMapping] = &[
+        LegacyModeMapping::new(1, 0, "org.oscairn.chorus.yamaha-g-chorus"),
+        LegacyModeMapping::new(2, 0, "org.oscairn.chorus.yamaha-spx-chorus"),
+        LegacyModeMapping::new(3, 1, "org.oscairn.chorus.yamaha-2-modulator"),
+        LegacyModeMapping::new(4, 0, "org.oscairn.chorus.yamaha-symphonic"),
+        LegacyModeMapping::new(5, 2, "org.oscairn.chorus.yamaha-ensemble-detune"),
+    ];
 }
 
 pub struct AmpChain;
@@ -209,6 +295,8 @@ impl Category for AmpChain {
     const PARAMS: &'static [Param] = tables::AMP_CHAIN;
     const TEXT: &'static [Fmt] = tables::AMP_CHAIN_TEXT;
     const MODES: &'static [Mode] = &[ported::<amp_chain::AmpChain>(1, false)];
+    // Types: 0 Amp.
+    const LEGACY_MODES: &'static [LegacyModeMapping] = &[LegacyModeMapping::new(1, 0, "org.oscairn.amp.yamaha-multi-fx")];
 }
 
 pub type ReverbFx = ModeFx<Reverb>;
@@ -223,12 +311,14 @@ pub struct ModeFx<C: Category> {
     host: Host,
     values: Vec<f32>, // by table index, as the kernels read them
     wanted: u32,      // the Mode parameter
+    model_id: &'static str,
     rate: f64,
     active: bool,
     fx: Option<Box<dyn Effect>>,
     fx_mode: u32,       // the mode fx was built for (0: none)
     unheard: bool,      // no block since activation or reset: a state loaded now rebuilds, as on a fresh instance
     asked: bool,        // a main-thread callback is pending
+    rescan: u32,        // parameter rescan flags owed to the host
     events: Cell<bool>, // an event came in this block
     dirty: bool,        // values changed since the kernel's table was loaded
     _category: PhantomData<C>,
@@ -238,20 +328,35 @@ impl<C: Category> ModeFx<C> {
     fn mode(id: u32) -> Option<&'static Mode> {
         C::MODES.iter().find(|m| m.id == id)
     }
+    fn legacy_mode(mode: u32) -> Option<&'static LegacyModeMapping> {
+        C::LEGACY_MODES.iter().find(|m| m.mode == mode)
+    }
+    fn apply_legacy_mode(&mut self, mode: u32) -> Option<&'static LegacyModeMapping> {
+        let mapping = Self::legacy_mode(mode)?;
+        self.wanted = mapping.mode;
+        self.model_id = mapping.model_id;
+        if let Some(i) = C::PARAMS.iter().position(|p| p.id == TYPE_PARAM_ID) {
+            self.values[i] = mapping.effect_type as f32;
+        }
+        Some(mapping)
+    }
     fn set(&mut self, id: u32, value: f64) {
         let Some(i) = C::PARAMS.iter().position(|p| p.id == id) else { return };
         if !value.is_finite() {
             return;
         }
-        if id == 1 {
+        if id == MODE_PARAM_ID {
             let m = value.round() as u32;
             if Self::mode(m).is_some() {
-                self.wanted = m;
+                self.values[i] = m as f32;
+                let _ = self.apply_legacy_mode(m);
             }
             return;
         }
         self.values[i] = C::PARAMS[i].clamp(value) as f32;
-        self.dirty = true;
+        if id != TYPE_PARAM_ID {
+            self.dirty = true;
+        }
     }
     /// The selected mode's values into its kernel's table.
     fn load_values(&mut self) {
@@ -276,9 +381,18 @@ impl<C: Category> ModeFx<C> {
         self.dirty = true;
         for (i, p) in C::PARAMS.iter().enumerate() {
             self.values[i] = params.at(i) as f32;
-            if p.id == 1 {
-                self.wanted = params.at(i).round() as u32;
+            if p.id == MODE_PARAM_ID {
+                let m = params.at(i).round() as u32;
+                if Self::mode(m).is_some() {
+                    let _ = self.apply_legacy_mode(m);
+                }
             }
+        }
+    }
+    fn apply_legacy_mapping_to_params(&mut self, params: &Params) {
+        let m = params.get(MODE_PARAM_ID).round() as u32;
+        if let Some(mapping) = self.apply_legacy_mode(m) {
+            params.set(TYPE_PARAM_ID, mapping.effect_type as f64);
         }
     }
     fn after_load(&mut self) {
@@ -304,12 +418,14 @@ impl<C: Category> Plugin for ModeFx<C> {
             host,
             values: vec![0.0; C::PARAMS.len()],
             wanted: 0,
+            model_id: "",
             rate: 48000.0,
             active: false,
             fx: None,
             fx_mode: 0,
             unheard: false,
             asked: false,
+            rescan: 0,
             events: Cell::new(false),
             dirty: true,
             _category: PhantomData,
@@ -337,10 +453,24 @@ impl<C: Category> Plugin for ModeFx<C> {
         }
         self.unheard = true;
     }
-    fn event(&mut self, event: &Event, _block: &mut Block) {
+    fn event(&mut self, event: &Event, block: &mut Block) {
         self.events.set(true);
         if let Event::Param { id, value, .. } = *event {
             self.set(id, value);
+            if id == MODE_PARAM_ID && value.is_finite() {
+                if let Some(mapping) = Self::legacy_mode(value.round() as u32) {
+                    let params = block.params();
+                    let target = mapping.effect_type as f64;
+                    if (params.get(TYPE_PARAM_ID) - target).abs() > 1e-9 {
+                        params.set(TYPE_PARAM_ID, target);
+                        self.rescan |= CLAP_PARAM_RESCAN_VALUES;
+                        if !self.asked {
+                            self.asked = true;
+                            self.host.request_callback();
+                        }
+                    }
+                }
+            }
         }
     }
     fn render(&mut self, block: &mut Block) {
@@ -385,8 +515,12 @@ impl<C: Category> Plugin for ModeFx<C> {
         if self.active && self.wanted != self.fx_mode {
             self.build();
         }
+        if self.rescan != 0 {
+            self.host.rescan_params(std::mem::take(&mut self.rescan));
+        }
     }
     fn load(&mut self, _version: u32, _body: &[u8], params: &Params) -> Result<(), String> {
+        self.apply_legacy_mapping_to_params(params);
         self.take_values(params);
         self.after_load();
         Ok(())
@@ -408,12 +542,13 @@ impl<C: Category> Plugin for ModeFx<C> {
             parsed.push((id, v));
         }
         for (id, v) in parsed {
-            if id == 1 && Self::mode(v.round() as u32).is_none() {
+            if id == MODE_PARAM_ID && Self::mode(v.round() as u32).is_none() {
                 continue;
             }
             // As the C++ build: the value as a float, clamped.
             params.set(id, v as f32 as f64);
         }
+        self.apply_legacy_mapping_to_params(params);
         self.take_values(params);
         self.after_load();
         Ok(())

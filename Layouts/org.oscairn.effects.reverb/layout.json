@@ -16,6 +16,12 @@
         {
           "element": "list",
           "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
             "id": 1
           }
         },
@@ -94,6 +100,12 @@
         {
           "element": "list",
           "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
             "id": 1
           }
         },
@@ -166,6 +178,12 @@
         {
           "element": "list",
           "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
             "id": 1
           }
         },
@@ -229,6 +247,12 @@
       "id": "hall-b",
       "title": "Yamaha SPX Hall",
       "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
         {
           "element": "list",
           "parameter": {
@@ -305,6 +329,12 @@
         {
           "element": "list",
           "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
             "id": 1
           }
         },
@@ -375,6 +405,12 @@
       "id": "hall-c",
       "title": "Yamaha R3 Hall",
       "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
         {
           "element": "list",
           "parameter": {
@@ -451,6 +487,12 @@
         {
           "element": "list",
           "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
             "id": 1
           }
         },
@@ -517,6 +559,12 @@
         {
           "element": "list",
           "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
             "id": 1
           }
         },
@@ -580,6 +628,12 @@
       "id": "plate-a",
       "title": "Plate",
       "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
         {
           "element": "list",
           "parameter": {
