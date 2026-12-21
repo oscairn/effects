@@ -413,6 +413,26 @@ mod tests {
         p
     }
 
+    fn run_blocks(
+        kernel: &mut OscairnPlate,
+        p: &[f32; MAX_PARAMS],
+        memory: &mut [f32],
+        blocks: usize,
+        impulse: bool,
+        out_l: &mut [f32; FRAMES],
+        out_r: &mut [f32; FRAMES],
+    ) {
+        for block in 0..blocks {
+            let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
+            if impulse && block == 0 {
+                l[0] = 1.0;
+            }
+            kernel.process(p, 120.0, memory, &mut l, &mut r);
+            out_l[block * BLOCK..(block + 1) * BLOCK].copy_from_slice(&l);
+            out_r[block * BLOCK..(block + 1) * BLOCK].copy_from_slice(&r);
+        }
+    }
+
     fn render(p: &[f32; MAX_PARAMS], rate: f64, blocks: usize, impulse: bool) -> ([f32; FRAMES], [f32; FRAMES]) {
         assert!(blocks * BLOCK <= FRAMES);
         let n = OscairnPlate::memory(rate);
@@ -421,15 +441,7 @@ mod tests {
         let mut memory = [0.0f32; MEMORY];
         kernel.initialize(p, &mut memory[..n]);
         let (mut out_l, mut out_r) = ([0.0; FRAMES], [0.0; FRAMES]);
-        for block in 0..blocks {
-            let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
-            if impulse && block == 0 {
-                l[0] = 1.0;
-            }
-            kernel.process(p, 120.0, &mut memory[..n], &mut l, &mut r);
-            out_l[block * BLOCK..(block + 1) * BLOCK].copy_from_slice(&l);
-            out_r[block * BLOCK..(block + 1) * BLOCK].copy_from_slice(&r);
-        }
+        run_blocks(&mut kernel, p, &mut memory[..n], blocks, impulse, &mut out_l, &mut out_r);
         (out_l, out_r)
     }
 
@@ -566,8 +578,18 @@ mod tests {
     #[test]
     fn initialize_replays_the_same_response() {
         let p = params();
-        let first = render(&p, 44100.0, 32, true);
-        let second = render(&p, 44100.0, 32, true);
-        assert_eq!(first, second);
+        let rate = 44100.0;
+        let n = OscairnPlate::memory(rate);
+        assert!(n <= MEMORY);
+        let mut kernel = OscairnPlate::new(rate);
+        let mut memory = [0.0f32; MEMORY];
+        let (mut first_l, mut first_r) = ([0.0; FRAMES], [0.0; FRAMES]);
+        let (mut second_l, mut second_r) = ([0.0; FRAMES], [0.0; FRAMES]);
+        kernel.initialize(&p, &mut memory[..n]);
+        run_blocks(&mut kernel, &p, &mut memory[..n], 32, true, &mut first_l, &mut first_r);
+        kernel.initialize(&p, &mut memory[..n]);
+        run_blocks(&mut kernel, &p, &mut memory[..n], 32, true, &mut second_l, &mut second_r);
+        assert_eq!(first_l, second_l);
+        assert_eq!(first_r, second_r);
     }
 }
