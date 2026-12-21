@@ -51,20 +51,33 @@ fn ids(layout: &Value) -> Vec<u64> {
 
 #[test]
 fn layouts_are_version_1_files_that_fit_the_fantom() {
-    for (name, _) in plugins() {
+    for (name, params) in plugins() {
         let l = read(name);
         assert_eq!(l["format"], "oscairn.layout", "{name}");
         assert_eq!(l["version"], 1, "{name}");
         let (w, h) = (l["screen"]["min"]["width"].as_u64().unwrap(), l["screen"]["min"]["height"].as_u64().unwrap());
         assert!(w <= 640 && h <= 340, "{name}: minimum {w}x{h} does not fit the FANTOM's Part Edit area");
         assert!(l["pages"].as_array().unwrap().len() <= 16, "{name}");
+        let mut picker_ids = BTreeSet::new();
         for (page, e) in elements(&l) {
             let kind = e["element"].as_str().unwrap();
             assert!(["knob", "slider", "switch", "list", "item-picker"].contains(&kind), "{name} {page}: {e}");
             if kind == "item-picker" {
-                assert!(e["id"].as_str().is_some_and(|s| !s.is_empty()), "{name} {page}: item-picker missing id");
+                let id = e["id"].as_str().unwrap_or("");
+                assert!(!id.is_empty() && id.len() <= 32, "{name} {page}: item-picker missing/invalid id");
+                assert!(picker_ids.insert(id.to_owned()), "{name} {page}: duplicate item-picker id '{id}'");
                 assert!(e["type"].as_str().is_some_and(|s| !s.is_empty()), "{name} {page}: item-picker missing type");
                 assert!(e["maxVersion"].as_u64().is_some_and(|v| v >= 1), "{name} {page}: item-picker missing maxVersion");
+                if let Some(none) = e.get("none") {
+                    assert!(none.as_str().is_some_and(|s| !s.is_empty() && s.len() <= 32), "{name} {page}: invalid item-picker none");
+                }
+                if let Some(filter) = e.get("filter") {
+                    let f = filter.as_object().unwrap_or_else(|| panic!("{name} {page}: filter must be an object"));
+                    assert!(f.get("field").and_then(Value::as_str).is_some_and(|s| !s.is_empty() && s.len() <= 32), "{name} {page}: invalid filter.field");
+                    let pid = f.get("param").and_then(Value::as_u64).unwrap_or_else(|| panic!("{name} {page}: filter missing param")) as u32;
+                    let param = params.iter().find(|p| p.id == pid).unwrap_or_else(|| panic!("{name} {page}: filter.param {pid} does not exist"));
+                    assert!(param.is_stepped(), "{name} {page}: filter.param {pid} is not stepped");
+                }
             }
         }
     }

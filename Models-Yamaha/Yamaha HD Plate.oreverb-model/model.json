@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.reverb-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.reverb.yamaha-hd-plate",
+    "name": "Yamaha HD Plate",
+    "description": "Compiled kernel bridge for the Yamaha HD Plate reverb model.",
+    "tags": [
+      "yamaha",
+      "plate"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 2
+    }
+  },
+  "type": "Plate",
+  "kernel": "monotank-plate-a"
+}

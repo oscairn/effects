@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - 'release/**'
+      - 'Types/**'
       - '.github/workflows/release-models.yml'
       - 'Models-Yamaha/**'
   workflow_dispatch:
@@ -62,8 +63,8 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "model=$MODEL" >> "$GITHUB_OUTPUT"
           echo "conf=$CONF" >> "$GITHUB_OUTPUT"
-      - name: Validate rotary model documents
-        run: cargo test --locked --release -p oscairn-effects --test rotary_models
+      - name: Validate model documents
+        run: cargo test --locked --release -p oscairn-effects --test rotary_models --test reverb_models
       - name: Manifest and library archive
         env:
           TAG: ${{ steps.target.outputs.tag }}

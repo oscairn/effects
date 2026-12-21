@@ -4,16 +4,23 @@
 //! `(effect_type, model_id)` <-> `(legacy_mode, parameter_set, kernel)`. The selected model's kernel runs in blocks of
 //! 16 frames ([`Framed`]); a model change builds the new kernel on the main thread.
 use crate::denormals::Ftz;
+use crate::reverb_model::{self, HostResolution};
 use crate::tables;
 use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{amp_chain, chorus, cross, delays, dynamics, eqs, hall, monotank, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS};
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
+use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_RESCAN_VALUES;
+use oscairn_plugin::clap_sys::host::clap_host;
 use oscairn_plugin::{AudioPort, Block, Descriptor, Event, Host, Memory, Param, Params, Plugin, Status};
 use std::cell::Cell;
+use std::ffi::CString;
 use std::marker::PhantomData;
+use std::ptr::null_mut;
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 /// Legacy Mode parameter id (hidden; kept for saved states and existing assignments).
 pub const MODE_PARAM_ID: u32 = 1;
@@ -162,6 +169,8 @@ pub struct ModelEntry {
     pub parameter_set: u32,
     /// Legacy Mode parameter value (id 1, 1-based), if this model maps from a legacy mode.
     pub legacy_mode: Option<u32>,
+    /// Whether this entry is a built-in Oscairn model (selected by `set_item(NULL)` and reported as `get_item -> false`).
+    pub built_in: bool,
     kernel: Option<Make>,
     skips_asleep: bool,
 }
@@ -170,6 +179,10 @@ impl ModelEntry {
     /// Whether this model entry has a compiled kernel attached.
     pub const fn has_kernel(&self) -> bool {
         self.kernel.is_some()
+    }
+
+    fn make_effect(&self, rate: f64) -> Option<Box<dyn Effect>> {
+        self.kernel.map(|(make, _)| make(rate))
     }
 }
 
@@ -186,6 +199,26 @@ const fn model<K: Kernel + Send + 'static>(
         display_name,
         parameter_set: legacy_mode,
         legacy_mode: Some(legacy_mode),
+        built_in: false,
+        kernel: Some((make::<K>, bytes::<K>)),
+        skips_asleep,
+    }
+}
+
+const fn built_in_model<K: Kernel + Send + 'static>(
+    effect_type: u32,
+    model_id: &'static str,
+    display_name: &'static str,
+    legacy_mode: u32,
+    skips_asleep: bool,
+) -> ModelEntry {
+    ModelEntry {
+        effect_type,
+        model_id,
+        display_name,
+        parameter_set: legacy_mode,
+        legacy_mode: Some(legacy_mode),
+        built_in: true,
         kernel: Some((make::<K>, bytes::<K>)),
         skips_asleep,
     }
@@ -213,6 +246,16 @@ pub fn model_by_id(plugin_id: &str, model_id: &str) -> Option<&'static ModelEntr
 /// Look up the default (first registered) model for `(plugin_id, effect_type)`.
 pub fn default_model_for_type(plugin_id: &str, effect_type: u32) -> Option<&'static ModelEntry> {
     models(plugin_id)?.iter().find(|m| m.effect_type == effect_type)
+}
+
+/// Look up the built-in `Oscairn` neutral model for `(plugin_id, effect_type)`, falling back to the
+/// plugin's first built-in model if a type has no dedicated neutral model yet (e.g. Reverb Plate before Slice 10).
+pub fn built_in_model_for_type(plugin_id: &str, effect_type: u32) -> Option<&'static ModelEntry> {
+    let list = models(plugin_id)?;
+    list.iter()
+        .find(|m| m.built_in && m.effect_type == effect_type)
+        .or_else(|| list.iter().find(|m| m.built_in && m.effect_type == 0))
+        .or_else(|| list.iter().find(|m| m.built_in))
 }
 
 /// Look up the `(Type, model_id)` mapping for any mode-based plugin id and legacy Mode number.
@@ -243,8 +286,8 @@ impl Category for Reverb {
     const TEXT: &'static [Fmt] = tables::REVERB_TEXT;
     // Types: 0 Hall, 1 Room, 2 Plate (Yamaha SPX Stage maps to Hall; no separate Stage Type).
     const MODELS: &'static [ModelEntry] = &[
-        model::<reverb1::Reverb1>(1, "org.oscairn.reverb.oscairn-room", "Oscairn", 1, true),
-        model::<reverb2::Reverb2>(0, "org.oscairn.reverb.oscairn-hall", "Oscairn", 2, false),
+        built_in_model::<reverb1::Reverb1>(1, "org.oscairn.reverb.oscairn-room", "Oscairn", 1, true),
+        built_in_model::<reverb2::Reverb2>(0, "org.oscairn.reverb.oscairn-hall", "Oscairn", 2, false),
         model::<hall::HallReverb>(0, "org.oscairn.reverb.yamaha-rev-x-hall", "Yamaha REV-X Hall", 3, true),
         model::<tank::HallB>(0, "org.oscairn.reverb.yamaha-spx-hall", "Yamaha SPX Hall", 4, true),
         model::<tank::StageA>(0, "org.oscairn.reverb.yamaha-spx-stage", "Yamaha SPX Stage", 5, true),
@@ -390,8 +433,180 @@ pub type TremoloRotaryFx = ModeFx<TremoloRotary>;
 pub type ChorusFx = ModeFx<Chorus>;
 pub type AmpChainFx = ModeFx<AmpChain>;
 
+/// Raw `clap_host` pointer captured during `init` for main-thread-only `oscairn.assets/draft-5` and `clap.log` calls.
+#[derive(Clone, Copy)]
+struct MainHost(*const clap_host);
+
+// SAFETY: `MainHost` is only ever dereferenced on the CLAP main thread (`new`, `load`, `load_foreign`).
+unsafe impl Send for MainHost {}
+
+fn log_warning(host: *const clap_host, msg: &str) {
+    // SAFETY: called on the CLAP main thread with the host pointer passed to `create_plugin` (or null in unit tests).
+    let Some(get) = (unsafe { host.as_ref() }).and_then(|h| h.get_extension) else { return };
+    // SAFETY: querying standard CLAP log extension on the main thread.
+    let log = unsafe { get(host, CLAP_EXT_LOG.as_ptr()) } as *const clap_host_log;
+    // SAFETY: `log` is non-null and points to the host's `clap_host_log` table.
+    let Some(func) = (unsafe { log.as_ref() }).and_then(|l| l.log) else { return };
+    if let Ok(cmsg) = CString::new(msg) {
+        // SAFETY: `func` takes a valid host pointer and NUL-terminated message string.
+        unsafe { func(host, CLAP_LOG_WARNING, cmsg.as_ptr()) };
+    }
+}
+
+/// Main-thread active model state shared between `ReverbPlugin` (`oscairn.item-choice/draft-1`) and `ReverbFx`.
+#[derive(Clone, Copy)]
+struct ReverbMainState {
+    entry: &'static ModelEntry,
+    sha256: Sha256,
+}
+
+/// Lock-free payload handed from main thread (`set_item`) to audio thread (`render`) and retired back.
+struct ReverbAudioUpdate {
+    entry: &'static ModelEntry,
+    sha256: Sha256,
+    fx: Option<Box<dyn Effect>>,
+    next: *mut ReverbAudioUpdate,
+}
+
+/// Shared lock-free bridge between `ReverbPlugin` (`oscairn.item-choice/draft-1`) and `ModeFx<Reverb>`.
+/// The audio thread touches only `pending` and `retired` (lock-free atomic swaps, zero allocations, zero drops).
+pub(crate) struct ReverbBridge {
+    main: Mutex<ReverbMainState>,
+    pending: AtomicPtr<ReverbAudioUpdate>,
+    retired: AtomicPtr<ReverbAudioUpdate>,
+    rate_bits: AtomicU64,
+    active: AtomicBool,
+}
+
+// SAFETY: `ReverbAudioUpdate` holds only `Send` fields (`&'static ModelEntry`, `Copy` `Sha256`, `Option<Box<dyn Effect>>`)
+// and a raw link owned by `ReverbBridge`; ownership transfers via atomic swaps and all allocations/drops happen on the main thread.
+unsafe impl Send for ReverbBridge {}
+unsafe impl Sync for ReverbBridge {}
+
+impl ReverbBridge {
+    pub(crate) fn new(initial: &'static ModelEntry) -> Self {
+        Self {
+            main: Mutex::new(ReverbMainState { entry: initial, sha256: Sha256::EMPTY }),
+            pending: AtomicPtr::new(null_mut()),
+            retired: AtomicPtr::new(null_mut()),
+            rate_bits: AtomicU64::new(48000.0f64.to_bits()),
+            active: AtomicBool::new(false),
+        }
+    }
+
+    /// Main thread: install a model chosen via `oscairn.item-choice/draft-1` (`set_item`).
+    /// When active, builds the compiled kernel on the main thread so the audio thread performs zero allocations.
+    pub(crate) fn set_from_choice(&self, entry: &'static ModelEntry, sha256: &str) {
+        let sha = Sha256::from_str(sha256);
+        if let Ok(mut guard) = self.main.lock() {
+            *guard = ReverbMainState { entry, sha256: sha };
+        }
+        let fx = if self.active.load(Ordering::Acquire) {
+            let rate = f64::from_bits(self.rate_bits.load(Ordering::Acquire));
+            entry.make_effect(rate)
+        } else {
+            None
+        };
+        let node = Box::into_raw(Box::new(ReverbAudioUpdate { entry, sha256: sha, fx, next: null_mut() }));
+        let prev = self.pending.swap(node, Ordering::AcqRel);
+        if !prev.is_null() {
+            // SAFETY: `prev` was never consumed by the audio thread and was allocated via `Box::into_raw`.
+            unsafe { drop(Box::from_raw(prev)) };
+        }
+        self.reclaim();
+    }
+
+    /// Main thread: update main-thread state (e.g. on `load` or syncing a param change).
+    fn set_main(&self, entry: &'static ModelEntry, sha256: Sha256) {
+        if let Ok(mut guard) = self.main.lock() {
+            *guard = ReverbMainState { entry, sha256 };
+        }
+    }
+
+    /// Main thread: snapshot of the current main-thread model choice.
+    fn snapshot(&self) -> ReverbMainState {
+        *self.main.lock().expect("reverb bridge lock")
+    }
+
+    /// Main thread: current `effect_type` (0 Hall, 1 Room, 2 Plate).
+    pub(crate) fn current_effect_type(&self) -> u32 {
+        self.snapshot().entry.effect_type
+    }
+
+    /// Main thread: active `(id, sha256)` for `get_item`; `None` when built-in Oscairn is active.
+    pub(crate) fn active_item(&self) -> Option<(&'static str, String)> {
+        let state = self.snapshot();
+        if state.entry.built_in {
+            None
+        } else {
+            Some((state.entry.model_id, state.sha256.as_str().to_owned()))
+        }
+    }
+
+    /// Main thread: record activation state and sample rate.
+    pub(crate) fn set_active(&self, active: bool, rate: f64) {
+        self.rate_bits.store(rate.to_bits(), Ordering::Release);
+        self.active.store(active, Ordering::Release);
+    }
+
+    /// Main thread: clear any unconsumed pending update and reclaim retired nodes.
+    pub(crate) fn clear_pending(&self) {
+        let prev = self.pending.swap(null_mut(), Ordering::AcqRel);
+        if !prev.is_null() {
+            // SAFETY: `prev` was allocated via `Box::into_raw` and is now exclusively owned here.
+            unsafe { drop(Box::from_raw(prev)) };
+        }
+        self.reclaim();
+    }
+
+    /// Audio thread: take a pending update if published by `set_item`, swap `fx` in place without
+    /// allocating or dropping, and retire the node (holding the old `fx`) for main-thread reclamation.
+    fn take_pending_audio(&self, current_fx: &mut Option<Box<dyn Effect>>) -> Option<(&'static ModelEntry, Sha256)> {
+        let ptr = self.pending.swap(null_mut(), Ordering::AcqRel);
+        if ptr.is_null() {
+            return None;
+        }
+        // SAFETY: `ptr` was exclusively acquired from `pending` and is valid until retired and reclaimed.
+        let (entry, sha256) = unsafe {
+            std::mem::swap(&mut (*ptr).fx, current_fx);
+            ((*ptr).entry, (*ptr).sha256)
+        };
+        let mut head = self.retired.load(Ordering::Relaxed);
+        loop {
+            // SAFETY: `ptr` is uniquely owned by this thread until CAS succeeds.
+            unsafe { (*ptr).next = head };
+            match self.retired.compare_exchange_weak(head, ptr, Ordering::Release, Ordering::Relaxed) {
+                Ok(_) => break,
+                Err(actual) => head = actual,
+            }
+        }
+        Some((entry, sha256))
+    }
+
+    /// Main thread: reclaim all retired `ReverbAudioUpdate` nodes (and the old kernels they carry).
+    pub(crate) fn reclaim(&self) {
+        let mut head = self.retired.swap(null_mut(), Ordering::AcqRel);
+        while !head.is_null() {
+            // SAFETY: every node in `retired` was allocated with `Box::into_raw` and is now exclusively owned here.
+            unsafe {
+                let next = (*head).next;
+                drop(Box::from_raw(head));
+                head = next;
+            }
+        }
+    }
+}
+
+impl Drop for ReverbBridge {
+    fn drop(&mut self) {
+        self.clear_pending();
+    }
+}
+
 pub struct ModeFx<C: Category> {
     host: Host,
+    raw_host: MainHost,
+    bridge: Option<Arc<ReverbBridge>>,
     values: Vec<f32>, // by table index, as the kernels read them
     wanted: &'static ModelEntry,
     model_sha256: Sha256,
@@ -417,6 +632,15 @@ impl<C: Category> ModeFx<C> {
     fn default_model_for_type(effect_type: u32) -> Option<&'static ModelEntry> {
         C::MODELS.iter().find(|m| m.effect_type == effect_type)
     }
+    fn built_in_for_type(effect_type: u32) -> &'static ModelEntry {
+        C::MODELS
+            .iter()
+            .find(|m| m.built_in && m.effect_type == effect_type)
+            .or_else(|| C::MODELS.iter().find(|m| m.built_in && m.effect_type == 0))
+            .or_else(|| C::MODELS.iter().find(|m| m.built_in))
+            .or_else(|| Self::default_model_for_type(effect_type))
+            .unwrap_or_else(Self::default_model)
+    }
     fn default_model() -> &'static ModelEntry {
         C::PARAMS.iter().find(|p| p.id == MODE_PARAM_ID).and_then(|p| Self::model_by_legacy_mode(p.default.round() as u32)).unwrap_or(&C::MODELS[0])
     }
@@ -432,6 +656,48 @@ impl<C: Category> ModeFx<C> {
         if let Some(mode) = entry.legacy_mode {
             if let Some(i) = C::PARAMS.iter().position(|p| p.id == MODE_PARAM_ID) {
                 self.values[i] = mode as f32;
+            }
+        }
+    }
+    /// For `org.oscairn.effects.reverb` on a host offering `oscairn.assets/draft-5`, verify that a non-built-in
+    /// model item is installed; fall back to the Type's built-in `Oscairn` model and log a warning when absent.
+    fn resolve_reverb_model(&self, wanted_id: &str, wanted_sha256: &str, fallback_type: u32) -> (&'static ModelEntry, Sha256) {
+        if let Some(entry) = Self::model_by_id(wanted_id) {
+            if entry.built_in {
+                return (entry, Sha256::EMPTY);
+            }
+        }
+        if self.bridge.is_none() {
+            return match Self::model_by_id(wanted_id) {
+                Some(entry) => (entry, Sha256::from_str(wanted_sha256)),
+                None => (Self::built_in_for_type(fallback_type), Sha256::EMPTY),
+            };
+        }
+        let mut refused = Vec::new();
+        let resolved = reverb_model::resolve_host_item(self.raw_host.0, wanted_id, wanted_sha256, &mut refused);
+        for reason in refused {
+            log_warning(self.raw_host.0, &format!("reverb model refused: {reason}"));
+        }
+        match resolved {
+            HostResolution::NoDraft5 => match Self::model_by_id(wanted_id) {
+                Some(entry) => (entry, Sha256::from_str(wanted_sha256)),
+                None => {
+                    log_warning(self.raw_host.0, &format!("reverb model '{wanted_id}' is not installed; Oscairn plays"));
+                    (Self::built_in_for_type(fallback_type), Sha256::EMPTY)
+                }
+            },
+            HostResolution::Found { registry_model_id, sha256, changed } => {
+                if changed {
+                    log_warning(self.raw_host.0, &format!("reverb model '{wanted_id}' has changed since this state was saved; the installed one plays"));
+                }
+                match Self::model_by_id(registry_model_id) {
+                    Some(entry) => (entry, Sha256::from_str(&sha256)),
+                    None => (Self::built_in_for_type(fallback_type), Sha256::EMPTY),
+                }
+            }
+            HostResolution::Missing => {
+                log_warning(self.raw_host.0, &format!("reverb model '{wanted_id}' is not installed; Oscairn plays"));
+                (Self::built_in_for_type(fallback_type), Sha256::EMPTY)
             }
         }
     }
@@ -474,7 +740,7 @@ impl<C: Category> ModeFx<C> {
     }
     fn build(&mut self) {
         self.fx_model = Some(self.wanted);
-        self.fx = self.wanted.kernel.map(|(make, _)| make(self.rate));
+        self.fx = self.wanted.make_effect(self.rate);
         self.load_values();
         if let Some(fx) = self.fx.as_mut() {
             fx.initialize();
@@ -493,6 +759,10 @@ impl<C: Category> ModeFx<C> {
         }
     }
     fn after_load(&mut self) {
+        if let Some(ref bridge) = self.bridge {
+            bridge.clear_pending();
+            bridge.set_main(self.wanted, self.model_sha256);
+        }
         if self.active && (self.needs_rebuild() || self.unheard) {
             self.build();
         }
@@ -514,9 +784,19 @@ impl<C: Category> Plugin for ModeFx<C> {
     const STATE_VERSION: u32 = 2;
 
     fn new(host: Host) -> Self {
+        let raw_host = MainHost(crate::current_host());
         let default = Self::default_model();
+        let bridge = if C::DESCRIPTOR.id == c"org.oscairn.effects.reverb" {
+            let b = Arc::new(ReverbBridge::new(default));
+            crate::report_reverb_init(Arc::clone(&b));
+            Some(b)
+        } else {
+            None
+        };
         let mut s = ModeFx {
             host,
+            raw_host,
+            bridge,
             values: vec![0.0; C::PARAMS.len()],
             wanted: default,
             model_sha256: Sha256::EMPTY,
@@ -539,11 +819,21 @@ impl<C: Category> Plugin for ModeFx<C> {
     fn activate(&mut self, rate: f64, _max_frames: u32) {
         self.rate = rate;
         self.active = true;
+        if let Some(bridge) = self.bridge.as_ref() {
+            bridge.clear_pending();
+            let snap = bridge.snapshot();
+            bridge.set_active(true, rate);
+            self.select_model(snap.entry, snap.sha256);
+        }
         self.build();
         self.unheard = true;
     }
     fn deactivate(&mut self) {
         self.active = false;
+        if let Some(ref bridge) = self.bridge {
+            bridge.set_active(false, self.rate);
+            bridge.clear_pending();
+        }
         self.fx = None;
         self.fx_model = None;
     }
@@ -593,6 +883,25 @@ impl<C: Category> Plugin for ModeFx<C> {
     }
     fn render(&mut self, block: &mut Block) {
         let _ftz = Ftz::new();
+        let pending_update = self.bridge.as_ref().and_then(|bridge| bridge.take_pending_audio(&mut self.fx));
+        if let Some((entry, sha256)) = pending_update {
+            self.fx_model = Some(entry);
+            self.select_model(entry, sha256);
+            self.load_values();
+            if let Some(fx) = self.fx.as_mut() {
+                fx.initialize();
+            }
+            let params = block.params();
+            params.set(TYPE_PARAM_ID, entry.effect_type as f64);
+            if let Some(mode) = entry.legacy_mode {
+                params.set(MODE_PARAM_ID, mode as f64);
+            }
+            self.rescan |= CLAP_PARAM_RESCAN_VALUES;
+            if !self.asked {
+                self.asked = true;
+                self.host.request_callback();
+            }
+        }
         if self.needs_rebuild() && !self.asked {
             self.asked = true;
             self.host.request_callback();
@@ -630,30 +939,51 @@ impl<C: Category> Plugin for ModeFx<C> {
     }
     fn on_main_thread(&mut self) {
         self.asked = false;
+        if let Some(ref bridge) = self.bridge {
+            bridge.reclaim();
+        }
         if self.active && self.needs_rebuild() {
             self.build();
+        }
+        if let Some(ref bridge) = self.bridge {
+            bridge.set_main(self.wanted, self.model_sha256);
         }
         if self.rescan != 0 {
             self.host.rescan_params(std::mem::take(&mut self.rescan));
         }
     }
     fn save(&self, body: &mut Vec<u8>) {
-        encode_model_body(body, self.wanted.effect_type, self.wanted.model_id, self.model_sha256.as_str());
+        if let Some(ref bridge) = self.bridge {
+            let snap = bridge.snapshot();
+            encode_model_body(body, snap.entry.effect_type, snap.entry.model_id, snap.sha256.as_str());
+        } else {
+            encode_model_body(body, self.wanted.effect_type, self.wanted.model_id, self.model_sha256.as_str());
+        }
     }
     fn load(&mut self, _version: u32, body: &[u8], params: &Params) -> Result<(), String> {
         let (entry, sha256) = match decode_state_model_body(body).map_err(str::to_owned)? {
-            Some(choice) => match Self::model_by_id(choice.model_id) {
-                Some(entry) => (entry, Sha256::from_str(choice.sha256)),
-                None => {
-                    let fallback = Self::default_model_for_type(choice.effect_type)
-                        .or_else(|| Self::model_by_legacy_mode(params.get(MODE_PARAM_ID).round() as u32))
-                        .unwrap_or_else(Self::default_model);
-                    (fallback, Sha256::EMPTY)
+            Some(choice) => {
+                if self.bridge.is_some() {
+                    self.resolve_reverb_model(choice.model_id, choice.sha256, choice.effect_type)
+                } else {
+                    match Self::model_by_id(choice.model_id) {
+                        Some(entry) => (entry, Sha256::from_str(choice.sha256)),
+                        None => {
+                            let fallback = Self::default_model_for_type(choice.effect_type)
+                                .or_else(|| Self::model_by_legacy_mode(params.get(MODE_PARAM_ID).round() as u32))
+                                .unwrap_or_else(Self::default_model);
+                            (fallback, Sha256::EMPTY)
+                        }
+                    }
                 }
-            },
+            }
             None => {
                 let entry = Self::model_by_legacy_mode(params.get(MODE_PARAM_ID).round() as u32).unwrap_or_else(Self::default_model);
-                (entry, Sha256::EMPTY)
+                if self.bridge.is_some() && !entry.built_in {
+                    self.resolve_reverb_model(entry.model_id, "", entry.effect_type)
+                } else {
+                    (entry, Sha256::EMPTY)
+                }
             }
         };
         self.sync_params_for_model(params, entry);
@@ -685,10 +1015,15 @@ impl<C: Category> Plugin for ModeFx<C> {
             // As the C++ build: the value as a float, clamped.
             params.set(id, v as f32 as f64);
         }
-        let entry = Self::model_by_legacy_mode(params.get(MODE_PARAM_ID).round() as u32).unwrap_or_else(Self::default_model);
+        let legacy = Self::model_by_legacy_mode(params.get(MODE_PARAM_ID).round() as u32).unwrap_or_else(Self::default_model);
+        let (entry, sha256) = if self.bridge.is_some() && !legacy.built_in {
+            self.resolve_reverb_model(legacy.model_id, "", legacy.effect_type)
+        } else {
+            (legacy, Sha256::EMPTY)
+        };
         self.sync_params_for_model(params, entry);
         self.take_values(params);
-        self.select_model(entry, Sha256::EMPTY);
+        self.select_model(entry, sha256);
         self.after_load();
         Ok(())
     }
