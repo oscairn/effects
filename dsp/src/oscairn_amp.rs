@@ -303,7 +303,9 @@ impl OscairnAmp {
     fn process_samples(&mut self, s: Settings, left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) -> ([f32; BLOCK], [f32; BLOCK]) {
         let attack = 1.0 - math::exp(-1.0 / (ATTACK_SECONDS * self.rate));
         let release = 1.0 - math::exp(-1.0 / (RELEASE_SECONDS * self.rate));
-        let compression = volume(s.sustain / 10.0);
+        // The task permits a simple one-pole envelope compressor; sustain is
+        // normalized directly over its documented 0..10 range.
+        let compression = s.sustain / 10.0;
         let amount = (s.drive / 10.0) as f32;
         // CLEAN.b and CRUNCH.b are the mode gains in AmpChain (`amp_chain.rs:305-330`);
         // the 1 + 4 x amount law and normalization are `overdrive.rs:102-107`.
@@ -422,6 +424,7 @@ impl Kernel for OscairnAmp {
     }
 
     fn at_rest(&self) -> bool {
+        // The envelope rest floor is the existing compressor's REST_LEVEL (`comp.rs:30`).
         self.line_sound == 0 && self.envelope < 1e-7
     }
 }
