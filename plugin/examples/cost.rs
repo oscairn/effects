@@ -111,7 +111,16 @@ fn stage_models() {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(folder);
         for entry in std::fs::read_dir(&src).unwrap() {
             let entry = entry.unwrap();
-            std::fs::copy(entry.path(), models.join(entry.file_name())).unwrap();
+            let dst = models.join(entry.file_name());
+            if entry.path().is_dir() {
+                std::fs::create_dir_all(&dst).unwrap();
+                for sub in std::fs::read_dir(entry.path()).unwrap() {
+                    let sub = sub.unwrap();
+                    std::fs::copy(sub.path(), dst.join(sub.file_name())).unwrap();
+                }
+            } else {
+                std::fs::copy(entry.path(), dst).unwrap();
+            }
         }
     }
     let path = CString::new(dir.join("oscairn-effects.clap").to_str().unwrap()).unwrap();

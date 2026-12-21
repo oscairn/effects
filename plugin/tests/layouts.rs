@@ -42,7 +42,11 @@ fn elements(layout: &Value) -> Vec<(&str, &Value)> {
 }
 
 fn ids(layout: &Value) -> Vec<u64> {
-    elements(layout).iter().map(|(_, e)| e["parameter"]["id"].as_u64().expect("every element names a parameter by id")).collect()
+    elements(layout)
+        .iter()
+        .filter(|(_, e)| e["element"] != "item-picker")
+        .map(|(_, e)| e["parameter"]["id"].as_u64().expect("every parameter element names a parameter by id"))
+        .collect()
 }
 
 #[test]
@@ -55,7 +59,13 @@ fn layouts_are_version_1_files_that_fit_the_fantom() {
         assert!(w <= 640 && h <= 340, "{name}: minimum {w}x{h} does not fit the FANTOM's Part Edit area");
         assert!(l["pages"].as_array().unwrap().len() <= 16, "{name}");
         for (page, e) in elements(&l) {
-            assert!(["knob", "slider", "switch", "list"].contains(&e["element"].as_str().unwrap()), "{name} {page}: {e}");
+            let kind = e["element"].as_str().unwrap();
+            assert!(["knob", "slider", "switch", "list", "item-picker"].contains(&kind), "{name} {page}: {e}");
+            if kind == "item-picker" {
+                assert!(e["id"].as_str().is_some_and(|s| !s.is_empty()), "{name} {page}: item-picker missing id");
+                assert!(e["type"].as_str().is_some_and(|s| !s.is_empty()), "{name} {page}: item-picker missing type");
+                assert!(e["maxVersion"].as_u64().is_some_and(|v| v >= 1), "{name} {page}: item-picker missing maxVersion");
+            }
         }
     }
 }
@@ -77,7 +87,8 @@ fn every_id_exists_and_every_visible_parameter_is_on_a_page() {
 fn no_page_shows_a_parameter_twice() {
     for (name, _) in plugins() {
         for page in read(name)["pages"].as_array().unwrap() {
-            let ids: Vec<u64> = page["elements"].as_array().unwrap().iter().map(|e| e["parameter"]["id"].as_u64().unwrap()).collect();
+            let ids: Vec<u64> =
+                page["elements"].as_array().unwrap().iter().filter(|e| e["element"] != "item-picker").map(|e| e["parameter"]["id"].as_u64().unwrap()).collect();
             assert_eq!(ids.iter().collect::<BTreeSet<_>>().len(), ids.len(), "{name} {}: a parameter twice", page["title"]);
         }
     }
