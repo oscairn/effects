@@ -9,7 +9,9 @@
 //! - the tank is a loop through both sides: an all-pass, a line, damping low-pass, low shelf, an all-pass, a line,
 //!   then the other side times the loop gain;
 //! - the output is the reflections and taps of the tank's lines, balanced by ER/Rev balance, mixed across the sides,
-//!   through a first-order LPF, times a level, then dry/wet mixed (cosine/sine, exact at the ends).
+//!   through a first-order LPF, times a level, then dry/wet mixed by the ms delays' law (unity for both at the centre,
+//!   the side being turned down falling as a square).
+use crate::cross::ms_balance;
 use crate::hall::{round_f32, FirstOrder, Line, LineBuf, Ramp};
 use crate::math::{self, PI};
 use crate::{Kernel, BLOCK, MAX_PARAMS};
@@ -74,7 +76,7 @@ pub const HALL_B: Fit = Fit {
     shelf_ratio: 1.235,
     er_level: 0.6589,
     rev_level: 1.46,
-    level_db: -6.0,
+    level_db: -7.72,
 };
 
 pub const STAGE_A: Fit = Fit {
@@ -132,7 +134,7 @@ pub const HALL_C: Fit = Fit {
     shelf_ratio: 1.098,
     er_level: 0.7768,
     rev_level: 1.922,
-    level_db: -6.0,
+    level_db: -2.47,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -412,24 +414,10 @@ impl Core {
         self.in_g.to(f.in_ap_at_4 * math::round(q.density).clamp(0.0, 4.0) / 4.0, n, now);
         self.level.to(math::powf(10.0, f.level_db / 20.0), n, now);
         self.cross_g.to(f.cross, n, now);
-        let mx = math::round(q.mix).clamp(-63.0, 63.0);
-        let xm = (mx + 63.0) / 126.0;
-        let dry_t = if mx >= 63.0 {
-            0.0
-        } else if mx <= -63.0 {
-            1.0
-        } else {
-            math::cos(PI / 2.0 * xm)
-        };
-        let wet_t = if mx >= 63.0 {
-            1.0
-        } else if mx <= -63.0 {
-            0.0
-        } else {
-            math::sin(PI / 2.0 * xm)
-        };
-        self.dry_g.to(dry_t, n, now);
-        self.wet_g.to(wet_t, n, now);
+        // measured on the reference at 14 settings, on the hall and the stage: within 0.001 of this law
+        let bal = ms_balance(math::round(q.mix).clamp(-63.0, 63.0));
+        self.dry_g.to(bal.dry, n, now);
+        self.wet_g.to(bal.wet, n, now);
         self.hp_on = q.hpf > 20.5;
         self.lp_on = q.lpf < 19999.5;
         for s in 0..2 {

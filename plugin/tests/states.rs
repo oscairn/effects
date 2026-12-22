@@ -3,7 +3,7 @@
 //! published Effects version saved, for a plugin this build has, loads; every parameter reads back as saved; the
 //! render is finite; and where the state has a render digest (.render, written by that version's own build: the RMS of
 //! each 1200 frames, left then right) and the state's mode is ported, the port's render matches it within a relative
-//! 1e-4. Every state of 0.2.0 and later has one; the release's RFC 0043 claim (release/release.conf) starts no earlier. Then each
+//! 1e-4 (reverb modes 3-6 were recalibrated after 0.9.0: their digests are that build's). Every state of 0.2.0 and later has one; the release's RFC 0043 claim (release/release.conf) starts no earlier. Then each
 //! state saved again by the port loads into a fresh instance and renders the same, bit for bit.
 use oscairn_effects::clap_entry;
 use oscairn_plugin::clap_sys::ext::params::{clap_plugin_params, CLAP_EXT_PARAMS};

@@ -40,7 +40,9 @@ this build" (`plugin/tests/states.rs`): it must load, every parameter must read 
 saved, and the plugin must render a finite signal. Every state of 0.2.0 and later also has a
 `.render` file written by that version's own published macOS arm64 build: the RMS of each 1200
 samples of the left, then the right channel, for the test's own signal at 48 kHz in 37-sample
-blocks. The current build must match within a relative 1e-4.
+blocks. The current build must match within a relative 1e-4. The exceptions are the reverb's `mode-3` to `mode-6`,
+whose sound was changed on purpose after 0.9.0 (Hall A's tank, Hall B's and Hall C's level, the tank modes' Mix
+law): their `.render` files are written by the build that made the change.
 
 The states of package 0.2.0, 0.2.1 and 0.3.9 were made with their published builds (release asset sha256 as in the
 release record) by `effects-compare save <build> <plugin id> <state> <out>`: the state of the
