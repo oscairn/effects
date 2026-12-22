@@ -265,6 +265,7 @@ impl Core {
             balance: 0.0,
             high_damp: 1.0,
             mix: 63.0,
+            feedback: 0.0,
         };
         self.t.set(&ts);
         let n = self.t.fade_len;
