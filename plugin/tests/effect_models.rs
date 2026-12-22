@@ -525,7 +525,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 10), (&AMP_SPEC, 2)];
+        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 11), (&AMP_SPEC, 4)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -1301,10 +1301,11 @@ fn slice10_chorus_builtin_models_select_without_yamaha_and_stay_allocation_free(
     }
 }
 
-#[test]
-fn flanger_and_phaser_models_select_save_and_stay_allocation_free() {
-    let plugin = "org.oscairn.effects.chorus";
-    let items = shipped_yamaha_bridge_items(&CHORUS_SPEC);
+/// Every `(item id, Type, built-in id)`: the item selects, saves and loads, clearing it leaves the Type's built-in model,
+/// and neither allocates on the audio thread.
+fn models_select_save_and_stay_allocation_free(spec: &BridgeFormatSpec, rows: &[(&str, u32, &str)]) {
+    let plugin = spec.plugin_id;
+    let items = shipped_yamaha_bridge_items(spec);
     let no_alloc = |h: &Draft5EffectHost, what: &str| {
         let (mut il, mut ir, mut ol, mut or) = ([0.1f32; 64], [-0.1f32; 64], [0.0f32; 64], [0.0f32; 64]);
         THREAD_ALLOCS.with(|c| c.set(0));
@@ -1323,29 +1324,22 @@ fn flanger_and_phaser_models_select_save_and_stay_allocation_free() {
         assert!((16..4096).any(|i| (out[0][i] - input[0][i - 16]).abs() > 1e-3), "{what} is pass-through");
         out
     };
-    for (kernel, effect_type, built_in) in [
-        ("vcm-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
-        ("classic-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
-        ("tempo-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
-        ("vcm-phaser-stereo", 4, "org.oscairn.chorus.oscairn-phaser"),
-        ("vcm-phaser-mono", 4, "org.oscairn.chorus.oscairn-phaser"),
-    ] {
-        let id = format!("org.oscairn.chorus.yamaha-{kernel}");
+    for &(id, effect_type, built_in) in rows {
         let item = items.iter().find(|i| i.id == id).unwrap();
         let h = Draft5EffectHost::new(plugin, items.clone());
-        h.set_item(DEFAULT_MODEL_PICKER_ID, CHORUS_MODEL_FORMAT, Some(&make_oscairn_item(item))).unwrap();
-        no_alloc(&h, &id);
+        h.set_item(DEFAULT_MODEL_PICKER_ID, spec.format, Some(&make_oscairn_item(item))).unwrap();
+        no_alloc(&h, id);
         assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID), Some((item.id.clone(), item.sha256.clone())));
         assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
-        audible(&h, &id);
+        audible(&h, id);
 
         let loaded = Draft5EffectHost::new(plugin, items.clone());
         assert!(loaded.load(&h.save()), "{id}");
-        no_alloc(&loaded, &id);
+        no_alloc(&loaded, id);
         assert_eq!(loaded.get_item(DEFAULT_MODEL_PICKER_ID), Some((item.id.clone(), item.sha256.clone())), "{id} after load");
         assert_eq!(loaded.param_value(TYPE_PARAM_ID), effect_type as f64);
 
-        h.set_item(DEFAULT_MODEL_PICKER_ID, CHORUS_MODEL_FORMAT, None).unwrap();
+        h.set_item(DEFAULT_MODEL_PICKER_ID, spec.format, None).unwrap();
         no_alloc(&h, built_in);
         assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none());
         assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
@@ -1355,4 +1349,30 @@ fn flanger_and_phaser_models_select_save_and_stay_allocation_free() {
         assert_eq!((choice.effect_type, choice.model_id), (effect_type, built_in));
         audible(&h, built_in);
     }
+}
+
+#[test]
+fn chorus_types_without_a_mode_select_save_and_stay_allocation_free() {
+    models_select_save_and_stay_allocation_free(
+        &CHORUS_SPEC,
+        &[
+            ("org.oscairn.chorus.yamaha-vcm-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
+            ("org.oscairn.chorus.yamaha-classic-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
+            ("org.oscairn.chorus.yamaha-tempo-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
+            ("org.oscairn.chorus.yamaha-vcm-phaser-stereo", 4, "org.oscairn.chorus.oscairn-phaser"),
+            ("org.oscairn.chorus.yamaha-vcm-phaser-mono", 4, "org.oscairn.chorus.oscairn-phaser"),
+            ("org.oscairn.chorus.yamaha-pitch-change", 5, "org.oscairn.chorus.oscairn-pitch-shifter"),
+        ],
+    );
+}
+
+#[test]
+fn lo_fi_and_enhancer_models_select_save_and_stay_allocation_free() {
+    models_select_save_and_stay_allocation_free(
+        &AMP_SPEC,
+        &[
+            ("org.oscairn.amp.yamaha-lo-fi", 2, "org.oscairn.amp-chain.oscairn-lo-fi"),
+            ("org.oscairn.amp.yamaha-harmonic-enhancer", 3, "org.oscairn.amp-chain.oscairn-harmonic-enhancer"),
+        ],
+    );
 }

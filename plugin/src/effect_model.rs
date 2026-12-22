@@ -185,7 +185,7 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: CHORUS_MODEL_FORMAT,
     folder_suffix: ".ochorus-model",
     log_label: "chorus",
-    types: &[(0, "Chorus"), (1, "Dual Modulator"), (2, "Detune"), (3, "Flanger"), (4, "Phaser")],
+    types: &[(0, "Chorus"), (1, "Dual Modulator"), (2, "Detune"), (3, "Flanger"), (4, "Phaser"), (5, "Pitch Shifter")],
     kernels: &[
         ("chorus-a", "org.oscairn.chorus.yamaha-g-chorus"),
         ("chorus-b", "org.oscairn.chorus.yamaha-spx-chorus"),
@@ -197,6 +197,7 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("tempo-flanger", "org.oscairn.chorus.yamaha-tempo-flanger"),
         ("vcm-phaser-stereo", "org.oscairn.chorus.yamaha-vcm-phaser-stereo"),
         ("vcm-phaser-mono", "org.oscairn.chorus.yamaha-vcm-phaser-mono"),
+        ("pitch-change", "org.oscairn.chorus.yamaha-pitch-change"),
     ],
 };
 
@@ -205,8 +206,13 @@ pub const AMP_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: AMP_MODEL_FORMAT,
     folder_suffix: ".oamp-model",
     log_label: "amp",
-    types: &[(0, "Amp"), (1, "Clean Combo")],
-    kernels: &[("amp-chain", "org.oscairn.amp.yamaha-multi-fx"), ("jazz-combo", "org.oscairn.amp.yamaha-jazz-combo")],
+    types: &[(0, "Amp"), (1, "Clean Combo"), (2, "Lo-Fi"), (3, "Harmonic Enhancer")],
+    kernels: &[
+        ("amp-chain", "org.oscairn.amp.yamaha-multi-fx"),
+        ("jazz-combo", "org.oscairn.amp.yamaha-jazz-combo"),
+        ("lo-fi", "org.oscairn.amp.yamaha-lo-fi"),
+        ("harmonic-enhancer", "org.oscairn.amp.yamaha-harmonic-enhancer"),
+    ],
 };
 
 /// All seven compiled-kernel bridge format specifications (every Slice 6 + 9a + 9b effect model type).

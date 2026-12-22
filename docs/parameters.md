@@ -537,7 +537,7 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 5.0 | 1.0 | yes | Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha G Chorus (Chorus), 2 Yamaha SPX Chorus (Chorus), 3 Yamaha 2 Modulator (Dual Modulator), 4 Yamaha Symphonic (Chorus), 5 Yamaha Ensemble Detune (Detune). |
-| 2 | Type | 0.0 | 4.0 | 0.0 | yes | Chorus, Dual Modulator, Detune, Flanger, Phaser | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser. |
+| 2 | Type | 0.0 | 5.0 | 0.0 | yes | Chorus, Dual Modulator, Detune, Flanger, Phaser, Pitch Shifter | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter. |
 | 256 | LFO Speed | 0.0 | 39.709999084472656 | 0.21028518676757812 | no | 0.00 Hz to 39.71 Hz | Yamaha G Chorus | no | no | Yamaha G Chorus LFO Speed control. |
 | 257 | PM Depth | 0.0 | 127.0 | 54.0 | yes | 0 to 127 | Yamaha G Chorus | no | no | Yamaha G Chorus PM Depth control. |
 | 258 | Feedback | -63.0 | 63.0 | 9.0 | yes | -63 to 63 | Yamaha G Chorus | no | no | Yamaha G Chorus Feedback control. |
@@ -649,15 +649,28 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | 2564 | Stage | 0.0 | 5.0 | 0.0 | yes | 4, 6, 8, 10, 12, 16 | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Stage control. |
 | 2565 | Phaser Mode | 1.0 | 3.0 | 1.0 | yes | 1, 2, 3 | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Phaser Mode control. |
 | 2566 | Color | 0.0 | 127.0 | 38.0 | yes | 0 to 127 | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Color control. |
+| 2816 | Pitch 1 | -24.0 | 24.0 | 0.0 | yes | -24 st to 24 st | Pitch Shifter | no | no | Pitch Shifter Pitch 1: voice 1's shift in semitones. |
+| 2817 | Fine 1 | -50.0 | 50.0 | -8.0 | yes | -50 ct to 50 ct | Pitch Shifter | no | no | Pitch Shifter Fine 1: voice 1's shift in cents, on top of Pitch. |
+| 2818 | Delay 1 | 0.10000000149011612 | 400.0 | 0.10000000149011612 | no | 0.1 ms to 400.0 ms | Pitch Shifter | no | no | Pitch Shifter Delay 1: voice 1's delay. |
+| 2819 | Feedback 1 | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Pitch Shifter | no | no | Pitch Shifter Feedback 1: how much of voice 1 goes round again; negative turns it over. |
+| 2820 | Pitch 2 | -24.0 | 24.0 | 0.0 | yes | -24 st to 24 st | Pitch Shifter | no | no | Pitch Shifter Pitch 2: voice 2's shift in semitones. |
+| 2821 | Fine 2 | -50.0 | 50.0 | 8.0 | yes | -50 ct to 50 ct | Pitch Shifter | no | no | Pitch Shifter Fine 2: voice 2's shift in cents, on top of Pitch. |
+| 2822 | Delay 2 | 0.10000000149011612 | 400.0 | 0.10000000149011612 | no | 0.1 ms to 400.0 ms | Pitch Shifter | no | no | Pitch Shifter Delay 2: voice 2's delay. |
+| 2823 | Feedback 2 | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Pitch Shifter | no | no | Pitch Shifter Feedback 2: how much of voice 2 goes round again; negative turns it over. |
+| 2824 | Pan 1 | -63.0 | 63.0 | -39.0 | yes | -63 to 63 | Pitch Shifter | no | no | Pitch Shifter Pan 1: voice 1's place, left (-63) to right (63). |
+| 2825 | Level 1 | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Pitch Shifter | no | no | Pitch Shifter Level 1: voice 1's level, with the square of the value. |
+| 2826 | Pan 2 | -63.0 | 63.0 | 39.0 | yes | -63 to 63 | Pitch Shifter | no | no | Pitch Shifter Pan 2: voice 2's place, left (-63) to right (63). |
+| 2827 | Level 2 | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Pitch Shifter | no | no | Pitch Shifter Level 2: voice 2's level, with the square of the value. |
+| 2828 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Pitch Shifter | no | no | Pitch Shifter Mix: dry (-63) to shifted (63). |
 
 ## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
 
-Set 1 is the Amp Type's; set 2, Clean Combo, belongs to a Type that has no Mode. Ids are `set << 8 | index`.
+Set 1 is the Amp Type's; sets 2 to 4, Clean Combo, Lo-Fi and Harmonic Enhancer, belong to Types that have no Mode. Ids are `set << 8 | index`.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 1.0 | 1.0 | yes | Yamaha Multi FX | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Amp) and model (Yamaha Multi FX). |
-| 2 | Type | 0.0 | 1.0 | 0.0 | yes | Amp, Clean Combo | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp, 1 Clean Combo. |
+| 2 | Type | 0.0 | 3.0 | 0.0 | yes | Amp, Clean Combo, Lo-Fi, Harmonic Enhancer | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer. |
 | 256 | Compressor Sustain | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Compressor Sustain control. |
 | 257 | Distortion | 0.0 | 2.0 | 1.0 | yes | Off, Clean 1, Crunch 1 | Yamaha Multi FX | no | no | Yamaha Multi FX Distortion control. |
 | 258 | Drive | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Drive control. |
@@ -683,6 +696,19 @@ Set 1 is the Amp Type's; set 2, Clean Combo, belongs to a Type that has no Mode.
 | 523 | Vib Speed | 0.0 | 10.0 | 7.5 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Vib Speed: the vibrato's speed, about 2 to 10 Hz; the chorus ignores it. |
 | 524 | Depth | 0.0 | 10.0 | 5.0 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Depth: how far the chorus or the vibrato bends. |
 | 525 | Output Level | 0.0 | 127.0 | 84.0 | yes | 0 to 127 | Clean Combo | no | no | Clean Combo Output Level: the level after the amplifier, with the square of the value. |
+| 768 | Sample Rate | 344.53125 | 44100.0 | 14700.0 | no | 345 Hz to 44100 Hz | Lo-Fi | no | no | Lo-Fi Sample Rate: how often the sound is sampled; between samples it is held. 44100 Hz holds nothing. |
+| 769 | Word Length | 1.0 | 127.0 | 100.0 | yes | 1 to 127 | Lo-Fi | no | no | Lo-Fi Word Length: how coarse the converter is: 1 is the coarsest, 127 clean. The Yamaha model limits how fast the signal may move, the Oscairn one rounds it. |
+| 770 | Output Level | -6.0 | 36.0 | -1.0 | no | -6 dB to 36 dB | Lo-Fi | no | no | Lo-Fi Output Level: the level of the processed signal. |
+| 771 | Low-pass Cutoff | 63.0 | 20000.0 | 14000.0 | no | 63 Hz to 20000 Hz | Lo-Fi | no | no | Lo-Fi Low-pass Cutoff: the low-pass ahead of the converter. |
+| 772 | Filter Type | 0.0 | 5.0 | 1.0 | yes | Thru, Power Bass, Radio, Telephone, Clean, Low | Lo-Fi | no | no | Lo-Fi Filter Type: the tone of the processed signal. |
+| 773 | Resonance | 1.0 | 12.0 | 12.0 | no | 1.0 to 12.0 | Lo-Fi | no | no | Lo-Fi Resonance: the low-pass's peak. |
+| 774 | Bit Assign | 0.0 | 6.0 | 0.0 | yes | 0, 1, 2, 3, 4, 5, 6 | Lo-Fi | no | no | Lo-Fi Bit Assign: makes the converter finer by a factor of two per step. |
+| 775 | Emphasis | 0.0 | 1.0 | 1.0 | yes | Off, On | Lo-Fi | no | no | Lo-Fi Emphasis: raises the treble ahead of the converter and lowers it after. |
+| 776 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Lo-Fi | no | no | Lo-Fi Mix: dry (-63) to processed (63). |
+| 777 | Input Mode | 0.0 | 1.0 | 1.0 | yes | Mono, Stereo | Lo-Fi | no | no | Lo-Fi Input Mode: whether the processed signal starts from both sides' mean. |
+| 1024 | High-pass Frequency | 500.0 | 16000.0 | 3200.0 | no | 500 Hz to 16000 Hz | Harmonic Enhancer | no | no | Harmonic Enhancer High-pass Frequency: where the treble that makes the harmonics begins. |
+| 1025 | Drive | 0.0 | 127.0 | 10.0 | yes | 0 to 127 | Harmonic Enhancer | no | no | Harmonic Enhancer Drive: how hard that treble is driven; 0 is silent. |
+| 1026 | Mix Level | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Harmonic Enhancer | no | no | Harmonic Enhancer Mix Level: how much of it is added to the untouched signal. |
 
 ## Overdrive (no plugin yet)
 
