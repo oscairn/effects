@@ -525,7 +525,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 11), (&AMP_SPEC, 9)];
+        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 5), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 12), (&AMP_SPEC, 10)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -876,10 +876,10 @@ fn missing_yamaha_reverb_models_fall_back_to_oscairn_and_log_warning() {
 #[test]
 fn slice9b_eq_item_choice_builtin_parametric_eq_zero_alloc_and_missing_fallback() {
     let items = shipped_yamaha_bridge_items(&EQ_SPEC);
-    assert_eq!(items.len(), 4, "expected 4 Yamaha EQ bridge items in Models-Yamaha/");
+    assert_eq!(items.len(), 5, "expected 5 Yamaha EQ bridge items in Models-Yamaha/");
     let h = Draft5EffectHost::new("org.oscairn.effects.eq", items.clone());
 
-    // Switch through all 4 Yamaha EQ models and verify get_item + zero audio-thread allocations.
+    // Switch through the 4 Yamaha models of the Parametric EQ Type and verify get_item + zero audio-thread allocations.
     let mut il = vec![0.1f32; 64];
     let mut ir = vec![-0.1f32; 64];
     let mut ol = vec![0.0f32; 64];
@@ -1367,17 +1367,24 @@ fn chorus_types_without_a_mode_select_save_and_stay_allocation_free() {
             ("org.oscairn.chorus.yamaha-vcm-phaser-stereo", 4, "org.oscairn.chorus.oscairn-phaser"),
             ("org.oscairn.chorus.yamaha-vcm-phaser-mono", 4, "org.oscairn.chorus.oscairn-phaser"),
             ("org.oscairn.chorus.yamaha-pitch-change", 5, "org.oscairn.chorus.oscairn-pitch-shifter"),
+            ("org.oscairn.chorus.yamaha-tech-modulation", 6, "org.oscairn.chorus.oscairn-tech-modulation"),
         ],
     );
 }
 
 #[test]
-fn lo_fi_and_enhancer_models_select_save_and_stay_allocation_free() {
+fn amp_chain_effects_select_save_and_stay_allocation_free() {
     models_select_save_and_stay_allocation_free(
         &AMP_SPEC,
         &[
             ("org.oscairn.amp.yamaha-lo-fi", 2, "org.oscairn.amp-chain.oscairn-lo-fi"),
             ("org.oscairn.amp.yamaha-harmonic-enhancer", 3, "org.oscairn.amp-chain.oscairn-harmonic-enhancer"),
+            ("org.oscairn.amp.yamaha-comp-distortion-delay", 9, "org.oscairn.amp-chain.oscairn-comp-distortion-delay"),
         ],
     );
+}
+
+#[test]
+fn control_filter_models_select_save_and_stay_allocation_free() {
+    models_select_save_and_stay_allocation_free(&EQ_SPEC, &[("org.oscairn.eq.yamaha-control-filter", 1, "org.oscairn.eq.oscairn-control-filter")]);
 }

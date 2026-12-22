@@ -120,6 +120,9 @@ parallel/feedback boost-cut network) is also a **model under `Parametric EQ`**, 
 
 Neutral Oscairn model: series RBJ biquads over the 8-band pool.
 
+A second Type, Control Filter (parameter set 6, no Mode), has a neutral model and Yamaha Control Filter: one resonant
+filter, low-pass, high-pass or band-pass, played by its cutoff (`dsp/src/control_filter.rs`).
+
 **UI**: `org.oscairn.effects.eq`'s `Layouts/` will include an interactive EQ response-curve widget (RFC 0051 Slint
 widget, zero idle CPU). Live audio spectrum overlay (RTA) is tracked as a follow-up host+widget feature.
 
@@ -163,9 +166,9 @@ Neutral Oscairn (decision 3): every type (`Chorus`, `Dual Modulator`, `Detune`) 
 so built-in Oscairn models have full feature parity with maker models — no maker-only types.
 
 Types without a legacy mode, each with a built-in `Oscairn` model: Flanger (Yamaha VCM Flanger, Yamaha Classic Flanger,
-Yamaha Tempo Flanger), Phaser (Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono) and Pitch Shifter (Yamaha Pitch
-Change). The built-in flanger uses the Classic model's parameters, the built-in phaser the Stereo model's, and the two
-pitch shifters share theirs.
+Yamaha Tempo Flanger), Phaser (Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono), Pitch Shifter (Yamaha Pitch Change)
+and Tech Modulation (Yamaha Tech Modulation, set 12). The built-in flanger uses the Classic model's parameters, the
+built-in phaser the Stereo model's, and the models of the other two types share theirs.
 
 ### Amp Chain (`org.oscairn.effects.amp-chain`, `amp-model`, 1 mode)
 
@@ -190,6 +193,9 @@ and one mono frame (`dsp/src/mono_amp.rs`):
 | Lead Stack (7) | Yamaha British Lead | `dsp/src/lead_stack.rs` |
 | Stereo Preamp (8) | Yamaha Small Stereo, on the stages of Yamaha Multi FX | `dsp/src/stereo_preamp.rs` |
 | Amp Simulator (9) | Yamaha Amp Simulator 1 | `dsp/src/amp_simulator.rs` |
+
+Comp Distortion Delay (set 10, no Mode) is a compressor, a drive and an echo in one: its neutral model runs the neutral
+Amp Simulator's drive, and Yamaha Comp Distortion Delay its own (`dsp/src/distortion_delay.rs`).
 
 ### Oscairn Rotary (`org.oscairn.rotary`, `rotary-model`)
 
