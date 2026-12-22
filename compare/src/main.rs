@@ -181,8 +181,20 @@ fn reference_text(text: Option<String>) -> Option<String> {
     text.map(|s| reference_name(&s).to_owned())
 }
 
-/// The parameter sets the C++ build never had: the built-in 8-band EQ's and those of the Types without a legacy Mode.
-const PORT_ONLY: [&str; 4] = ["Parametric EQ", "Multiband Compressor", "Clean Combo", "Analog Delay"];
+/// The parameter sets the C++ build never had: the built-in 8-band EQ's and those of the models without a legacy Mode.
+const PORT_ONLY: [&str; 11] = [
+    "Parametric EQ",
+    "Multiband Compressor",
+    "Clean Combo",
+    "Analog Delay",
+    "Yamaha REV-X Room",
+    "Yamaha SPX and R3 Room",
+    "Yamaha R3 Plate",
+    "Space Simulator",
+    "Gated Reverb",
+    "Reverse Reverb",
+    "Shimmer Reverb",
+];
 
 /// Parameters equal: every parameter from the C++ reference exists in the port with the same id, order, name, module,
 /// range, default, flags (except IS_HIDDEN, since the C++ build hides unselected modes' parameters at run time and the

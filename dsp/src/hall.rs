@@ -209,6 +209,15 @@ impl Ramp {
         }
         self.v
     }
+    /// The next value while a change ramps, the value as it stands otherwise.
+    #[inline(always)]
+    pub(crate) fn at<const RAMP: bool>(&mut self) -> f64 {
+        if RAMP {
+            self.next()
+        } else {
+            self.v
+        }
+    }
 }
 
 /// First-order sections (bilinear at the running rate); coefficients ramp, states persist.
@@ -254,6 +263,11 @@ impl FirstOrder {
         let s = math::powf(10.0, g_db / 40.0);
         let d = k / s + 1.0;
         self.set((k * s + 1.0) / d, (k * s - 1.0) / d, (k / s - 1.0) / d, n, now);
+    }
+    // High shelf: 1 at DC, gain g at high frequencies, the poles' corner at hz.
+    pub(crate) fn high_shelf(&mut self, hz: f64, g: f64, rate: f64, n: i32, now: bool) {
+        let k = math::tan(PI * hz.min(0.45 * rate) / rate);
+        self.set((k + g) / (k + 1.0), (k - g) / (k + 1.0), (k - 1.0) / (k + 1.0), n, now);
     }
     pub(crate) fn clear(&mut self) {
         self.x1 = 0.0;
