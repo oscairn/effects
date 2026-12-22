@@ -525,7 +525,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 15usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 5), (&AMP_SPEC, 2)];
+        [(&REVERB_SPEC, 15usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 10), (&AMP_SPEC, 2)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -1297,5 +1297,61 @@ fn slice10_chorus_builtin_models_select_without_yamaha_and_stay_allocation_free(
         let out = render_draft5(&h, 4096);
         assert!(out.iter().flatten().all(|x| x.is_finite()));
         assert!(out.iter().flatten().any(|&x| x != 0.0), "built-in Chorus produced silence for Type {effect_type}");
+    }
+}
+
+#[test]
+fn flanger_and_phaser_models_select_save_and_stay_allocation_free() {
+    let plugin = "org.oscairn.effects.chorus";
+    let items = shipped_yamaha_bridge_items(&CHORUS_SPEC);
+    let no_alloc = |h: &Draft5EffectHost, what: &str| {
+        let (mut il, mut ir, mut ol, mut or) = ([0.1f32; 64], [-0.1f32; 64], [0.0f32; 64], [0.0f32; 64]);
+        THREAD_ALLOCS.with(|c| c.set(0));
+        COUNT_THIS_THREAD.with(|c| c.set(true));
+        for _ in 0..64 {
+            h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+        }
+        COUNT_THIS_THREAD.with(|c| c.set(false));
+        assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "{what} allocated on the audio thread");
+        h.on_main_thread();
+    };
+    let audible = |h: &Draft5EffectHost, what: &str| {
+        let out = render_draft5(h, 4096);
+        assert!(out.iter().flatten().all(|x| x.is_finite()), "{what}");
+        let input = test_signal(4096);
+        assert!((16..4096).any(|i| (out[0][i] - input[0][i - 16]).abs() > 1e-3), "{what} is pass-through");
+        out
+    };
+    for (kernel, effect_type, built_in) in [
+        ("vcm-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
+        ("classic-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
+        ("tempo-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
+        ("vcm-phaser-stereo", 4, "org.oscairn.chorus.oscairn-phaser"),
+        ("vcm-phaser-mono", 4, "org.oscairn.chorus.oscairn-phaser"),
+    ] {
+        let id = format!("org.oscairn.chorus.yamaha-{kernel}");
+        let item = items.iter().find(|i| i.id == id).unwrap();
+        let h = Draft5EffectHost::new(plugin, items.clone());
+        h.set_item(DEFAULT_MODEL_PICKER_ID, CHORUS_MODEL_FORMAT, Some(&make_oscairn_item(item))).unwrap();
+        no_alloc(&h, &id);
+        assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID), Some((item.id.clone(), item.sha256.clone())));
+        assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
+        audible(&h, &id);
+
+        let loaded = Draft5EffectHost::new(plugin, items.clone());
+        assert!(loaded.load(&h.save()), "{id}");
+        no_alloc(&loaded, &id);
+        assert_eq!(loaded.get_item(DEFAULT_MODEL_PICKER_ID), Some((item.id.clone(), item.sha256.clone())), "{id} after load");
+        assert_eq!(loaded.param_value(TYPE_PARAM_ID), effect_type as f64);
+
+        h.set_item(DEFAULT_MODEL_PICKER_ID, CHORUS_MODEL_FORMAT, None).unwrap();
+        no_alloc(&h, built_in);
+        assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none());
+        assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
+        let saved = h.save();
+        let pos = saved.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
+        let choice = decode_state_model_body(&saved[pos..]).unwrap().unwrap();
+        assert_eq!((choice.effect_type, choice.model_id), (effect_type, built_in));
+        audible(&h, built_in);
     }
 }

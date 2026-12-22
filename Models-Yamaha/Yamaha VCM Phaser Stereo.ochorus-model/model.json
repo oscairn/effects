@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.chorus-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.chorus.yamaha-vcm-phaser-stereo",
+    "name": "Yamaha VCM Phaser Stereo",
+    "description": "Compiled kernel bridge for the Yamaha VCM Phaser Stereo model.",
+    "tags": [
+      "yamaha",
+      "phaser"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 4
+    }
+  },
+  "type": "Phaser",
+  "kernel": "vcm-phaser-stereo"
+}
