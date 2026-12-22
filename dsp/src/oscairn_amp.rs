@@ -4,7 +4,7 @@
 //!
 //! This is a new neutral kernel, not the Yamaha `AmpChain`. Its filter and
 //! delay constants are the existing Rust AmpChain setting laws
-//! (`dsp/src/amp_chain.rs:257-467`); the driven stage uses the measured 2x
+//! (`dsp/src/amp_chain.rs`); the driven stage uses the measured 2x
 //! curve and gain law in `dsp/src/overdrive.rs` and `dsp/src/oversample.rs`.
 //! All state is inline or in the host-provided `memory` slice.
 use crate::eq::{self, Biquad};
@@ -29,16 +29,16 @@ pub mod params {
 }
 
 const PI32: f64 = math::PI as f32 as f64;
-// AmpChain's compressor time constants (`amp_chain.rs:281-282`).
+// AmpChain's compressor time constants (`amp_chain.rs`, `compute_words`).
 const ATTACK_SECONDS: f64 = 0.0001;
 const RELEASE_SECONDS: f64 = 1.487;
-// AmpChain's maximum delay allocation and delay-time law (`amp_chain.rs:454,556-563`).
+// AmpChain's maximum delay allocation and delay-time law (`amp_chain.rs`, `compute_words` and `buffer_samples`).
 const MAX_DELAY_SECONDS: f64 = 0.675;
-// AmpChain's EQ_A high-frequency table (`amp_chain.rs:371-377`).
+// AmpChain's EQ_A high-frequency table (`amp_chain.rs`).
 const TONE_A: [f64; 5] = [1250.0, 500.0, 1500.0, 2300.0, 7000.0];
-// AmpChain's EQ_B high-frequency table (`amp_chain.rs:379-385`).
+// AmpChain's EQ_B high-frequency table (`amp_chain.rs`).
 const TONE_B: [f64; 5] = [470.0, 470.0, 470.0, 3150.0, 2000.0];
-// AmpChain CLEAN's presence law (`amp_chain.rs:305-317,343-359`).
+// AmpChain CLEAN's presence law (`amp_chain.rs`, `dist_words`).
 const PRESENCE_F2: [f64; 3] = [8500.0, 8500.0, 5000.0];
 const PRESENCE_G: [f64; 3] = [-5.5, -7.0, -12.0];
 
@@ -109,7 +109,7 @@ fn tan_k(hz: f64, rate: f64) -> f64 {
     math::tan(PI32 * hz / rate)
 }
 
-// The unquantized form of AmpChain's `section` (`amp_chain.rs:229-240`).
+// The unquantized form of AmpChain's `section` (`amp_chain.rs`).
 fn section(fz: f64, qz: f64, g: f64, fp: f64, qp: f64, rate: f64) -> [f64; 5] {
     let kp = tan_k(fp, rate);
     let d = 1.0 + kp / qp + kp * kp;
@@ -132,7 +132,7 @@ fn identity(b: &mut Biquad) {
     b.set(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
 }
 
-// AmpChain's output-level polynomial (`amp_chain.rs:190-197`). Zero is
+// AmpChain's output-level polynomial (`amp_chain.rs`, `volume`). Zero is
 // handled explicitly by the neutral kernel so Output Level 0 is silent.
 fn volume(x: f64) -> f64 {
     let mut v = x * f64::from_bits(0x3ffc_3fc9_3aee_4001) + f64::from_bits(0xbff6_fe98_f123_edfe);
@@ -143,7 +143,7 @@ fn volume(x: f64) -> f64 {
     v.clamp(0.0, 1.0)
 }
 
-// AmpChain's constant-power dry/wet polynomial (`amp_chain.rs:199-205`).
+// AmpChain's constant-power dry/wet polynomial (`amp_chain.rs`, `cos_level`).
 fn cos_level(x: f64) -> f64 {
     let mut v = x * f64::from_bits(0x3fc6_604f_78a5_2480) + f64::from_bits(0x3fb6_fceb_667e_4980);
     v = v * x + f64::from_bits(0xbff4_4e04_40fe_6e71);
@@ -176,14 +176,14 @@ fn presence_law(presence: f64) -> (f64, f64) {
 fn set_cabinet(cab: &mut [Biquad; 4], speaker: u32, rate: f64) {
     match speaker {
         1 => {
-            // Speaker A, AmpChain `amp_chain.rs:413-427`.
+            // Speaker A, AmpChain `amp_chain.rs` `SPEAKER_A`.
             set_section(&mut cab[0], section(0.0, 0.0, 1.0, 5800.0, 0.92, rate));
             set_section(&mut cab[1], section(1430.945, 1.734767, 1.645954, 1770.302, 1.400885, rate));
             eq::highpass1(&mut cab[2], rate, 60.0);
             eq::lowpass1(&mut cab[3], rate, 3350.0);
         }
         2 => {
-            // Speaker B, AmpChain `amp_chain.rs:428-442`.
+            // Speaker B, AmpChain `amp_chain.rs` `SPEAKER_B`.
             set_section(&mut cab[0], section(0.0, 0.0, 1.0, 4300.0, 1.1, rate));
             set_section(&mut cab[1], section(828.3597, 0.912838, 1.300046, 876.0021, 0.420153, rate));
             eq::highpass1(&mut cab[2], rate, 105.0);
@@ -224,7 +224,7 @@ impl OscairnAmp {
             // Pre-EQ A's bright end is EQ_A's 7000 Hz entry.
             eq::lowpass1(&mut self.pre_eq, self.rate, TONE_A[4]);
         } else {
-            // Pre-EQ B reuses AmpChain's mid-band section (`amp_chain.rs:415`).
+            // Pre-EQ B reuses AmpChain's mid-band section (`amp_chain.rs`, `SPEAKER_A`).
             set_section(&mut self.pre_eq, section(1430.945, 1.734767, 1.645954, 1770.302, 1.400885, self.rate));
         }
         eq::lowpass1(&mut self.tone, self.rate, tone_hz(s.tone, s.pre_eq));
@@ -272,7 +272,7 @@ impl OscairnAmp {
         let control = s.control / 127.0;
         let dry = cos_level(control * 0.5);
         let wet = cos_level(1.0 - control * 0.5);
-        // AmpChain's feedback law (`amp_chain.rs:453-463`), used for both
+        // AmpChain's feedback law (`amp_chain.rs`, `compute_words`), used for both
         // neutral delay modes so Mono Delay also has audible repeats.
         let feedback = math::powf(10.0, -seconds / 0.8);
         let mut write = self.write % size;
@@ -307,7 +307,7 @@ impl OscairnAmp {
         // normalized directly over its documented 0..10 range.
         let compression = s.sustain / 10.0;
         let amount = (s.drive / 10.0) as f32;
-        // CLEAN.b and CRUNCH.b are the mode gains in AmpChain (`amp_chain.rs:305-330`);
+        // CLEAN.b and CRUNCH.b are the mode gains in AmpChain (`amp_chain.rs`);
         // the 1 + 4 x amount law and normalization are `overdrive.rs:102-107`.
         let mode_gain = match s.distortion {
             1 => 1.45_f32,
@@ -364,7 +364,7 @@ fn output_sample(x: f64, gain: f64) -> f32 {
     if !y.is_finite() {
         return 0.0;
     }
-    // AmpChain clips its final output to this range (`amp_chain.rs:792-793`).
+    // AmpChain clips its final output to this range (`amp_chain.rs`).
     y.clamp(-1.0, 1.0) as f32
 }
 

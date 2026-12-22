@@ -525,7 +525,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 11), (&AMP_SPEC, 4)];
+        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 11), (&AMP_SPEC, 9)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -998,6 +998,11 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
     let cases = [
         (&DYNAMICS_SPEC, 1, "org.oscairn.dynamics.oscairn-multiband", "org.oscairn.dynamics.yamaha-multi-band-comp"),
         (&AMP_SPEC, 1, "org.oscairn.amp-chain.oscairn-clean-combo", "org.oscairn.amp.yamaha-jazz-combo"),
+        (&AMP_SPEC, 4, "org.oscairn.amp-chain.oscairn-scooped-combo", "org.oscairn.amp.yamaha-us-combo"),
+        (&AMP_SPEC, 5, "org.oscairn.amp-chain.oscairn-two-channel-combo", "org.oscairn.amp.yamaha-british-combo"),
+        (&AMP_SPEC, 6, "org.oscairn.amp-chain.oscairn-lead-stack", "org.oscairn.amp.yamaha-british-lead"),
+        (&AMP_SPEC, 7, "org.oscairn.amp-chain.oscairn-stereo-preamp", "org.oscairn.amp.yamaha-small-stereo"),
+        (&AMP_SPEC, 8, "org.oscairn.amp-chain.oscairn-amp-simulator", "org.oscairn.amp.yamaha-amp-simulator-1"),
         (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-retro"),
         (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-modern"),
         (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-rev-x-room"),

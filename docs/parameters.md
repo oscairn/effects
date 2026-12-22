@@ -665,12 +665,12 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 
 ## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
 
-Set 1 is the Amp Type's; sets 2 to 4, Clean Combo, Lo-Fi and Harmonic Enhancer, belong to Types that have no Mode. Ids are `set << 8 | index`.
+Set 1 is the Amp Type's; sets 2 to 9, Clean Combo to Amp Simulator, belong to Types that have no Mode. Ids are `set << 8 | index`.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 1.0 | 1.0 | yes | Yamaha Multi FX | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Amp) and model (Yamaha Multi FX). |
-| 2 | Type | 0.0 | 3.0 | 0.0 | yes | Amp, Clean Combo, Lo-Fi, Harmonic Enhancer | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer. |
+| 2 | Type | 0.0 | 8.0 | 0.0 | yes | Amp, Clean Combo, Lo-Fi, Harmonic Enhancer, Scooped Combo, Two-Channel Combo, Lead Stack, Stereo Preamp, Amp Simulator | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer, 4 Scooped Combo, 5 Two-Channel Combo, 6 Lead Stack, 7 Stereo Preamp, 8 Amp Simulator. |
 | 256 | Compressor Sustain | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Compressor Sustain control. |
 | 257 | Distortion | 0.0 | 2.0 | 1.0 | yes | Off, Clean 1, Crunch 1 | Yamaha Multi FX | no | no | Yamaha Multi FX Distortion control. |
 | 258 | Drive | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Drive control. |
@@ -709,6 +709,57 @@ Set 1 is the Amp Type's; sets 2 to 4, Clean Combo, Lo-Fi and Harmonic Enhancer, 
 | 1024 | High-pass Frequency | 500.0 | 16000.0 | 3200.0 | no | 500 Hz to 16000 Hz | Harmonic Enhancer | no | no | Harmonic Enhancer High-pass Frequency: where the treble that makes the harmonics begins. |
 | 1025 | Drive | 0.0 | 127.0 | 10.0 | yes | 0 to 127 | Harmonic Enhancer | no | no | Harmonic Enhancer Drive: how hard that treble is driven; 0 is silent. |
 | 1026 | Mix Level | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Harmonic Enhancer | no | no | Harmonic Enhancer Mix Level: how much of it is added to the untouched signal. |
+| 1280 | Gain Boost | 0.0 | 1.0 | 0.0 | yes | Off, On | Scooped Combo | no | no | Scooped Combo Gain Boost: more gain before the power stage. |
+| 1281 | Volume | 0.0 | 10.0 | 3.7 | no | 0.0 to 10.0 | Scooped Combo | no | no | Scooped Combo Volume: the volume control, which also drives the power stage; 0 is silent. |
+| 1282 | Low Cut | 0.0 | 10.0 | 3.0 | no | 0.0 to 10.0 | Scooped Combo | no | no | Scooped Combo Low Cut: how much of the lows is taken out. |
+| 1283 | Mid Cut | 0.0 | 10.0 | 7.0 | no | 0.0 to 10.0 | Scooped Combo | no | no | Scooped Combo Mid Cut: how deep the band below is cut. |
+| 1284 | Mid Width | 0.0 | 10.0 | 4.2 | no | 0.0 to 10.0 | Scooped Combo | no | no | Scooped Combo Mid Width: how wide the cut band is. |
+| 1285 | Mid Sweep | 0.0 | 10.0 | 6.0 | no | 0.0 to 10.0 | Scooped Combo | no | no | Scooped Combo Mid Sweep: where the cut band is, up to about 1.5 kHz. |
+| 1286 | High Cut | 0.0 | 10.0 | 2.5 | no | 0.0 to 10.0 | Scooped Combo | no | no | Scooped Combo High Cut: how much of the highs is taken out. |
+| 1287 | Balance | 0.0 | 10.0 | 3.1 | no | 0.0 to 10.0 | Scooped Combo | no | no | Scooped Combo Balance: the lows against the highs; even at 5. |
+| 1288 | Presence | 0.0 | 10.0 | 8.5 | no | 0.0 to 10.0 | Scooped Combo | no | no | Scooped Combo Presence: the highs of the power stage. |
+| 1289 | Speaker | 0.0 | 10.0 | 1.0 | yes | Off, 4x12 A, 2x12 A, 1x12, 4x10, 2x12 B, 4x12 B, 4x12 C, 2x12 C, 2x12 D, 1x8 | Scooped Combo | no | no | Scooped Combo Speaker: the cabinet; each model has its own ten. |
+| 1290 | Speaker Air | 0.0 | 2.0 | 2.0 | yes | 0, 1, 2 | Scooped Combo | no | no | Scooped Combo Speaker Air: the level of the cabinet's early reflections. |
+| 1291 | Mic Position | 0.0 | 1.0 | 1.0 | yes | Center, Edge | Scooped Combo | no | no | Scooped Combo Mic Position: the microphone before the cone's centre or its edge. |
+| 1292 | Output Level | 0.0 | 127.0 | 80.0 | yes | 0 to 127 | Scooped Combo | no | no | Scooped Combo Output Level: the level after the amplifier, with the square of the value. |
+| 1536 | Mode | 0.0 | 1.0 | 0.0 | yes | Bright, Top Boost | Two-Channel Combo | no | no | Two-Channel Combo Mode: Top Boost gives the brilliant channel more gain and its Bass and Treble controls. |
+| 1537 | Normal | 0.0 | 10.0 | 3.6 | no | 0.0 to 10.0 | Two-Channel Combo | no | no | Two-Channel Combo Normal: the normal channel's volume. |
+| 1538 | Brilliant | 0.0 | 10.0 | 7.0 | no | 0.0 to 10.0 | Two-Channel Combo | no | no | Two-Channel Combo Brilliant: the brilliant channel's volume. |
+| 1539 | Bass | 0.0 | 10.0 | 5.0 | no | 0.0 to 10.0 | Two-Channel Combo | no | no | Two-Channel Combo Bass: the brilliant channel's bass; Top Boost only. |
+| 1540 | Treble | 0.0 | 10.0 | 6.2 | no | 0.0 to 10.0 | Two-Channel Combo | no | no | Two-Channel Combo Treble: the brilliant channel's treble; Top Boost only. |
+| 1541 | Cut | 0.0 | 10.0 | 0.0 | no | 0.0 to 10.0 | Two-Channel Combo | no | no | Two-Channel Combo Cut: how much of both channels' highs is taken out. |
+| 1542 | Speaker | 0.0 | 10.0 | 2.0 | yes | Off, 4x12 A, 2x12 A, 1x12, 4x10, 2x12 B, 4x12 B, 4x12 C, 2x12 C, 2x12 D, 1x8 | Two-Channel Combo | no | no | Two-Channel Combo Speaker: the cabinet; each model has its own ten. |
+| 1543 | Speaker Air | 0.0 | 2.0 | 2.0 | yes | 0, 1, 2 | Two-Channel Combo | no | no | Two-Channel Combo Speaker Air: the level of the cabinet's early reflections. |
+| 1544 | Mic Position | 0.0 | 1.0 | 1.0 | yes | Center, Edge | Two-Channel Combo | no | no | Two-Channel Combo Mic Position: the microphone before the cone's centre or its edge. |
+| 1545 | Output Level | 0.0 | 127.0 | 80.0 | yes | 0 to 127 | Two-Channel Combo | no | no | Two-Channel Combo Output Level: the level after the amplifier, with the square of the value. |
+| 1792 | Character | 0.0 | 2.0 | 2.0 | yes | Crunch, Hi-Gain, Lead | Lead Stack | no | no | Lead Stack Character: how much gain the preamp has. |
+| 1793 | Preamp | 0.0 | 10.0 | 1.3 | no | 0.0 to 10.0 | Lead Stack | no | no | Lead Stack Preamp: the drive of the preamp; 0 is silent. |
+| 1794 | Tone Shift | 0.0 | 2.0 | 1.0 | yes | Normal, Loose, Tight | Lead Stack | no | no | Lead Stack Tone Shift: where the tone controls work, and how much low end is left. |
+| 1795 | Bass | 0.0 | 10.0 | 2.1 | no | 0.0 to 10.0 | Lead Stack | no | no | Lead Stack Bass: the bass control. |
+| 1796 | Middle | 0.0 | 10.0 | 3.1 | no | 0.0 to 10.0 | Lead Stack | no | no | Lead Stack Middle: the middle control. |
+| 1797 | Treble | 0.0 | 10.0 | 2.4 | no | 0.0 to 10.0 | Lead Stack | no | no | Lead Stack Treble: the treble control. |
+| 1798 | Presence | 0.0 | 10.0 | 0.0 | no | 0.0 to 10.0 | Lead Stack | no | no | Lead Stack Presence: the highs of the power stage. |
+| 1799 | Master | 0.0 | 10.0 | 8.0 | no | 0.0 to 10.0 | Lead Stack | no | no | Lead Stack Master: the level into the power stage; 0 is silent. |
+| 1800 | Speaker | 0.0 | 10.0 | 6.0 | yes | Off, 4x12 A, 2x12 A, 1x12, 4x10, 2x12 B, 4x12 B, 4x12 C, 2x12 C, 2x12 D, 1x8 | Lead Stack | no | no | Lead Stack Speaker: the cabinet; each model has its own ten. |
+| 1801 | Speaker Air | 0.0 | 2.0 | 0.0 | yes | 0, 1, 2 | Lead Stack | no | no | Lead Stack Speaker Air: the level of the cabinet's early reflections. |
+| 1802 | Mic Position | 0.0 | 1.0 | 0.0 | yes | Center, Edge | Lead Stack | no | no | Lead Stack Mic Position: the microphone before the cone's centre or its edge. |
+| 1803 | Output Level | 0.0 | 127.0 | 84.0 | yes | 0 to 127 | Lead Stack | no | no | Lead Stack Output Level: the level after the amplifier, with the square of the value. |
+| 2048 | Compressor | 0.0 | 1.0 | 1.0 | yes | Off, On | Stereo Preamp | no | no | Stereo Preamp Compressor: the compressor before everything else. |
+| 2049 | Sustain | 0.0 | 10.0 | 3.2 | no | 0.0 to 10.0 | Stereo Preamp | no | no | Stereo Preamp Sustain: how much it compresses. |
+| 2050 | Comp Level | 0.0 | 10.0 | 6.4 | no | 0.0 to 10.0 | Stereo Preamp | no | no | Stereo Preamp Comp Level: the level after the compressor. |
+| 2051 | Distortion | 1.0 | 7.0 | 4.0 | yes | Overdrive, Distortion 1, Distortion 2, Clean, Crunch, Hi-Gain, Modern | Stereo Preamp | no | no | Stereo Preamp Distortion: the kind of distortion. |
+| 2052 | Drive | 0.0 | 10.0 | 2.5 | no | 0.0 to 10.0 | Stereo Preamp | no | no | Stereo Preamp Drive: how hard it is driven. |
+| 2053 | Pre-EQ | 0.0 | 8.0 | 8.0 | yes | High Boost, Mid Boost, Mid Cut 1, Mid Cut 2, Mid Cut 3, Low Cut 1, Low Cut 2, High Cut, High/Low | Stereo Preamp | no | no | Stereo Preamp Pre-EQ: the filter before the distortion. |
+| 2054 | Tone | 0.0 | 10.0 | 5.6 | no | 0.0 to 10.0 | Stereo Preamp | no | no | Stereo Preamp Tone: moves the pre-EQ's bands. |
+| 2055 | Presence | 0.0 | 10.0 | 4.6 | no | 0.0 to 10.0 | Stereo Preamp | no | no | Stereo Preamp Presence: the highs after the distortion. |
+| 2056 | Speaker | 0.0 | 12.0 | 0.0 | yes | Off, Stack, Twin, Tweed, Oldies, Modern, Mean, Soft, Small, Dip 1, Dip 2, Metal, Light | Stereo Preamp | no | no | Stereo Preamp Speaker: the speaker filter. |
+| 2057 | Output Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Stereo Preamp | no | no | Stereo Preamp Output Level: the level after the preamp, with the square of the value. |
+| 2304 | Overdrive | 0.0 | 100.0 | 13.0 | no | 0 % to 100 % | Amp Simulator | no | no | Amp Simulator Overdrive: how hard the device is driven. |
+| 2305 | Device | 0.0 | 4.0 | 3.0 | yes | Transistor, Vintage Tube, Distortion 1, Distortion 2, Fuzz | Amp Simulator | no | no | Amp Simulator Device: what distorts. |
+| 2306 | Speaker | 0.0 | 5.0 | 0.0 | yes | Flat, Stack, Combo, Twin, Radio, Megaphone | Amp Simulator | no | no | Amp Simulator Speaker: the speaker. |
+| 2307 | Presence | -10.0 | 10.0 | 7.0 | yes | -10 to 10 | Amp Simulator | no | no | Amp Simulator Presence: more or less of the highs; 0 leaves them. |
+| 2308 | Output Level | 0.0 | 100.0 | 28.0 | no | 0 % to 100 % | Amp Simulator | no | no | Amp Simulator Output Level: the level of the amplifier, with the square of the value. |
+| 2309 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Amp Simulator | no | no | Amp Simulator Mix: the dry sound at -63, the amplifier at 63, both alike at 0. |
 
 ## Overdrive (no plugin yet)
 

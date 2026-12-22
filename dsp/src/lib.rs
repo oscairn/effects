@@ -11,9 +11,11 @@
 compile_error!("oscairn-effects-dsp needs the `std` feature or the `libm` feature for its float functions");
 
 pub mod amp_chain;
+pub mod amp_simulator;
 pub mod analog_delay;
 pub mod block;
 pub mod burst;
+pub mod cabinet;
 pub mod chorus;
 pub mod clean_combo;
 pub mod comb_room;
@@ -28,8 +30,10 @@ pub mod eq;
 pub mod eqs;
 pub mod flanger;
 pub mod hall;
+pub mod lead_stack;
 pub mod lofi;
 pub mod math;
+pub mod mono_amp;
 pub mod monotank;
 pub mod multiband;
 pub mod oscairn_amp;
@@ -46,10 +50,13 @@ pub mod rev_x_room;
 pub mod reverb1;
 pub mod reverb2;
 pub mod rotary;
+pub mod scooped_combo;
 mod sections;
 pub mod shimmer;
+pub mod stereo_preamp;
 pub mod tank;
 pub mod tremolo_rotary;
+pub mod two_channel_combo;
 
 /// The parameter slots a kernel's table has (expanded from 32 to 64 to fit the 8-band Parametric EQ's 41 parameters).
 pub const MAX_PARAMS: usize = 64;
