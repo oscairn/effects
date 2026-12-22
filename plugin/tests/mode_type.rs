@@ -55,7 +55,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.eq",
-        types: &["Parametric EQ"], // Q4: unified Parametric EQ Type across all 4 modes
+        types: &["Parametric EQ", "Control Filter"], // Q4: unified Parametric EQ Type across all 4 modes
         default_mode: 1,
         default_type: 0,
         modes: &[
@@ -85,7 +85,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.chorus",
-        types: &["Chorus", "Dual Modulator", "Detune", "Flanger", "Phaser", "Pitch Shifter"],
+        types: &["Chorus", "Dual Modulator", "Detune", "Flanger", "Phaser", "Pitch Shifter", "Tech Modulation"],
         default_mode: 1,
         default_type: 0,
         modes: &[
@@ -98,7 +98,18 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.amp-chain",
-        types: &["Amp", "Clean Combo", "Lo-Fi", "Harmonic Enhancer", "Scooped Combo", "Two-Channel Combo", "Lead Stack", "Stereo Preamp", "Amp Simulator"],
+        types: &[
+            "Amp",
+            "Clean Combo",
+            "Lo-Fi",
+            "Harmonic Enhancer",
+            "Scooped Combo",
+            "Two-Channel Combo",
+            "Lead Stack",
+            "Stereo Preamp",
+            "Amp Simulator",
+            "Comp Distortion Delay",
+        ],
         default_mode: 1,
         default_type: 0,
         modes: &[(1, 0, "org.oscairn.amp.yamaha-multi-fx")],
