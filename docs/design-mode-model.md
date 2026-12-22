@@ -42,7 +42,7 @@ Type names below are a guess unless the owner already named them (Hall, Plate, R
 | 1 Reverb 1 (`reverb1`) | Room | Oscairn (built in) | 256-266 |
 | 2 Reverb 2 (`reverb2`, the default mode) | Hall | Oscairn (built in) | 512-521 |
 | 3 Yamaha REV-X Hall (`hall`, "Hall A" in the prototype) | Hall | Yamaha REV-X Hall | 768-776 |
-| 4 Yamaha SPX Hall (`tank::HallB`) | Hall | Yamaha SPX Hall | 1024-1033 |
+| 4 Yamaha SPX Hall (`tank::HallB`) | Hall | Yamaha SPX Hall | 1024-1034 |
 | 5 Yamaha SPX Stage (`tank::StageA`) | Hall | Yamaha SPX Stage | 1280-1289 |
 | 6 Yamaha R3 Hall (`tank::HallC`) | Hall | Yamaha R3 Hall | 1536-1545 |
 | 7 Yamaha HD Hall (`monotank::HallD`) | Hall | Yamaha HD Hall | 1792-1800 |
@@ -55,6 +55,7 @@ Type names below are a guess unless the owner already named them (Hall, Plate, R
 | none (`burst`) | Gated Reverb | Oscairn (built in), Yamaha Gated Reverb | 3584-3594 |
 | none (`burst`) | Reverse Reverb | Oscairn (built in), Yamaha Reverse Reverb | 3840-3850 |
 | none (`shimmer`) | Shimmer Reverb | Oscairn (built in), Yamaha Shimmer Reverb | 4096-4119 |
+| none (`damper`) | Damper Resonance | Oscairn (built in), Yamaha Damper Resonance | 4352-4353 |
 
 Neutral models per type (decision 2): **Room** uses `Reverb 1` (`reverb1`) as its neutral `Oscairn` model; **Hall**
 uses `Reverb 2` (`reverb2`) as its neutral `Oscairn` model; **Plate** gets a new neutral `Oscairn` model (a dense tank
@@ -62,12 +63,21 @@ without pre-echo, built from `Reverb 2`'s building blocks). `Yamaha SPX Stage` (
 `TankReverb` kernel as `HallB`/`HallC` (differing only in `Fit` constants: mono spread, early-reflection offsets, and a
 tighter 133.6 Hz low shelf), so there is **no separate Stage Type** — `Yamaha SPX Stage` is a model under **Hall**.
 
-The models without a Mode have the parameter sets 10-16. The neutral models of the four new Types are the Yamaha models'
+The models without a Mode have the parameter sets 10-17. The neutral models of the five new Types are the Yamaha models'
 kernels with constants of our own: other delays, gains and echo patterns. The Yamaha models are the instrument's reverb
-as it plays on the reverb bus; as an insertion effect, SPX Room sounds different there (one summed input, fewer combs,
-the same signal on both outputs), and that version is not built. How the Shimmer Reverb's late tail is built is not
+as it plays on the reverb bus, except Damper Resonance, which the reverb bus does not offer and which was measured as an
+insertion effect. As an insertion effect, SPX Room sounds different (one summed input, fewer combs, the same signal on
+both outputs), and that version is not built. How the Shimmer Reverb's late tail is built is not
 known, so that part is a feedback network of our own at the measured level and decay. With these the reverb's layout has
-all 16 pages a layout may have.
+all 16 pages a layout may have, so Damper Resonance's two controls share the Space Simulator's page.
+
+Damper Resonance is the ringing of a piano's strings while the dampers are up. On the instrument its Damper Control and the
+sustain pedal add up, to 127 at most. These plugins take no MIDI, so the model has that sum as one parameter, Damper, and a
+host or a converter sends it the pedal; left at 0, it sounds as with the pedal up.
+
+SPX Hall's Feedback (1034) was added to a set the C++ build already had. It is the set's last id and 0 by default, and at 0
+the kernel skips it, so older states sound as they did. Its step was measured on the insertion effect; on the reverb bus the
+instrument's is 3 % smaller.
 
 ### Delay (`org.oscairn.effects.delay`, `delay-model`, 6 modes)
 

@@ -8,7 +8,7 @@ use oscairn_plugin::Param;
 
 pub const REVERB: &[Param] = &[
     Param::new(1, "Mode", 1.0, 9.0, 2.0).flags(0x21).priority(1).hidden(),
-    Param::new(2, "Type", 0.0, 6.0, 0.0).flags(0x21).priority(1),
+    Param::new(2, "Type", 0.0, 7.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Pre-Delay", -8.0, 5.0, -4.0).module("Reverb 1").flags(0x20).priority(2),
     Param::new(257, "Room Shape", 0.0, 3.0, 0.0).module("Reverb 1").flags(0x21).priority(3),
     Param::new(258, "Size", 0.0, 1.0, 0.5).module("Reverb 1").flags(0x20).priority(4),
@@ -49,6 +49,7 @@ pub const REVERB: &[Param] = &[
     Param::new(1031, "ER/Rev Balance", -63.0, 63.0, -14.0).module("Yamaha SPX Hall").flags(0x21).priority(9),
     Param::new(1032, "High Damp", 0.10000000149011612, 1.0, 0.800000011920929).module("Yamaha SPX Hall").flags(0x20).priority(10),
     Param::new(1033, "Mix", -63.0, 63.0, 63.0).module("Yamaha SPX Hall").flags(0x21).priority(11).role(OSCAIRN_ROLE_MIX),
+    Param::new(1034, "Feedback", -63.0, 63.0, 0.0).module("Yamaha SPX Hall").flags(0x21).priority(12),
     Param::new(1280, "Reverb Time", 0.30000001192092896, 30.0, 1.899999976158142).module("Yamaha SPX Stage").flags(0x20).priority(2),
     Param::new(1281, "Diffusion", 0.0, 10.0, 10.0).module("Yamaha SPX Stage").flags(0x21).priority(3),
     Param::new(1282, "Initial Delay", 0.10000000149011612, 200.0, 25.299999237060547).module("Yamaha SPX Stage").flags(0x20).priority(4),
@@ -189,6 +190,8 @@ pub const REVERB: &[Param] = &[
     Param::new(4117, "AM Frequency", 0.009999999776482582, 5470.0, 1.840000033378601).module("Shimmer Reverb").flags(0x20).priority(23),
     Param::new(4118, "AM Waveform", 0.0, 6.0, 1.0).module("Shimmer Reverb").flags(0x21).priority(24),
     Param::new(4119, "AM Phase", 0.0, 1.0, 1.0).module("Shimmer Reverb").flags(0x21).priority(25),
+    Param::new(4352, "Damper", 0.0, 127.0, 0.0).module("Damper Resonance").flags(0x20).priority(2),
+    Param::new(4353, "Mix", -63.0, 63.0, -33.0).module("Damper Resonance").flags(0x21).priority(3).role(OSCAIRN_ROLE_MIX),
 ];
 pub const REVERB_TEXT: &[Fmt] = &[
     Fmt::Labels(&[
@@ -202,7 +205,7 @@ pub const REVERB_TEXT: &[Fmt] = &[
         "Yamaha HD Room",
         "Yamaha HD Plate",
     ]),
-    Fmt::Labels(&["Hall", "Room", "Plate", "Gated Reverb", "Reverse Reverb", "Shimmer Reverb", "Space Simulator"]),
+    Fmt::Labels(&["Hall", "Room", "Plate", "Gated Reverb", "Reverse Reverb", "Shimmer Reverb", "Space Simulator", "Damper Resonance"]),
     Fmt::EnvelopeTime,
     Fmt::Labels(&["Type 1", "Type 2", "Type 3", "Type 4"]),
     Fmt::Percent,
@@ -252,6 +255,7 @@ pub const REVERB_TEXT: &[Fmt] = &[
         "D<W36", "D<W37", "D<W38", "D<W39", "D<W40", "D<W41", "D<W42", "D<W43", "D<W44", "D<W45", "D<W46", "D<W47", "D<W48", "D<W49", "D<W50", "D<W51",
         "D<W52", "D<W53", "D<W54", "D<W55", "D<W56", "D<W57", "D<W58", "D<W59", "D<W60", "D<W61", "D<W62", "D<W63",
     ]),
+    Fmt::Int,
     Fmt::Float(1, "s"),
     Fmt::Int,
     Fmt::Float(1, "ms"),
@@ -464,6 +468,17 @@ pub const REVERB_TEXT: &[Fmt] = &[
     Fmt::Float(2, "Hz"),
     Fmt::Labels(&["Triangle", "Sine", "Square", "Saw Up", "Saw Down", "Random", "Smooth Random"]),
     Fmt::Labels(&["0", "180"]),
+    Fmt::Int,
+    Fmt::Labels(&[
+        "D63>W", "D62>W", "D61>W", "D60>W", "D59>W", "D58>W", "D57>W", "D56>W", "D55>W", "D54>W", "D53>W", "D52>W", "D51>W", "D50>W", "D49>W", "D48>W",
+        "D47>W", "D46>W", "D45>W", "D44>W", "D43>W", "D42>W", "D41>W", "D40>W", "D39>W", "D38>W", "D37>W", "D36>W", "D35>W", "D34>W", "D33>W", "D32>W",
+        "D31>W", "D30>W", "D29>W", "D28>W", "D27>W", "D26>W", "D25>W", "D24>W", "D23>W", "D22>W", "D21>W", "D20>W", "D19>W", "D18>W", "D17>W", "D16>W",
+        "D15>W", "D14>W", "D13>W", "D12>W", "D11>W", "D10>W", "D9>W", "D8>W", "D7>W", "D6>W", "D5>W", "D4>W", "D3>W", "D2>W", "D1>W", "D=W", "D<W1", "D<W2",
+        "D<W3", "D<W4", "D<W5", "D<W6", "D<W7", "D<W8", "D<W9", "D<W10", "D<W11", "D<W12", "D<W13", "D<W14", "D<W15", "D<W16", "D<W17", "D<W18", "D<W19",
+        "D<W20", "D<W21", "D<W22", "D<W23", "D<W24", "D<W25", "D<W26", "D<W27", "D<W28", "D<W29", "D<W30", "D<W31", "D<W32", "D<W33", "D<W34", "D<W35",
+        "D<W36", "D<W37", "D<W38", "D<W39", "D<W40", "D<W41", "D<W42", "D<W43", "D<W44", "D<W45", "D<W46", "D<W47", "D<W48", "D<W49", "D<W50", "D<W51",
+        "D<W52", "D<W53", "D<W54", "D<W55", "D<W56", "D<W57", "D<W58", "D<W59", "D<W60", "D<W61", "D<W62", "D<W63",
+    ]),
 ];
 
 pub const DELAY: &[Param] = &[

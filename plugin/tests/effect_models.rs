@@ -525,7 +525,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 15usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 10), (&AMP_SPEC, 2)];
+        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 10), (&AMP_SPEC, 2)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -1008,6 +1008,7 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
         (&REVERB_SPEC, 4, "org.oscairn.reverb.oscairn-reverse-reverb", "org.oscairn.reverb.yamaha-reverse-reverb"),
         (&REVERB_SPEC, 5, "org.oscairn.reverb.oscairn-shimmer-reverb", "org.oscairn.reverb.yamaha-shimmer-reverb"),
         (&REVERB_SPEC, 6, "org.oscairn.reverb.oscairn-space-simulator", "org.oscairn.reverb.yamaha-space-simulator"),
+        (&REVERB_SPEC, 7, "org.oscairn.reverb.oscairn-damper-resonance", "org.oscairn.reverb.yamaha-damper-resonance"),
     ];
     for (spec, effect_type, built_in, yamaha) in cases {
         let items = shipped_yamaha_bridge_items(spec);
