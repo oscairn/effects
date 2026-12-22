@@ -10,7 +10,7 @@
     "format": "org.oscairn.effects.tremolo-model"
   },
   "storage": "managed",
-  "folder": "TremoloModels",
+  "folder": "Items/org.oscairn.effects.tremolo-model",
   "identity": "id",
   "fields": [
     {

@@ -487,14 +487,14 @@ fn render_harness(h: &mut Harness, frames: usize) -> Vec<Vec<f32>> {
 #[test]
 fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
     let expected = [
-        ("rotary-model.json", "org.oscairn.effects.rotary-model", ".orotary-model", "RotaryModels", false),
-        ("reverb-model.json", "org.oscairn.effects.reverb-model", ".oreverb-model", "ReverbModels", true),
-        ("delay-model.json", "org.oscairn.effects.delay-model", ".odelay-model", "DelayModels", true),
-        ("eq-model.json", "org.oscairn.effects.eq-model", ".oeq-model", "EqModels", true),
-        ("dynamics-model.json", "org.oscairn.effects.dynamics-model", ".odynamics-model", "DynamicsModels", true),
-        ("tremolo-model.json", "org.oscairn.effects.tremolo-model", ".otremolo-model", "TremoloModels", true),
-        ("chorus-model.json", "org.oscairn.effects.chorus-model", ".ochorus-model", "ChorusModels", true),
-        ("amp-model.json", "org.oscairn.effects.amp-model", ".oamp-model", "AmpModels", true),
+        ("rotary-model.json", "org.oscairn.effects.rotary-model", ".orotary-model", "Items/org.oscairn.effects.rotary-model", false),
+        ("reverb-model.json", "org.oscairn.effects.reverb-model", ".oreverb-model", "Items/org.oscairn.effects.reverb-model", true),
+        ("delay-model.json", "org.oscairn.effects.delay-model", ".odelay-model", "Items/org.oscairn.effects.delay-model", true),
+        ("eq-model.json", "org.oscairn.effects.eq-model", ".oeq-model", "Items/org.oscairn.effects.eq-model", true),
+        ("dynamics-model.json", "org.oscairn.effects.dynamics-model", ".odynamics-model", "Items/org.oscairn.effects.dynamics-model", true),
+        ("tremolo-model.json", "org.oscairn.effects.tremolo-model", ".otremolo-model", "Items/org.oscairn.effects.tremolo-model", true),
+        ("chorus-model.json", "org.oscairn.effects.chorus-model", ".ochorus-model", "Items/org.oscairn.effects.chorus-model", true),
+        ("amp-model.json", "org.oscairn.effects.amp-model", ".oamp-model", "Items/org.oscairn.effects.amp-model", true),
     ];
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Types/org.oscairn.effects");
     let mut files: Vec<String> =

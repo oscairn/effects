@@ -3,11 +3,11 @@
 """Assembles a release in <dist>:
   release/manifest.py <tag> <dist> <sdk checkout>
       Plugin release (oscairn.plugin-release 1): licenses/ and licenses.tar.gz, deterministic
-      layouts.zip (paths relative to Layouts/), optional library part zip (Types/ + RotaryModels/),
+      layouts.zip (paths relative to Layouts/), optional library part zip (Types/ + Items/org.oscairn.effects.rotary-model/),
       and oscairn-release.json (with RFC 0043's opensStateFrom claims).
   release/manifest.py --model <conf> <tag> <dist>
       Model package release (oscairn.model-release 1, kind: models, RFC 0052): licenses/ and
-      licenses.tar.gz, deterministic <LIBRARY_FILE> zip (<TYPE_FOLDER>/<item>/model.json), and
+      licenses.tar.gz, deterministic <LIBRARY_FILE> zip (Items/<type-id>/<item>/model.json), and
       oscairn-release.json.
 """
 import hashlib, json, os, re, shlex, shutil, subprocess, sys, tarfile, zipfile
@@ -91,7 +91,7 @@ def validate_type_doc(rel, full, owner):
         and len(t["id"]) <= 128
         and t["id"].startswith(owner + ".")
         and isinstance(t.get("folder"), str)
-        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", t["folder"])
+        and t["folder"] == f"Items/{t['id']}"
         and isinstance(r.get("folder"), str)
         and re.fullmatch(r"\.[a-z0-9-]{1,15}", r["folder"])
         and isinstance(r.get("document"), str)
@@ -145,7 +145,7 @@ def validate_model_doc(rel, full, expected_format):
 
 
 def pack_example_library(c, dist):
-    """Zip Types/org.oscairn.effects/ and Models/ (as RotaryModels/) into an RFC 0050/0052 library part zip."""
+    """Zip Types/org.oscairn.effects/ and Models/ (as Items/org.oscairn.effects.rotary-model/) into an RFC 0050/0052 library part zip."""
     lib_id = c.get("EXAMPLE_LIBRARY_ID", "").strip()
     if not lib_id:
         return None
@@ -157,7 +157,7 @@ def pack_example_library(c, dist):
     models_dir = os.path.join(root, "Models")
     if os.path.isdir(models_dir):
         for rel, full in walk_regular_files(models_dir, models_dir):
-            arcname = f"RotaryModels/{rel}"
+            arcname = f"Items/{ROTARY_MODEL_FORMAT}/{rel}"
             if rel.endswith("/" + ROTARY_MODEL_DOC):
                 validate_model_doc(arcname, full, ROTARY_MODEL_FORMAT)
             entries.append((arcname, full))

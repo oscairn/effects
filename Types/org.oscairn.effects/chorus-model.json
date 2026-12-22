@@ -10,7 +10,7 @@
     "format": "org.oscairn.effects.chorus-model"
   },
   "storage": "managed",
-  "folder": "ChorusModels",
+  "folder": "Items/org.oscairn.effects.chorus-model",
   "identity": "id",
   "fields": [
     {

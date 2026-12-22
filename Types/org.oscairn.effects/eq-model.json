@@ -10,7 +10,7 @@
     "format": "org.oscairn.effects.eq-model"
   },
   "storage": "managed",
-  "folder": "EqModels",
+  "folder": "Items/org.oscairn.effects.eq-model",
   "identity": "id",
   "fields": [
     {

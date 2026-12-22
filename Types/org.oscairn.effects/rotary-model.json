@@ -10,7 +10,7 @@
     "format": "org.oscairn.effects.rotary-model"
   },
   "storage": "managed",
-  "folder": "RotaryModels",
+  "folder": "Items/org.oscairn.effects.rotary-model",
   "identity": "id",
   "fields": []
 }

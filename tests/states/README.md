@@ -22,6 +22,7 @@ release's oscairn-release.json; they have no builds left, so no digests):
 | 0.3.9 | 0.7.1 | 0.1.13 | 0.2.11 | 0.3.5 | 0.2.11 | 0.2.8 | 0.2.6 | | |
 | 0.4.1 | 0.8.0 | 0.2.0 | 0.3.0 | 0.4.0 | 0.3.0 | 0.3.0 | 0.3.0 | 0.2.0 | |
 | 0.4.5 | 0.8.1 | 0.2.1 | 0.3.1 | 0.4.1 | 0.3.1 | 0.3.1 | 0.3.1 | 0.2.1 | 0.2.1 |
+| 0.5.1 | 0.9.0 | 0.3.0 | 0.4.0 | 0.5.0 | 0.4.0 | 0.4.0 | 0.4.0 | 0.3.0 | 0.3.0 |
 
 Per plugin: `default.state` (nothing changed), then non-default states. Reverb has
 `mode-N.state` for every mode that version has (Mode set, plus two of the mode's parameters
