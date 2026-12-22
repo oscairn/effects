@@ -273,7 +273,7 @@ fn poles(a: f64, b: f64) -> [f64; 3] {
 /// up.
 const PRESENCE_UP: [[f64; 5]; 2] = [[3782.0, 3407.6, 3073.1, 2784.6, 2533.7], [4767.5, 5402.1, 6137.5, 6997.9, 8017.1]];
 const PRESENCE_DOWN: [f64; 5] = [3429.7, 4948.0, 7294.5, 11300.0, 19986.0];
-fn flat_presence(v: f64) -> Section {
+pub(crate) fn flat_presence(v: f64) -> Section {
     let at = [2.0, 4.0, 6.0, 8.0, 10.0];
     if v < 0.0 {
         // The time constant is close to straight in the knob, and 0 at 0.

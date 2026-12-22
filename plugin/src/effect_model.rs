@@ -149,12 +149,13 @@ pub const EQ_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: EQ_MODEL_FORMAT,
     folder_suffix: ".oeq-model",
     log_label: "eq",
-    types: &[(0, "Parametric EQ")],
+    types: &[(0, "Parametric EQ"), (1, "Control Filter")],
     kernels: &[
         ("five-band-eq", "org.oscairn.eq.yamaha-vcm-eq-501"),
         ("two-band-eq", "org.oscairn.eq.yamaha-2-band-eq"),
         ("three-band-eq", "org.oscairn.eq.yamaha-3-band-eq"),
         ("master-eq", "org.oscairn.eq.yamaha-5-band-eq"),
+        ("control-filter", "org.oscairn.eq.yamaha-control-filter"),
     ],
 };
 
@@ -185,7 +186,7 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: CHORUS_MODEL_FORMAT,
     folder_suffix: ".ochorus-model",
     log_label: "chorus",
-    types: &[(0, "Chorus"), (1, "Dual Modulator"), (2, "Detune"), (3, "Flanger"), (4, "Phaser"), (5, "Pitch Shifter")],
+    types: &[(0, "Chorus"), (1, "Dual Modulator"), (2, "Detune"), (3, "Flanger"), (4, "Phaser"), (5, "Pitch Shifter"), (6, "Tech Modulation")],
     kernels: &[
         ("chorus-a", "org.oscairn.chorus.yamaha-g-chorus"),
         ("chorus-b", "org.oscairn.chorus.yamaha-spx-chorus"),
@@ -198,6 +199,7 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("vcm-phaser-stereo", "org.oscairn.chorus.yamaha-vcm-phaser-stereo"),
         ("vcm-phaser-mono", "org.oscairn.chorus.yamaha-vcm-phaser-mono"),
         ("pitch-change", "org.oscairn.chorus.yamaha-pitch-change"),
+        ("tech-modulation", "org.oscairn.chorus.yamaha-tech-modulation"),
     ],
 };
 
@@ -216,6 +218,7 @@ pub const AMP_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         (6, "Lead Stack"),
         (7, "Stereo Preamp"),
         (8, "Amp Simulator"),
+        (9, "Comp Distortion Delay"),
     ],
     kernels: &[
         ("amp-chain", "org.oscairn.amp.yamaha-multi-fx"),
@@ -227,6 +230,7 @@ pub const AMP_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("british-lead", "org.oscairn.amp.yamaha-british-lead"),
         ("small-stereo", "org.oscairn.amp.yamaha-small-stereo"),
         ("amp-simulator-1", "org.oscairn.amp.yamaha-amp-simulator-1"),
+        ("comp-distortion-delay", "org.oscairn.amp.yamaha-comp-distortion-delay"),
     ],
 };
 

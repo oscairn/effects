@@ -353,12 +353,12 @@ The same parameters, with the models' fields and JSON schema, are in [rotary.md]
 
 ## Oscairn FX EQ (`org.oscairn.effects.eq`)
 
-Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run a rate-matched cascade at other rates. Ids are `mode << 8 | index` (Mode is id 1).
+Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run a rate-matched cascade at other rates. Ids are `mode << 8 | index` (Mode is id 1). Set 6, Control Filter, belongs to a Type that has no Mode.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 4.0 | 1.0 | yes | Yamaha VCM EQ 501, Two-band EQ, Three-band EQ, Master EQ | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Parametric EQ) and model: 1 Yamaha VCM EQ 501, 2 Two-band EQ, 3 Three-band EQ, 4 Master EQ. |
-| 2 | Type | 0.0 | 0.0 | 0.0 | yes | Parametric EQ | none | no | no | Effect type (`fits` filter target for EQ models): 0 Parametric EQ. |
+| 2 | Type | 0.0 | 1.0 | 0.0 | yes | Parametric EQ, Control Filter | none | no | no | Effect type (`fits` filter target for EQ models): 0 Parametric EQ, 1 Control Filter. |
 | 256 | Low Shelf Frequency | 20.0 | 2000.0 | 100.0 | no | 20.0 Hz to 2000.0 Hz | Yamaha VCM EQ 501 | no | no | Yamaha VCM EQ 501 Low Shelf Frequency control. |
 | 257 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha VCM EQ 501 | no | no | Yamaha VCM EQ 501 Low Shelf Gain control. |
 | 258 | Band 2 Q | 0.5 | 16.0 | 0.699999988079071 | no | 0.50 to 16.00 | Yamaha VCM EQ 501 | no | no | Yamaha VCM EQ 501 Band 2 Q control. |
@@ -447,6 +447,11 @@ Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run
 | 1318 | Band 8 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 8 gain. |
 | 1319 | Band 8 Q | 0.1 | 12.0 | 0.7 | no | 0.10 to 12.00 | Parametric EQ | no | no | Built-in Oscairn Parametric EQ Band 8 Q factor. |
 | 1320 | Output Level | -24.0 | 24.0 | 0.0 | no | -24.0 dB to 24.0 dB | Parametric EQ | no | no | Built-in Oscairn Parametric EQ output trim gain. |
+| 1536 | Filter Type | 0.0 | 4.0 | 0.0 | yes | Low-pass 12 dB, Low-pass 18 dB, Low-pass 24 dB, High-pass, Band-pass | Control Filter | no | no | Control Filter Filter Type: what passes, and how steeply the low-passes fall. |
+| 1537 | Cutoff | 0.0 | 127.0 | 81.0 | yes | 0 to 127 | Control Filter | no | no | Control Filter Cutoff: the filter's frequency. |
+| 1538 | Resonance | 0.0 | 127.0 | 58.0 | yes | 0 to 127 | Control Filter | no | no | Control Filter Resonance: the peak at the cutoff. |
+| 1539 | Output Level | -12.0 | 12.0 | 0.0 | no | -12 dB to 12 dB | Control Filter | no | no | Control Filter Output Level: the filtered sound's level. |
+| 1540 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Control Filter | no | no | Control Filter Mix: dry (-63) to filtered (63). |
 
 ## Oscairn FX Dynamics (`org.oscairn.effects.dynamics`)
 
@@ -537,7 +542,7 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 5.0 | 1.0 | yes | Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha G Chorus (Chorus), 2 Yamaha SPX Chorus (Chorus), 3 Yamaha 2 Modulator (Dual Modulator), 4 Yamaha Symphonic (Chorus), 5 Yamaha Ensemble Detune (Detune). |
-| 2 | Type | 0.0 | 5.0 | 0.0 | yes | Chorus, Dual Modulator, Detune, Flanger, Phaser, Pitch Shifter | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter. |
+| 2 | Type | 0.0 | 6.0 | 0.0 | yes | Chorus, Dual Modulator, Detune, Flanger, Phaser, Pitch Shifter, Tech Modulation | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter, 6 Tech Modulation. |
 | 256 | LFO Speed | 0.0 | 39.709999084472656 | 0.21028518676757812 | no | 0.00 Hz to 39.71 Hz | Yamaha G Chorus | no | no | Yamaha G Chorus LFO Speed control. |
 | 257 | PM Depth | 0.0 | 127.0 | 54.0 | yes | 0 to 127 | Yamaha G Chorus | no | no | Yamaha G Chorus PM Depth control. |
 | 258 | Feedback | -63.0 | 63.0 | 9.0 | yes | -63 to 63 | Yamaha G Chorus | no | no | Yamaha G Chorus Feedback control. |
@@ -662,15 +667,29 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | 2826 | Pan 2 | -63.0 | 63.0 | 39.0 | yes | -63 to 63 | Pitch Shifter | no | no | Pitch Shifter Pan 2: voice 2's place, left (-63) to right (63). |
 | 2827 | Level 2 | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Pitch Shifter | no | no | Pitch Shifter Level 2: voice 2's level, with the square of the value. |
 | 2828 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Pitch Shifter | no | no | Pitch Shifter Mix: dry (-63) to shifted (63). |
+| 3072 | Mod Speed | 0.0 | 127.0 | 110.0 | yes | 0 to 127 | Tech Modulation | no | no | Tech Modulation Mod Speed: how fast the modulator runs, from standing still up into the audible. |
+| 3073 | Mod Depth | 0.0 | 127.0 | 68.0 | yes | 0 to 127 | Tech Modulation | no | no | Tech Modulation Mod Depth: how much of the sound the modulator turns over. |
+| 3074 | Mod Gain | -12.0 | 12.0 | 4.0 | no | -12 dB to 12 dB | Tech Modulation | no | no | Tech Modulation Mod Gain: the modulator's gain; above 0 dB it is held at full scale, which squares it off. |
+| 3075 | Mod Balance | -63.0 | 63.0 | -17.0 | yes | -63 to 63 | Tech Modulation | no | no | Tech Modulation Mod Balance: the unmodulated sound (-63) against the modulated one (63). |
+| 3076 | Low Cut | 20.0 | 8000.0 | 63.0 | no | 20 Hz to 8000 Hz | Tech Modulation | no | no | Tech Modulation Low Cut: the high-pass ahead of the modulation. |
+| 3077 | Mod High Cut | 1000.0 | 20000.0 | 9000.0 | no | 1000 Hz to 20000 Hz | Tech Modulation | no | no | Tech Modulation Mod High Cut: the low-pass on the modulator. |
+| 3078 | Mod Resonance | 1.0 | 12.0 | 8.800000190734863 | no | 1.0 to 12.0 | Tech Modulation | no | no | Tech Modulation Mod Resonance: the peak of the modulator's low-pass. |
+| 3079 | Delay Time | 0.10000000149011612 | 740.0 | 140.10000610351562 | no | 0.1 ms to 740.0 ms | Tech Modulation | no | no | Tech Modulation Delay Time: when the modulated sound is heard, and how far its repeats lie apart. |
+| 3080 | Delay Offset R | 0.0 | 884.0 | 334.0 | yes | 0 to 884 | Tech Modulation | no | no | Tech Modulation Delay Offset R: how much sooner the right side is, in samples at 44.1 kHz. |
+| 3081 | Feedback | -63.0 | 63.0 | 36.0 | yes | -63 to 63 | Tech Modulation | no | no | Tech Modulation Feedback: how much of the modulated sound goes round again; negative turns it over. |
+| 3082 | Feedback Offset R | -63.0 | 63.0 | 9.0 | yes | -63 to 63 | Tech Modulation | no | no | Tech Modulation Feedback Offset R: what the right side adds to Feedback. |
+| 3083 | High Damp | 0.10000000149011612 | 1.0 | 0.10000000149011612 | no | 0.1 to 1.0 | Tech Modulation | no | no | Tech Modulation High Damp: the highs in each repeat; lower dies away darker. |
+| 3084 | High Damp Offset R | -0.8999999761581421 | 0.8999999761581421 | 0.0 | no | -0.9 to 0.9 | Tech Modulation | no | no | Tech Modulation High Damp Offset R: what the right side adds to High Damp. |
+| 3085 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Tech Modulation | no | no | Tech Modulation Mix: dry (-63) to effect (63). |
 
 ## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
 
-Set 1 is the Amp Type's; sets 2 to 9, Clean Combo to Amp Simulator, belong to Types that have no Mode. Ids are `set << 8 | index`.
+Set 1 is the Amp Type's; sets 2 to 10, Clean Combo to Comp Distortion Delay, belong to Types that have no Mode. Ids are `set << 8 | index`.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 1.0 | 1.0 | yes | Yamaha Multi FX | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Amp) and model (Yamaha Multi FX). |
-| 2 | Type | 0.0 | 8.0 | 0.0 | yes | Amp, Clean Combo, Lo-Fi, Harmonic Enhancer, Scooped Combo, Two-Channel Combo, Lead Stack, Stereo Preamp, Amp Simulator | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer, 4 Scooped Combo, 5 Two-Channel Combo, 6 Lead Stack, 7 Stereo Preamp, 8 Amp Simulator. |
+| 2 | Type | 0.0 | 9.0 | 0.0 | yes | Amp, Clean Combo, Lo-Fi, Harmonic Enhancer, Scooped Combo, Two-Channel Combo, Lead Stack, Stereo Preamp, Amp Simulator, Comp Distortion Delay | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer, 4 Scooped Combo, 5 Two-Channel Combo, 6 Lead Stack, 7 Stereo Preamp, 8 Amp Simulator, 9 Comp Distortion Delay. |
 | 256 | Compressor Sustain | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Compressor Sustain control. |
 | 257 | Distortion | 0.0 | 2.0 | 1.0 | yes | Off, Clean 1, Crunch 1 | Yamaha Multi FX | no | no | Yamaha Multi FX Distortion control. |
 | 258 | Drive | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Drive control. |
@@ -760,6 +779,19 @@ Set 1 is the Amp Type's; sets 2 to 9, Clean Combo to Amp Simulator, belong to Ty
 | 2307 | Presence | -10.0 | 10.0 | 7.0 | yes | -10 to 10 | Amp Simulator | no | no | Amp Simulator Presence: more or less of the highs; 0 leaves them. |
 | 2308 | Output Level | 0.0 | 100.0 | 28.0 | no | 0 % to 100 % | Amp Simulator | no | no | Amp Simulator Output Level: the level of the amplifier, with the square of the value. |
 | 2309 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Amp Simulator | no | no | Amp Simulator Mix: the dry sound at -63, the amplifier at 63, both alike at 0. |
+| 2560 | Overdrive | 0.0 | 100.0 | 9.0 | no | 0 % to 100 % | Comp Distortion Delay | no | no | Comp Distortion Delay Overdrive: how hard the device is driven. |
+| 2561 | Device | 0.0 | 4.0 | 1.0 | yes | Transistor, Vintage Tube, Distortion 1, Distortion 2, Fuzz | Comp Distortion Delay | no | no | Comp Distortion Delay Device: what distorts. |
+| 2562 | Speaker | 0.0 | 5.0 | 3.0 | yes | Flat, Stack, Combo, Twin, Radio, Megaphone | Comp Distortion Delay | no | no | Comp Distortion Delay Speaker: the speaker the sound comes from. |
+| 2563 | Presence | -10.0 | 10.0 | 10.0 | yes | -10 to 10 | Comp Distortion Delay | no | no | Comp Distortion Delay Presence: the highs of the speaker. |
+| 2564 | Output Level | 0.0 | 100.0 | 35.0 | no | 0 % to 100 % | Comp Distortion Delay | no | no | Comp Distortion Delay Output Level: the distorted sound's level, with the square of the value. |
+| 2565 | Compress | -48.0 | -6.0 | -6.0 | no | -48 dB to -6 dB | Comp Distortion Delay | no | no | Comp Distortion Delay Compress: the level the compressor ahead of the drive acts from. |
+| 2566 | Delay L | 0.10000000149011612 | 1638.300048828125 | 68.4000015258789 | no | 0.1 ms to 1638.3 ms | Comp Distortion Delay | no | no | Comp Distortion Delay Delay L: when the left side hears the echo. |
+| 2567 | Delay R | 0.10000000149011612 | 1638.300048828125 | 102.5 | no | 0.1 ms to 1638.3 ms | Comp Distortion Delay | no | no | Comp Distortion Delay Delay R: when the right side hears the echo. |
+| 2568 | Feedback Time | 0.10000000149011612 | 1638.300048828125 | 102.5 | no | 0.1 ms to 1638.3 ms | Comp Distortion Delay | no | no | Comp Distortion Delay Feedback Time: how far the repeats lie apart. |
+| 2569 | Feedback | -63.0 | 63.0 | 15.0 | yes | -63 to 63 | Comp Distortion Delay | no | no | Comp Distortion Delay Feedback: how much goes round again; negative turns it over. |
+| 2570 | High Damp | 0.10000000149011612 | 1.0 | 0.800000011920929 | no | 0.1 to 1.0 | Comp Distortion Delay | no | no | Comp Distortion Delay High Damp: the highs in each repeat; lower dies away darker. |
+| 2571 | Delay Mix | 0.0 | 127.0 | 40.0 | yes | 0 to 127 | Comp Distortion Delay | no | no | Comp Distortion Delay Delay Mix: the echoes' level beside the distorted sound. |
+| 2572 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Comp Distortion Delay | no | no | Comp Distortion Delay Mix: dry (-63) to effect (63). |
 
 ## Overdrive (no plugin yet)
 
