@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.amp-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.amp.yamaha-small-stereo",
+    "name": "Yamaha Small Stereo",
+    "description": "Compiled kernel bridge for the Yamaha Small Stereo model.",
+    "tags": [
+      "yamaha",
+      "amp",
+      "preamp"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 7
+    }
+  },
+  "type": "Stereo Preamp",
+  "kernel": "small-stereo"
+}

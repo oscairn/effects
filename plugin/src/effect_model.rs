@@ -206,12 +206,27 @@ pub const AMP_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: AMP_MODEL_FORMAT,
     folder_suffix: ".oamp-model",
     log_label: "amp",
-    types: &[(0, "Amp"), (1, "Clean Combo"), (2, "Lo-Fi"), (3, "Harmonic Enhancer")],
+    types: &[
+        (0, "Amp"),
+        (1, "Clean Combo"),
+        (2, "Lo-Fi"),
+        (3, "Harmonic Enhancer"),
+        (4, "Scooped Combo"),
+        (5, "Two-Channel Combo"),
+        (6, "Lead Stack"),
+        (7, "Stereo Preamp"),
+        (8, "Amp Simulator"),
+    ],
     kernels: &[
         ("amp-chain", "org.oscairn.amp.yamaha-multi-fx"),
         ("jazz-combo", "org.oscairn.amp.yamaha-jazz-combo"),
         ("lo-fi", "org.oscairn.amp.yamaha-lo-fi"),
         ("harmonic-enhancer", "org.oscairn.amp.yamaha-harmonic-enhancer"),
+        ("us-combo", "org.oscairn.amp.yamaha-us-combo"),
+        ("british-combo", "org.oscairn.amp.yamaha-british-combo"),
+        ("british-lead", "org.oscairn.amp.yamaha-british-lead"),
+        ("small-stereo", "org.oscairn.amp.yamaha-small-stereo"),
+        ("amp-simulator-1", "org.oscairn.amp.yamaha-amp-simulator-1"),
     ],
 };
 
