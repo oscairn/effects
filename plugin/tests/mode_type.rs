@@ -85,7 +85,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.chorus",
-        types: &["Chorus", "Dual Modulator", "Detune"],
+        types: &["Chorus", "Dual Modulator", "Detune", "Flanger", "Phaser"],
         default_mode: 1,
         default_type: 0,
         modes: &[

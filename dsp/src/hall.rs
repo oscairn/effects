@@ -218,6 +218,12 @@ impl Ramp {
             self.v
         }
     }
+    /// `n` samples on at once.
+    pub(crate) fn advance(&mut self, n: i32) {
+        let n = n.min(self.left);
+        self.v += self.step * n as f64;
+        self.left -= n;
+    }
 }
 
 /// First-order sections (bilinear at the running rate); coefficients ramp, states persist.
