@@ -85,7 +85,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.chorus",
-        types: &["Chorus", "Dual Modulator", "Detune", "Flanger", "Phaser"],
+        types: &["Chorus", "Dual Modulator", "Detune", "Flanger", "Phaser", "Pitch Shifter"],
         default_mode: 1,
         default_type: 0,
         modes: &[
@@ -98,7 +98,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.amp-chain",
-        types: &["Amp", "Clean Combo"],
+        types: &["Amp", "Clean Combo", "Lo-Fi", "Harmonic Enhancer"],
         default_mode: 1,
         default_type: 0,
         modes: &[(1, 0, "org.oscairn.amp.yamaha-multi-fx")],

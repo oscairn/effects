@@ -163,8 +163,9 @@ Neutral Oscairn (decision 3): every type (`Chorus`, `Dual Modulator`, `Detune`) 
 so built-in Oscairn models have full feature parity with maker models — no maker-only types.
 
 Types without a legacy mode, each with a built-in `Oscairn` model: Flanger (Yamaha VCM Flanger, Yamaha Classic Flanger,
-Yamaha Tempo Flanger) and Phaser (Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono). The built-in flanger uses the
-Classic model's parameters and the built-in phaser the Stereo model's.
+Yamaha Tempo Flanger), Phaser (Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono) and Pitch Shifter (Yamaha Pitch
+Change). The built-in flanger uses the Classic model's parameters, the built-in phaser the Stereo model's, and the two
+pitch shifters share theirs.
 
 ### Amp Chain (`org.oscairn.effects.amp-chain`, `amp-model`, 1 mode)
 
@@ -174,6 +175,9 @@ filter, delay) becomes type Amp, model Yamaha Multi FX. Neutral Oscairn (decisio
 
 A second Type, Clean Combo (parameter set 2, no Mode), has a neutral model and Yamaha Jazz Combo: distortion stage,
 volume and tone controls, ten cabinets, early reflections, and a chorus or vibrato (`dsp/src/clean_combo.rs`).
+
+Two more Types without a Mode, each with a neutral model and a Yamaha one on the same parameters: Lo-Fi (set 3,
+`dsp/src/lofi.rs`) and Harmonic Enhancer (set 4, `dsp/src/enhancer.rs`).
 
 ### Oscairn Rotary (`org.oscairn.rotary`, `rotary-model`)
 
