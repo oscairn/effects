@@ -9,7 +9,7 @@ use crate::eq::{first_order_shelf_at, DESIGN_RATE};
 use crate::hall::Ramp;
 use crate::math::{self, PI};
 use crate::oscairn_chorus::{input, safe_rate, stepped, value, FADE_SECONDS};
-use crate::sections::{bilinear, high_pass1, moved, scaled, second_order, taken, Cascade, Section, UNITY};
+use crate::sections::{bilinear, high_pass1, moved, second_order, taken, Cascade, Section, UNITY};
 use crate::{Kernel, BLOCK, MAX_PARAMS};
 
 pub mod params {
@@ -29,18 +29,22 @@ pub mod params {
 /// The slew limit's unit at 44.1 kHz, in full scale per sample.
 const SLEW_UNIT: f64 = 7.59125e-5;
 const WET_GAIN: f64 = 0.99785;
+/// The dry signal's own gain, in every reference effect with an equal-power Mix here.
+pub(crate) const DRY_GAIN: f64 = 0.99988;
 /// The small gain that goes with each Bit Assign.
 const BIT_GAIN: [f64; 7] = [1.0, 1.000214, 1.000275, 1.000214, 1.0, 0.995608, 0.992684];
+/// Where the amplified signal clips ahead of the DC cut.
+const CLIP: f64 = 1.05;
 /// The pre-emphasis at 44.1 kHz, unity at DC.
 const EMPHASIS: Section = [3.420293, -3.043753, 0.0, -0.62346, 0.0];
-/// The output filters at 44.1 kHz, the reference's DC cut included.
-const FILTERS: [[Section; 2]; 6] = [
-    [[1.0, -1.0, 0.0, -0.997131, 0.0], UNITY],
-    [[1.3237333, -2.192747003, 0.869013703, -1.544006, 0.545306016], [1.0, -1.984948, 0.985069379, -1.996094, 0.99621608]],
-    [[0.0550038, 0.003748399, -0.058752199, -1.679322, 0.791748476], [1.0, 0.9362, 0.0, -0.965027, 0.0]],
-    [[0.0162109, 0.0324218, 0.0162109, -1.932128, 0.944701276], [1.0, -2.0, 1.0, -1.823303, 0.830725805]],
-    [[1.0933663, -0.908788575, 0.107459571, -1.140748, 0.507325152], [1.0, -1.930675, 0.930675, -1.9375, 0.937892374]],
-    [[0.6603806, -1.216519462, 0.556138862, -1.880492, 0.881078431], [1.0, -1.862566, 0.867325566, -1.912232, 0.914185106]],
+/// The output filters at 44.1 kHz, and the pole of the DC cut that follows each.
+const FILTERS: [([Section; 2], f64); 6] = [
+    ([UNITY, UNITY], 0.997131),
+    ([[1.326585459, -0.870886108, 0.0, -0.546875, 0.0], [1.0, -1.984948, 0.985069379, -1.996094, 0.99621608]], 0.997131),
+    ([[0.055122313, 0.110484298, 0.055122322, -1.679322, 0.791748476], UNITY], 0.965027),
+    ([[0.016245829, 0.032491657, 0.016245829, -1.932128, 0.944701276], [1.0, -1.0, 0.0, -0.89209, 0.0]], 0.931213),
+    ([[1.095722103, -0.91074668, 0.107691107, -1.140748, 0.507325152], [1.0, -0.930675, 0.0, -0.94458, 0.0]], 0.99292),
+    ([[0.661803477, -0.557337137, 0.0, -0.885619, 0.0], [1.0, -1.862566, 0.867325566, -1.912232, 0.914185106]], 0.994873),
 ];
 
 /// Equal-power gains (dry, wet) of a Mix from -63 (dry) to 63 (wet).
@@ -50,11 +54,11 @@ pub(crate) fn equal_power(mix: f64) -> (f64, f64) {
 }
 
 /// The largest move per sample at 44.1 kHz for a Word Length, in [`SLEW_UNIT`]s: the unit steps get coarser towards
-/// the top, and 127 sets no limit.
+/// the top, and 127 is as good as none.
 fn slew_steps(word: i64) -> f64 {
     const KNEES: [(i64, i64); 6] = [(47, 1), (63, 2), (79, 4), (95, 8), (111, 16), (126, 32)];
     if word >= 127 {
-        return f64::INFINITY;
+        return 32767.0;
     }
     let (mut n, mut from) = (15, 0);
     for (to, step) in KNEES {
@@ -76,6 +80,7 @@ pub struct LoFi<const NEUTRAL: bool> {
     pre: Cascade<1>,
     de: Cascade<1>,
     colour: Cascade<2>,
+    cut: Cascade<1>,
     /// Samples a held value lasts, and those left of the running one.
     hold: f64,
     left: f64,
@@ -84,6 +89,7 @@ pub struct LoFi<const NEUTRAL: bool> {
     held: [f64; 2],
     out: [f64; 2],
     mono: Ramp,
+    gain: Ramp,
     dry: Ramp,
     wet: Ramp,
 }
@@ -92,21 +98,23 @@ pub type YamahaLoFi = LoFi<false>;
 pub type OscairnLoFi = LoFi<true>;
 
 impl<const NEUTRAL: bool> LoFi<NEUTRAL> {
-    fn colour(&self, kind: usize) -> [Section; 2] {
+    /// A Filter Type's sections and the DC cut after them.
+    fn colour(&self, kind: usize) -> ([Section; 2], Section) {
         let rate = self.rate;
         if !NEUTRAL {
-            return FILTERS[kind].map(|s| moved(s, rate));
+            let (sections, pole) = FILTERS[kind];
+            return (sections.map(|s| moved(s, rate)), moved([1.0, -1.0, 0.0, -pole, 0.0], rate));
         }
         let shelf = |hz, db, high| taken(|b| first_order_shelf_at(b, hz, db, high, rate));
-        let block = high_pass1(20.0, rate);
-        match kind {
-            1 => [block, shelf(150.0, 6.0, false)],
+        let sections = match kind {
+            1 => [shelf(150.0, 6.0, false), UNITY],
             2 => [second_order(300.0, 0.7, true, rate), second_order(3500.0, 0.9, false, rate)],
             3 => [second_order(450.0, 1.2, true, rate), second_order(2800.0, 1.6, false, rate)],
             4 => [high_pass1(120.0, rate), shelf(4000.0, 4.0, true)],
-            5 => [block, second_order(1800.0, 0.6, false, rate)],
-            _ => [block, UNITY],
-        }
+            5 => [second_order(1800.0, 0.6, false, rate), UNITY],
+            _ => [UNITY, UNITY],
+        };
+        (sections, high_pass1(20.0, rate))
     }
 
     fn update(&mut self, p: &[f32; MAX_PARAMS], now: bool) {
@@ -145,14 +153,19 @@ impl<const NEUTRAL: bool> LoFi<NEUTRAL> {
         };
         self.pre.set([pre], false, now);
         self.de.set([inverse(pre)], false, now);
-        let mut colour = self.colour(stepped(p[params::FILTER_TYPE], 0, 5, 0) as usize);
-        let trim = if NEUTRAL { 1.0 } else { WET_GAIN * BIT_GAIN[bit as usize] };
-        colour[0] = scaled(colour[0], trim * math::powf(10.0, value(p[params::OUTPUT_LEVEL], -6.0, 36.0, 0.0) / 20.0));
+        let (colour, cut) = self.colour(stepped(p[params::FILTER_TYPE], 0, 5, 0) as usize);
+        let mut gain = math::powf(10.0, value(p[params::OUTPUT_LEVEL], -6.0, 36.0, 0.0) / 20.0);
+        if !NEUTRAL {
+            // The reference's gain is a whole number of 1/128.
+            gain = math::floor(128.0 * gain) / 128.0 * WET_GAIN * BIT_GAIN[bit as usize];
+        }
         self.colour.set(colour, false, now);
+        self.cut.set([cut], false, now);
         let (dry, wet) = equal_power(value(p[params::MIX], -63.0, 63.0, 0.0));
         let n = self.fade_len;
-        self.dry.to(dry, n, now);
+        self.dry.to(if NEUTRAL { dry } else { DRY_GAIN * dry }, n, now);
         self.wet.to(wet, n, now);
+        self.gain.to(gain, n, now);
         self.mono.to(if p[params::INPUT_MODE] < 0.5 { 1.0 } else { 0.0 }, n, now);
     }
 }
@@ -174,12 +187,14 @@ impl<const NEUTRAL: bool> Kernel for LoFi<NEUTRAL> {
             pre: Cascade::new(rate),
             de: Cascade::new(rate),
             colour: Cascade::new(rate),
+            cut: Cascade::new(rate),
             hold: 1.0,
             left: 0.0,
             grain: 0.0,
             held: [0.0; 2],
             out: [0.0; 2],
             mono: Ramp::default(),
+            gain: Ramp::default(),
             dry: Ramp::default(),
             wet: Ramp::default(),
         }
@@ -196,8 +211,8 @@ impl<const NEUTRAL: bool> Kernel for LoFi<NEUTRAL> {
         self.update(p, false);
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             let x = [input(*l), input(*r)];
-            let (mono, dry, wet) = (self.mono.next(), self.dry.next(), self.wet.next());
-            for c in [&mut self.low_pass, &mut self.pre, &mut self.de] {
+            let (mono, gain, dry, wet) = (self.mono.next(), self.gain.next(), self.dry.next(), self.wet.next());
+            for c in [&mut self.low_pass, &mut self.pre, &mut self.de, &mut self.cut] {
                 c.step();
             }
             self.colour.step();
@@ -226,7 +241,11 @@ impl<const NEUTRAL: bool> Kernel for LoFi<NEUTRAL> {
                     self.out[c] + (self.held[c] - self.out[c]).clamp(-self.grain, self.grain)
                 };
                 let v = self.de.run(c, self.out[c]);
-                let sum = dry * x[c] + wet * self.colour.run(c, v);
+                let mut v = gain * self.colour.run(c, v);
+                if !NEUTRAL {
+                    v = v.clamp(-CLIP, CLIP);
+                }
+                let sum = dry * x[c] + wet * self.cut.run(c, v);
                 // The reference's output is full scale at most.
                 *y = if NEUTRAL { sum } else { sum.clamp(-1.0, 1.0) } as f32;
             }

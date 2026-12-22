@@ -8,10 +8,10 @@
 //! [`OscairnPitchShifter`] is the neutral design on the same parameters.
 use crate::eq::DESIGN_RATE;
 use crate::hall::Ramp;
-use crate::lofi::equal_power;
+use crate::lofi::{equal_power, DRY_GAIN};
 use crate::math::{self, PI};
 use crate::oscairn_chorus::{input, read_linear, safe_rate, stepped, tenths_to_samples, value, FADE_SECONDS};
-use crate::sections::{moved, Cascade, Section, UNITY};
+use crate::sections::{moved, second_order, Cascade, Section, UNITY};
 use crate::{Kernel, BLOCK, MAX_PARAMS};
 
 pub mod params {
@@ -30,11 +30,27 @@ pub mod params {
 
 /// The input filter at 44.1 kHz: a DC cut and the reference's gentle treble roll-off.
 const INPUT: [Section; 2] = [[1.0, -1.0, 0.0, -0.997192, 0.0], [0.81065, 1.62081, 0.81065, 1.588868, 0.658692]];
-/// The heads' spacing by semitones of shift, 0 to 24 down and 0 to 24 up: `131072 |1 - ratio| / divisor` samples.
+/// By semitones of shift, 0 to 24 down and 0 to 24 up: `131072 |1 - ratio|` over this is the heads' spacing in samples.
 const DOWN: [u16; 25] = [2, 6, 11, 16, 22, 26, 30, 36, 40, 44, 48, 48, 52, 56, 60, 60, 64, 64, 72, 72, 72, 72, 72, 80, 80];
 const UP: [u16; 25] = [2, 6, 13, 20, 28, 36, 44, 52, 60, 72, 80, 96, 104, 120, 128, 144, 160, 176, 192, 208, 224, 240, 256, 288, 320];
-/// A head's gain in the middle of a crossfade.
-const MIDDLE: f64 = 0.6875;
+/// What a voice shifted up hears its input through, against aliasing: one low-pass per two semitones from 2 up, at
+/// 44.1 kHz.
+const UP_FILTERS: [Section; 12] = [
+    [0.90769, 1.24809, 0.48626, 1.20347, 0.43808],
+    [0.82984, 0.94374, 0.36391, 0.84123, 0.29588],
+    [0.76329, 0.66603, 0.27823, 0.49617, 0.21119],
+    [0.70542, 0.4076, 0.22115, 0.16265, 0.17137],
+    [0.67904, 0.28207, 0.20088, -0.00477, 0.16661],
+    [0.65429, 0.15989, 0.18761, -0.17017, 0.17182],
+    [0.63084, 0.03883, 0.17972, -0.33767, 0.18695],
+    [0.60891, -0.08078, 0.17794, -0.50695, 0.21292],
+    [0.58816, -0.19922, 0.18308, -0.67792, 0.24988],
+    [0.57463, -0.2817, 0.19052, -0.79982, 0.28319],
+    [0.56169, -0.36421, 0.20207, -0.92369, 0.3232],
+    [0.55118, -0.43486, 0.21536, -1.03152, 0.36317],
+];
+/// A head's gain in the middle of a crossfade, with Feedback up to 32 either way and above.
+const MIDDLE: [f64; 2] = [0.6875, 0.5];
 const LOOP_GAIN: f64 = 0.992;
 /// The crossfade from one way of reading the line to another.
 const READER_FADE_SECONDS: f64 = 0.005;
@@ -48,6 +64,9 @@ struct Reader {
     /// `1 - ratio`: how much the delay grows per sample. 0 is a plain delay.
     drift: f64,
     spacing: f64,
+    /// The reference counts travel in 1/65536 of the spacing, which only an odd divisor's speed does not fit: a faint
+    /// noise at 2 semitones either way.
+    coarse: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -60,6 +79,7 @@ struct Voice {
     travel: f64,
     old_travel: f64,
     feedback: Ramp,
+    middle: Ramp,
     gain: [Ramp; 2],
 }
 
@@ -71,6 +91,7 @@ pub struct PitchShift<const NEUTRAL: bool> {
     write: usize,
     last: [f32; params::COUNT],
     filter: Cascade<2>,
+    low_pass: [Cascade<1>; 2],
     voices: [Voice; 2],
     dry: Ramp,
     wet: Ramp,
@@ -92,20 +113,21 @@ fn read_cubic(line: &[f32], write: usize, delay: f64) -> f64 {
 
 impl<const NEUTRAL: bool> PitchShift<NEUTRAL> {
     /// The gain at `x` of the way into a crossfade.
-    fn fade_in(x: f64) -> f64 {
+    fn fade_in(x: f64, middle: f64) -> f64 {
         if NEUTRAL {
             0.5 - 0.5 * math::cos(PI * x)
         } else if x < 0.5 {
-            2.0 * MIDDLE * x
+            2.0 * middle * x
         } else {
-            MIDDLE + 2.0 * (1.0 - MIDDLE) * (x - 0.5)
+            middle + 2.0 * (1.0 - middle) * (x - 0.5)
         }
     }
 
-    fn read(line: &[f32], write: usize, r: &Reader, travel: f64) -> f64 {
+    fn read(line: &[f32], write: usize, r: &Reader, travel: f64, middle: f64) -> f64 {
         if r.drift == 0.0 {
             return read_linear(line, write, r.delay);
         }
+        let travel = if r.coarse { math::floor(65536.0 * travel) / 65536.0 } else { travel };
         let head = |travel: f64| {
             let way = if r.drift > 0.0 { travel } else { 1.25 - travel };
             let delay = r.delay + (0.125 + way) * r.spacing;
@@ -119,7 +141,7 @@ impl<const NEUTRAL: bool> PitchShift<NEUTRAL> {
             return head(travel);
         }
         let x = 4.0 * travel;
-        Self::fade_in(x) * head(travel) + Self::fade_in(1.0 - x) * head(1.0 + travel)
+        Self::fade_in(x, middle) * head(travel) + Self::fade_in(1.0 - x, middle) * head(1.0 + travel)
     }
 
     fn reader(&self, p: &[f32]) -> Reader {
@@ -129,13 +151,30 @@ impl<const NEUTRAL: bool> PitchShift<NEUTRAL> {
         // Whole samples, so that an unshifted voice keeps its treble at every rate.
         let delay = math::lround((tenths_to_samples(value(p[params::DELAY], 0.1, 400.0, 0.1)) + 1) as f64 * scale) as f64;
         let drift = 1.0 - math::powf(2.0, cents / 1200.0);
-        let spacing = if NEUTRAL {
-            1800.0
+        if drift == 0.0 {
+            return Reader { delay, ..Reader::default() };
+        }
+        if NEUTRAL {
+            return Reader { delay, drift, spacing: 1800.0 * scale, coarse: false };
+        }
+        // The spacing is a whole number of samples at 44.1 kHz, one less on the way up, and the shift is rounded to
+        // go with it.
+        let up = drift < 0.0;
+        let divisor = if semitones < 0 { DOWN } else { UP }[semitones.unsigned_abs() as usize];
+        let unit = divisor as f64 / 131072.0;
+        let spacing = (math::lround(drift.abs() / unit) - up as i64).max(1) as f64;
+        Reader { delay, drift: if up { -spacing * unit } else { spacing * unit }, spacing: spacing * scale, coarse: divisor % 2 == 1 }
+    }
+
+    /// The low-pass ahead of a voice's line.
+    fn low_pass(&self, semitones: i64) -> Section {
+        if semitones < 2 {
+            UNITY
+        } else if NEUTRAL {
+            second_order(0.45 * self.rate / math::powf(2.0, semitones as f64 / 12.0), 0.7, false, self.rate)
         } else {
-            let divisor = if semitones < 0 { DOWN } else { UP }[semitones.unsigned_abs() as usize];
-            math::lround(131072.0 * drift.abs() / divisor as f64) as f64
-        };
-        Reader { delay, drift, spacing: if drift == 0.0 { 0.0 } else { spacing.max(1.0) * scale } }
+            moved(UP_FILTERS[semitones as usize / 2 - 1], self.rate)
+        }
     }
 
     fn update(&mut self, p: &[f32; MAX_PARAMS], now: bool) {
@@ -148,19 +187,25 @@ impl<const NEUTRAL: bool> PitchShift<NEUTRAL> {
         for i in 0..2 {
             let own = &p[i * params::PER_VOICE..];
             let want = self.reader(own);
+            let low_pass = self.low_pass(stepped(own[params::PITCH], -24, 24, 0));
+            self.low_pass[i].set([low_pass], false, now);
             let v = &mut self.voices[i];
             v.want = want;
             if now {
-                (v.now, v.old, v.fade, v.travel, v.old_travel) = (want, want, 0, 0.25, 0.25);
+                // The voices' heads run half a spacing apart.
+                let start = 0.25 + 0.5 * i as f64;
+                (v.now, v.old, v.fade, v.travel, v.old_travel) = (want, want, 0, start, start);
             }
-            v.feedback.to(LOOP_GAIN * value(own[params::FEEDBACK], -63.0, 63.0, 0.0) / 63.0, n, now);
+            let feedback = value(own[params::FEEDBACK], -63.0, 63.0, 0.0);
+            v.feedback.to(LOOP_GAIN * feedback / 63.0, n, now);
+            v.middle.to(MIDDLE[usize::from(feedback.abs() > 32.0)], n, now);
             let level = value(p[params::LEVEL + 2 * i], 0.0, 127.0, 127.0) / 127.0;
             let (l, r) = equal_power(value(p[params::PAN + 2 * i], -63.0, 63.0, 0.0));
             v.gain[0].to(l * level * level, n, now);
             v.gain[1].to(r * level * level, n, now);
         }
         let (dry, wet) = equal_power(value(p[params::MIX], -63.0, 63.0, 0.0));
-        self.dry.to(dry, n, now);
+        self.dry.to(if NEUTRAL { dry } else { DRY_GAIN * dry }, n, now);
         self.wet.to(wet, n, now);
     }
 }
@@ -198,6 +243,7 @@ impl<const NEUTRAL: bool> Kernel for PitchShift<NEUTRAL> {
             write: 0,
             last: [f32::NAN; params::COUNT],
             filter,
+            low_pass: [Cascade::new(rate), Cascade::new(rate)],
             voices: [Voice::default(); 2],
             dry: Ramp::default(),
             wet: Ramp::default(),
@@ -217,7 +263,8 @@ impl<const NEUTRAL: bool> Kernel for PitchShift<NEUTRAL> {
             let x = [input(*l), input(*r)];
             let fed = self.filter.run(0, 0.5 * (x[0] + x[1]));
             let mut sum = [0.0; 2];
-            for (v, line) in self.voices.iter_mut().zip([&mut *first, &mut *second]) {
+            for ((v, low_pass), line) in self.voices.iter_mut().zip(&mut self.low_pass).zip([&mut *first, &mut *second]) {
+                low_pass.step();
                 if v.fade > 0 {
                     v.fade -= 1;
                 } else if v.want != v.now {
@@ -225,14 +272,15 @@ impl<const NEUTRAL: bool> Kernel for PitchShift<NEUTRAL> {
                     v.now = v.want;
                     v.fade = self.reader_fade;
                 }
-                let mut y = Self::read(line, self.write, &v.now, v.travel);
+                let middle = v.middle.next();
+                let mut y = Self::read(line, self.write, &v.now, v.travel, middle);
                 v.travel = advance(&v.now, v.travel);
                 if v.fade > 0 {
-                    let old = Self::read(line, self.write, &v.old, v.old_travel);
+                    let old = Self::read(line, self.write, &v.old, v.old_travel, middle);
                     v.old_travel = advance(&v.old, v.old_travel);
                     y += (old - y) * v.fade as f64 / self.reader_fade as f64;
                 }
-                let kept = fed + v.feedback.next() * y;
+                let kept = low_pass.run(0, fed) + v.feedback.next() * y;
                 line[self.write] = if kept.abs() < 1e-15 { 0.0 } else { kept.clamp(-8.0, 8.0) as f32 };
                 for (s, g) in sum.iter_mut().zip(v.gain.iter_mut()) {
                     *s += g.next() * y;
@@ -301,6 +349,17 @@ mod tests {
                 let first = out.iter().position(|y| y[0].abs() > 1e-4).unwrap();
                 assert_eq!(first, samples * (rate / 44100.0) as usize, "{ms} ms at {rate}");
             }
+        }
+    }
+
+    /// The heads' spacing in samples at 44.1 kHz.
+    #[test]
+    fn the_spacing_is_as_measured() {
+        let shift = YamahaPitchChange::new(44100.0);
+        for (semitones, cents, samples) in
+            [(-17.0, 0.0, 1281.0), (-7.0, 0.0, 1211.0), (0.0, 1.0, 37.0), (0.0, 25.0, 952.0), (1.0, 0.0, 1298.0), (16.0, 0.0, 1244.0), (24.0, 0.0, 1228.0)]
+        {
+            assert_eq!(shift.reader(&[semitones, cents, 0.1, 0.0]).spacing, samples, "{semitones} {cents}");
         }
     }
 
