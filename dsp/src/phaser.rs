@@ -8,11 +8,12 @@
 //! the loop's response to its own states is known before the input is, so only the instantaneous part is iterated.
 //! The reference stops after two (stereo) or three (mono) passes, which is audible at the top of the spectrum with
 //! high feedback, so its kernels do too; the neutral one solves the loop exactly.
-use crate::eq::{rerate, Biquad, DESIGN_RATE};
+use crate::eq::{Biquad, DESIGN_RATE};
 use crate::flanger::glide;
 use crate::hall::Ramp;
 use crate::math::{self, PI};
 use crate::oscairn_chorus::{input, safe_rate, stepped, value, RampedBand, FADE_SECONDS};
+use crate::sections::moved;
 use crate::{Kernel, BLOCK, MAX_PARAMS};
 
 pub mod params {
@@ -206,8 +207,9 @@ impl<const KIND: u8> Phaser<KIND> {
         let mut tone = Biquad::default();
         self.shape = match KIND {
             MONO_MODEL if mode == 2 => {
-                let (base, [b0, b1, b2, a1, a2]) = MONO_TONE[stage];
-                tone = rerate(&Biquad { b0, b1, b2, a1, a2, ..Biquad::default() }, self.rate);
+                let (base, at_design_rate) = MONO_TONE[stage];
+                let [b0, b1, b2, a1, a2] = moved(at_design_rate, self.rate);
+                tone = Biquad { b0, b1, b2, a1, a2, ..Biquad::default() };
                 MONO[stage][base]
             }
             MONO_MODEL => MONO[stage][mode],

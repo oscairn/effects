@@ -72,23 +72,6 @@ pub fn first_order_shelf_at(b: &mut Biquad, hz: f64, db: f64, high: bool, rate: 
     b.set(c1 + c0, c0 - c1, 0.0, d1 + d0, d0 - d1, 0.0);
 }
 
-/// A 44.1 kHz design carried to `rate` through the bilinear transform, its response kept exactly at 10 kHz.
-pub(crate) fn rerate(b: &Biquad, rate: f64) -> Biquad {
-    if rate == DESIGN_RATE {
-        return *b;
-    }
-    // s = (1 - 1/z) / (1 + 1/z) at 44.1 kHz becomes k s at `rate`.
-    let k = math::tan(math::PI * 10000.0 / DESIGN_RATE) / math::tan(math::PI * 10000.0 / rate);
-    let map = |c0: f64, c1: f64, c2: f64| {
-        let (s2, s1, s0) = ((c0 - c1 + c2) * k * k, 2.0 * (c0 - c2) * k, c0 + c1 + c2);
-        (s2 + s1 + s0, 2.0 * (s0 - s2), s2 - s1 + s0)
-    };
-    let ((b0, b1, b2), (a0, a1, a2)) = (map(b.b0, b.b1, b.b2), map(1.0, b.a1, b.a2));
-    let mut out = Biquad::default();
-    out.set(b0, b1, b2, a0, a1, a2);
-    out
-}
-
 /// True when `b` is the exact identity section.
 #[inline]
 pub fn is_identity(b: &Biquad) -> bool {

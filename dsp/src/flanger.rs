@@ -5,10 +5,11 @@
 //! (see `data/measurements/phaser-flanger/README.md`); [`OscairnFlanger`] is the neutral design on the Classic
 //! model's parameters. Delays are in 44.1 kHz samples until they are read.
 use crate::cross::{feedback_gain, tempo_balance, Balance, NOTE_BEATS};
-use crate::eq::{rerate, Biquad, DESIGN_RATE};
+use crate::eq::{Biquad, DESIGN_RATE};
 use crate::hall::Ramp;
 use crate::math::{self, PI};
 use crate::oscairn_chorus::{depth_word, input, read_linear, safe_rate, stepped, tenths_to_samples, value, EqLayout, RampedEq, FADE_SECONDS, WORD};
+use crate::sections::moved;
 use crate::{Kernel, BLOCK, MAX_PARAMS};
 
 /// How far a one-pole smoother with constant `seconds` moves in one block.
@@ -153,9 +154,9 @@ impl VcmFlanger {
         self.style = self.wanted;
         // The delay's low end is not a plain cut: it falls short of zero at DC, and Type 3 turns its phase as well.
         let lows = if self.style == 3 { [(-18.3, 113.5), (-122.9, 62.9)] } else { [(-27.8, 106.1), (147.8, 106.1)] };
-        let tone = rerate(&Biquad { b0: 0.223825, b1: 0.44765, b2: 0.223825, a1: -0.154, a2: 0.0493, ..Biquad::default() }, self.rate);
+        let [b0, b1, b2, a1, a2] = moved([0.223825, 0.44765, 0.223825, -0.154, 0.0493], self.rate);
         for ch in &mut self.ch {
-            ch.tone = Biquad { b0: tone.b0, b1: tone.b1, b2: tone.b2, a1: tone.a1, a2: tone.a2, ..ch.tone };
+            ch.tone = Biquad { b0, b1, b2, a1, a2, ..ch.tone };
             for (cut, (zero, pole)) in ch.lows.iter_mut().zip(lows) {
                 *cut = OnePole { x: cut.x, y: cut.y, ..OnePole::at(zero, pole, self.rate) };
             }
