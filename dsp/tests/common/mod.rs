@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+pub mod kernels;
+
 use oscairn_effects_dsp::rotary::{Cabinet, Laws, Model};
 use serde_json::Value;
 use std::path::Path;
