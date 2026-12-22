@@ -98,7 +98,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.amp-chain",
-        types: &["Amp", "Clean Combo", "Lo-Fi", "Harmonic Enhancer"],
+        types: &["Amp", "Clean Combo", "Lo-Fi", "Harmonic Enhancer", "Scooped Combo", "Two-Channel Combo", "Lead Stack", "Stereo Preamp", "Amp Simulator"],
         default_mode: 1,
         default_type: 0,
         modes: &[(1, 0, "org.oscairn.amp.yamaha-multi-fx")],

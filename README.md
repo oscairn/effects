@@ -26,7 +26,7 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 | Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor; and the Type Multiband Compressor: Oscairn, Yamaha Multi Band Comp |
 | Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo |
 | Oscairn FX Chorus | `org.oscairn.effects.chorus` | modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune; and the Types Flanger: Oscairn, Yamaha VCM Flanger, Yamaha Classic Flanger, Yamaha Tempo Flanger, Phaser: Oscairn, Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono, and Pitch Shifter: Oscairn, Yamaha Pitch Change |
-| Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | mode 1: Yamaha Multi FX; and the Types Clean Combo: Oscairn, Yamaha Jazz Combo, Lo-Fi: Oscairn, Yamaha Lo-Fi, and Harmonic Enhancer: Oscairn, Yamaha Harmonic Enhancer |
+| Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | mode 1: Yamaha Multi FX; and the Types Clean Combo: Oscairn, Yamaha Jazz Combo, Lo-Fi: Oscairn, Yamaha Lo-Fi, Harmonic Enhancer: Oscairn, Yamaha Harmonic Enhancer, Scooped Combo: Oscairn, Yamaha US Combo, Two-Channel Combo: Oscairn, Yamaha British Combo, Lead Stack: Oscairn, Yamaha British Lead, Stereo Preamp: Oscairn, Yamaha Small Stereo, and Amp Simulator: Oscairn, Yamaha Amp Simulator 1 |
 | Oscairn Delay | `org.oscairn.delay` | moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441 |
 
 Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and models are documented in

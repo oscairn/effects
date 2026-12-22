@@ -10,9 +10,9 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, analog_delay, burst, chorus, clean_combo, comb_room, comp, cross, damper, delays, dynamics, enhancer, eqs, flanger, hall, lofi, monotank,
-    multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, phaser, pitch_shift, plate, rev_x_room, reverb1, reverb2, shimmer, tank,
-    tremolo_rotary, Kernel, MAX_PARAMS,
+    amp_chain, amp_simulator, analog_delay, burst, chorus, clean_combo, comb_room, comp, cross, damper, delays, dynamics, enhancer, eqs, flanger, hall,
+    lead_stack, lofi, monotank, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, phaser, pitch_shift, plate, rev_x_room, reverb1,
+    reverb2, scooped_combo, shimmer, stereo_preamp, tank, tremolo_rotary, two_channel_combo, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -485,7 +485,7 @@ impl Category for AmpChain {
     };
     const PARAMS: &'static [Param] = tables::AMP_CHAIN;
     const TEXT: &'static [Fmt] = tables::AMP_CHAIN_TEXT;
-    // Types: 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer.
+    // Types: 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer, 4 Scooped Combo, 5 Two-Channel Combo, 6 Lead Stack, 7 Stereo Preamp, 8 Amp Simulator.
     const MODELS: &'static [ModelEntry] = &[
         model::<amp_chain::AmpChain>(0, "org.oscairn.amp.yamaha-multi-fx", "Yamaha Multi FX", 1, false),
         built_in_model_param_set::<oscairn_amp::OscairnAmp>(0, "org.oscairn.amp-chain.oscairn-amp", "Oscairn", 1, true),
@@ -495,6 +495,16 @@ impl Category for AmpChain {
         model_param_set::<lofi::YamahaLoFi>(2, "org.oscairn.amp.yamaha-lo-fi", "Yamaha Lo-Fi", 3, false),
         built_in_model_param_set::<enhancer::OscairnEnhancer>(3, "org.oscairn.amp-chain.oscairn-harmonic-enhancer", "Oscairn", 4, false),
         model_param_set::<enhancer::YamahaHarmonicEnhancer>(3, "org.oscairn.amp.yamaha-harmonic-enhancer", "Yamaha Harmonic Enhancer", 4, false),
+        built_in_model_param_set::<scooped_combo::OscairnScoopedCombo>(4, "org.oscairn.amp-chain.oscairn-scooped-combo", "Oscairn", 5, false),
+        model_param_set::<scooped_combo::YamahaUsCombo>(4, "org.oscairn.amp.yamaha-us-combo", "Yamaha US Combo", 5, false),
+        built_in_model_param_set::<two_channel_combo::OscairnTwoChannelCombo>(5, "org.oscairn.amp-chain.oscairn-two-channel-combo", "Oscairn", 6, false),
+        model_param_set::<two_channel_combo::YamahaBritishCombo>(5, "org.oscairn.amp.yamaha-british-combo", "Yamaha British Combo", 6, false),
+        built_in_model_param_set::<lead_stack::OscairnLeadStack>(6, "org.oscairn.amp-chain.oscairn-lead-stack", "Oscairn", 7, false),
+        model_param_set::<lead_stack::YamahaBritishLead>(6, "org.oscairn.amp.yamaha-british-lead", "Yamaha British Lead", 7, false),
+        built_in_model_param_set::<stereo_preamp::OscairnStereoPreamp>(7, "org.oscairn.amp-chain.oscairn-stereo-preamp", "Oscairn", 8, false),
+        model_param_set::<stereo_preamp::YamahaSmallStereo>(7, "org.oscairn.amp.yamaha-small-stereo", "Yamaha Small Stereo", 8, false),
+        built_in_model_param_set::<amp_simulator::OscairnAmpSimulator>(8, "org.oscairn.amp-chain.oscairn-amp-simulator", "Oscairn", 9, false),
+        model_param_set::<amp_simulator::YamahaAmpSimulator1>(8, "org.oscairn.amp.yamaha-amp-simulator-1", "Yamaha Amp Simulator 1", 9, false),
     ];
 }
 

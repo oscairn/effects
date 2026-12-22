@@ -54,6 +54,53 @@ pub(crate) fn moved(s: Section, rate: f64) -> Section {
     bilinear(analog(s[0], s[1], s[2]), analog(1.0, s[3], s[4]))
 }
 
+/// `(1 + s / zero) / (1 + s / pole)` at 44.1 kHz, both in Hz on the bilinear transform's own axis; an infinite corner
+/// is none, and a zero at 0 leaves `(s / pole) / (1 + s / pole)`, a high-pass.
+pub(crate) fn first_order(zero: f64, pole: f64) -> Section {
+    let k = DESIGN_RATE / PI;
+    let (c0, c1) = if zero == 0.0 { (0.0, k / pole) } else { (1.0, k / zero) };
+    let a = 1.0 + k / pole;
+    [(c0 + c1) / a, (c0 - c1) / a, 0.0, (1.0 - k / pole) / a, 0.0]
+}
+
+/// Two first-order sections as one.
+pub(crate) fn joined(a: Section, b: Section) -> Section {
+    [a[0] * b[0], a[0] * b[1] + a[1] * b[0], a[1] * b[1], a[3] + b[3], a[3] * b[3]]
+}
+
+/// A pair of roots at `hz` (on that same axis) with quality `q`, as the coefficients of 1, s and s^2.
+pub(crate) fn pair(hz: f64, q: f64) -> [f64; 3] {
+    let w = DESIGN_RATE / PI / hz;
+    [1.0, w / q, w * w]
+}
+
+/// The common three-knob tone network as two bilinear sections at 44.1 kHz: the resistances of the treble pot, the
+/// bass pot's and the middle pot's settings and the slope resistor, the three capacitors (ohms and farads), and the
+/// treble pot's position.
+pub(crate) fn tone_circuit([r1, r2, r3, r4]: [f64; 4], [c1, c2, c3]: [f64; 3], t: f64) -> [Section; 2] {
+    // The network's transfer function, s (b1 + b2 s + b3 s^2) / (1 + a1 s + a2 s^2 + a3 s^3).
+    let ccc = c1 * c2 * c3;
+    let b1 = t * c1 * r1 + (c1 + c2 + c3) * r3 + (c1 + c2) * r2;
+    let b2 = t * c1 * (c2 + c3) * r1 * r4 + c1 * (c2 + c3) * r3 * (r1 + r4) + r2 * (c1 * c2 * r1 + (c1 * c2 + c1 * c3) * r4 + (c1 + c2) * c3 * r3);
+    let b3 = ccc * r2 * (r1 * r3 + r3 * r4 + t * r1 * r4);
+    let a1 = c1 * r1 + (c1 + c2 + c3) * r3 + (c2 + c3) * r4 + (c1 + c2) * r2;
+    let a2 = c1 * (c2 + c3) * (r1 * r3 + r1 * r4 + r3 * r4) + r2 * ((c1 * c2 + c1 * c3 + c2 * c3) * r4 + c1 * c2 * r1 + (c1 + c2) * c3 * r3);
+    let a3 = ccc * r2 * (r1 * r3 + r3 * r4 + r1 * r4);
+    // With s in units of the bilinear's 2 / T. The poles are real: take out the fastest, 1 + s / p, by Newton's
+    // method on q^3 - a1 q^2 + a2 q - a3 (q = 1 / p) from below its smallest root.
+    let k = 2.0 * DESIGN_RATE;
+    let (b1, b2, b3) = (b1 * k, b2 * k * k, b3 * k * k * k);
+    let (a1, a2, a3) = (a1 * k, a2 * k * k, a3 * k * k * k);
+    let mut q = 0.0;
+    for _ in 0..24 {
+        q -= (((q - a1) * q + a2) * q - a3) / ((3.0 * q - 2.0 * a1) * q + a2);
+    }
+    // 1 + a1 s + a2 s^2 + a3 s^3 = (1 + q s) (1 + d1 s + d2 s^2).
+    let d1 = a1 - q;
+    let d2 = a2 - q * d1;
+    [bilinear([0.0, 1.0, 0.0], [1.0, q, 0.0]), bilinear([b1, b2, b3], [1.0, d1, d2])]
+}
+
 /// One design with its two channels' states (transposed direct form II).
 #[derive(Clone, Copy)]
 struct Bank<const N: usize> {
@@ -151,6 +198,17 @@ mod tests {
                 assert!((gain_db(&[high_pass1(hz, rate)], hz, rate) + 3.01).abs() < 0.01);
             }
         }
+    }
+
+    #[test]
+    fn joined_sections_are_both() {
+        let (a, b) = (first_order(300.0, 90.0), first_order(0.0, 20.0));
+        for hz in [30.0, 500.0, 9000.0] {
+            assert!((gain_db(&[joined(a, b)], hz, DESIGN_RATE) - gain_db(&[a, b], hz, DESIGN_RATE)).abs() < 1e-6);
+        }
+        assert!((gain_db(&[a], 5000.0, DESIGN_RATE) - 20.0 * math::log10(90.0 / 300.0)).abs() < 0.1);
+        let peak = bilinear([0.0, pair(500.0, 4.0)[1], 0.0], pair(500.0, 4.0));
+        assert!(gain_db(&[peak], 500.0, DESIGN_RATE).abs() < 0.01);
     }
 
     #[test]

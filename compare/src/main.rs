@@ -182,7 +182,7 @@ fn reference_text(text: Option<String>) -> Option<String> {
 }
 
 /// The parameter sets the C++ build never had: the built-in 8-band EQ's and those of the models without a legacy Mode.
-const PORT_ONLY: [&str; 20] = [
+const PORT_ONLY: [&str; 25] = [
     "Parametric EQ",
     "Multiband Compressor",
     "Clean Combo",
@@ -203,6 +203,11 @@ const PORT_ONLY: [&str; 20] = [
     "Pitch Shifter",
     "Lo-Fi",
     "Harmonic Enhancer",
+    "Scooped Combo",
+    "Two-Channel Combo",
+    "Lead Stack",
+    "Stereo Preamp",
+    "Amp Simulator",
 ];
 
 /// The SPX Hall's feedback, which the C++ build never had either; the rest of its set it did.

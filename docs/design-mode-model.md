@@ -179,6 +179,18 @@ volume and tone controls, ten cabinets, early reflections, and a chorus or vibra
 Two more Types without a Mode, each with a neutral model and a Yamaha one on the same parameters: Lo-Fi (set 3,
 `dsp/src/lofi.rs`) and Harmonic Enhancer (set 4, `dsp/src/enhancer.rs`).
 
+Five more amplifiers have controls of their own, so each is a Type of its own rather than a model of Amp or Clean Combo.
+None was a Mode, and each has a neutral model. The first three share the cabinets of Clean Combo (`dsp/src/cabinet.rs`)
+and one mono frame (`dsp/src/mono_amp.rs`):
+
+| Type (parameter set) | Model | Kernel |
+| --- | --- | --- |
+| Scooped Combo (5) | Yamaha US Combo | `dsp/src/scooped_combo.rs` |
+| Two-Channel Combo (6) | Yamaha British Combo | `dsp/src/two_channel_combo.rs` |
+| Lead Stack (7) | Yamaha British Lead | `dsp/src/lead_stack.rs` |
+| Stereo Preamp (8) | Yamaha Small Stereo, on the stages of Yamaha Multi FX | `dsp/src/stereo_preamp.rs` |
+| Amp Simulator (9) | Yamaha Amp Simulator 1 | `dsp/src/amp_simulator.rs` |
+
 ### Oscairn Rotary (`org.oscairn.rotary`, `rotary-model`)
 
 Not a mode plugin: parameter id 1 "Model" (0-255) already picks a model by index (`docs/models.md`).
