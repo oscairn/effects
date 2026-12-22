@@ -10,8 +10,8 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, chorus, comp, cross, delays, dynamics, eqs, hall, monotank, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, plate, reverb1,
-    reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS,
+    amp_chain, analog_delay, chorus, clean_combo, comp, cross, delays, dynamics, eqs, hall, monotank, multiband, oscairn_amp, oscairn_chorus, oscairn_delay,
+    oscairn_tremolo, plate, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -237,6 +237,17 @@ const fn built_in_model_param_set<K: Kernel + Send + 'static>(
     ModelEntry { effect_type, model_id, display_name, parameter_set, legacy_mode: None, built_in: true, kernel: Some((make::<K>, bytes::<K>)), skips_asleep }
 }
 
+/// A model of a Type that never was a Mode: it has a parameter set and no legacy Mode.
+const fn model_param_set<K: Kernel + Send + 'static>(
+    effect_type: u32,
+    model_id: &'static str,
+    display_name: &'static str,
+    parameter_set: u32,
+    skips_asleep: bool,
+) -> ModelEntry {
+    ModelEntry { effect_type, model_id, display_name, parameter_set, legacy_mode: None, built_in: false, kernel: Some((make::<K>, bytes::<K>)), skips_asleep }
+}
+
 /// Return the model registry for a mode-based plugin id.
 pub fn models(plugin_id: &str) -> Option<&'static [ModelEntry]> {
     match plugin_id {
@@ -323,7 +334,7 @@ impl Category for Delay {
     };
     const PARAMS: &'static [Param] = tables::DELAY;
     const TEXT: &'static [Fmt] = tables::DELAY_TEXT;
-    // Types: 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay.
+    // Types: 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay, 4 Analog Delay.
     const MODELS: &'static [ModelEntry] = &[
         built_in_model_param_set::<oscairn_delay::OscairnCrossDelay>(0, "org.oscairn.delay.oscairn-cross-delay", "Oscairn", 2, true),
         model::<cross::TempoCrossDelay>(0, "org.oscairn.delay.yamaha-tempo-cross-delay", "Yamaha Tempo Cross Delay", 1, true),
@@ -335,6 +346,9 @@ impl Category for Delay {
         model::<delays::LcrDelay>(2, "org.oscairn.delay.yamaha-delay-lcr", "Yamaha Delay LCR", 5, true),
         built_in_model_param_set::<oscairn_delay::OscairnMonoDelay>(3, "org.oscairn.delay.oscairn-mono-delay", "Oscairn", 6, true),
         model::<delays::TempoMonoDelay>(3, "org.oscairn.delay.yamaha-tempo-delay-mono", "Yamaha Tempo Delay Mono", 6, true),
+        built_in_model_param_set::<analog_delay::OscairnAnalogDelay>(4, "org.oscairn.delay.oscairn-analog-delay", "Oscairn", 7, true),
+        model_param_set::<analog_delay::YamahaAnalogDelayRetro>(4, "org.oscairn.delay.yamaha-analog-delay-retro", "Yamaha Analog Delay Retro", 7, true),
+        model_param_set::<analog_delay::YamahaAnalogDelayModern>(4, "org.oscairn.delay.yamaha-analog-delay-modern", "Yamaha Analog Delay Modern", 7, true),
     ];
 }
 
@@ -374,11 +388,13 @@ impl Category for Dynamics {
     };
     const PARAMS: &'static [Param] = tables::DYNAMICS;
     const TEXT: &'static [Fmt] = tables::DYNAMICS_TEXT;
-    // Types: 0 Compressor.
+    // Types: 0 Compressor, 1 Multiband Compressor.
     const MODELS: &'static [ModelEntry] = &[
         model::<dynamics::CircuitCompressor>(0, "org.oscairn.dynamics.yamaha-vcm-compressor-376", "Yamaha VCM Compressor 376", 1, true),
         model::<dynamics::CompressorA>(0, "org.oscairn.dynamics.yamaha-classic-compressor", "Yamaha Classic Compressor", 2, true),
         built_in_model_param_set::<comp::OscairnCompressor>(0, "org.oscairn.dynamics.oscairn-comp", "Oscairn", 2, true),
+        built_in_model_param_set::<multiband::OscairnMultiband>(1, "org.oscairn.dynamics.oscairn-multiband", "Oscairn", 3, true),
+        model_param_set::<multiband::YamahaMultiband>(1, "org.oscairn.dynamics.yamaha-multi-band-comp", "Yamaha Multi Band Comp", 3, true),
     ];
 }
 
@@ -444,10 +460,12 @@ impl Category for AmpChain {
     };
     const PARAMS: &'static [Param] = tables::AMP_CHAIN;
     const TEXT: &'static [Fmt] = tables::AMP_CHAIN_TEXT;
-    // Types: 0 Amp.
+    // Types: 0 Amp, 1 Clean Combo.
     const MODELS: &'static [ModelEntry] = &[
         model::<amp_chain::AmpChain>(0, "org.oscairn.amp.yamaha-multi-fx", "Yamaha Multi FX", 1, false),
         built_in_model_param_set::<oscairn_amp::OscairnAmp>(0, "org.oscairn.amp-chain.oscairn-amp", "Oscairn", 1, true),
+        built_in_model_param_set::<clean_combo::OscairnCleanCombo>(1, "org.oscairn.amp-chain.oscairn-clean-combo", "Oscairn", 2, false),
+        model_param_set::<clean_combo::YamahaJazzCombo>(1, "org.oscairn.amp.yamaha-jazz-combo", "Yamaha Jazz Combo", 2, false),
     ];
 }
 

@@ -181,13 +181,16 @@ fn reference_text(text: Option<String>) -> Option<String> {
     text.map(|s| reference_name(&s).to_owned())
 }
 
+/// The parameter sets the C++ build never had: the built-in 8-band EQ's and those of the Types without a legacy Mode.
+const PORT_ONLY: [&str; 4] = ["Parametric EQ", "Multiband Compressor", "Clean Combo", "Analog Delay"];
+
 /// Parameters equal: every parameter from the C++ reference exists in the port with the same id, order, name, module,
 /// range, default, flags (except IS_HIDDEN, since the C++ build hides unselected modes' parameters at run time and the
 /// port hides legacy Mode) and value texts. The port may additionally declare the new `Type` parameter (id 2) and the
-/// built-in 8-band `Parametric EQ` module (ids 1280..=1320). Returns the differences.
+/// modules in [`PORT_ONLY`]. Returns the differences.
 fn compare_params(a: &Harness, b: &Harness, unported: &[String]) -> Vec<String> {
     let ia = infos(a);
-    let ib: Vec<Info> = infos(b).into_iter().filter(|y| !(y.id == 2 && y.name == "Type") && y.module != "Parametric EQ").collect();
+    let ib: Vec<Info> = infos(b).into_iter().filter(|y| !(y.id == 2 && y.name == "Type" || PORT_ONLY.contains(&y.module.as_str()))).collect();
     let mut bad = Vec::new();
     if ia.len() != ib.len() {
         bad.push(format!("{} parameters against {}", ia.len(), ib.len()));
