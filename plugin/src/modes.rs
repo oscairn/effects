@@ -10,9 +10,9 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, analog_delay, burst, chorus, clean_combo, comb_room, comp, cross, damper, delays, dynamics, eqs, flanger, hall, monotank, multiband,
-    oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, phaser, plate, rev_x_room, reverb1, reverb2, shimmer, tank, tremolo_rotary, Kernel,
-    MAX_PARAMS,
+    amp_chain, analog_delay, burst, chorus, clean_combo, comb_room, comp, cross, damper, delays, dynamics, enhancer, eqs, flanger, hall, lofi, monotank,
+    multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, phaser, pitch_shift, plate, rev_x_room, reverb1, reverb2, shimmer, tank,
+    tremolo_rotary, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -450,7 +450,7 @@ impl Category for Chorus {
     };
     const PARAMS: &'static [Param] = tables::CHORUS;
     const TEXT: &'static [Fmt] = tables::CHORUS_TEXT;
-    // Types: 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser.
+    // Types: 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter.
     const MODELS: &'static [ModelEntry] = &[
         model::<chorus::ChorusA>(0, "org.oscairn.chorus.yamaha-g-chorus", "Yamaha G Chorus", 1, false),
         model::<chorus::ChorusB>(0, "org.oscairn.chorus.yamaha-spx-chorus", "Yamaha SPX Chorus", 2, false),
@@ -467,6 +467,8 @@ impl Category for Chorus {
         built_in_model_param_set::<phaser::OscairnPhaser>(4, "org.oscairn.chorus.oscairn-phaser", "Oscairn", 9, false),
         model_param_set::<phaser::VcmPhaserStereo>(4, "org.oscairn.chorus.yamaha-vcm-phaser-stereo", "Yamaha VCM Phaser Stereo", 9, false),
         model_param_set::<phaser::VcmPhaserMono>(4, "org.oscairn.chorus.yamaha-vcm-phaser-mono", "Yamaha VCM Phaser Mono", 10, false),
+        built_in_model_param_set::<pitch_shift::OscairnPitchShifter>(5, "org.oscairn.chorus.oscairn-pitch-shifter", "Oscairn", 11, false),
+        model_param_set::<pitch_shift::YamahaPitchChange>(5, "org.oscairn.chorus.yamaha-pitch-change", "Yamaha Pitch Change", 11, false),
     ];
 }
 
@@ -483,12 +485,16 @@ impl Category for AmpChain {
     };
     const PARAMS: &'static [Param] = tables::AMP_CHAIN;
     const TEXT: &'static [Fmt] = tables::AMP_CHAIN_TEXT;
-    // Types: 0 Amp, 1 Clean Combo.
+    // Types: 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer.
     const MODELS: &'static [ModelEntry] = &[
         model::<amp_chain::AmpChain>(0, "org.oscairn.amp.yamaha-multi-fx", "Yamaha Multi FX", 1, false),
         built_in_model_param_set::<oscairn_amp::OscairnAmp>(0, "org.oscairn.amp-chain.oscairn-amp", "Oscairn", 1, true),
         built_in_model_param_set::<clean_combo::OscairnCleanCombo>(1, "org.oscairn.amp-chain.oscairn-clean-combo", "Oscairn", 2, false),
         model_param_set::<clean_combo::YamahaJazzCombo>(1, "org.oscairn.amp.yamaha-jazz-combo", "Yamaha Jazz Combo", 2, false),
+        built_in_model_param_set::<lofi::OscairnLoFi>(2, "org.oscairn.amp-chain.oscairn-lo-fi", "Oscairn", 3, false),
+        model_param_set::<lofi::YamahaLoFi>(2, "org.oscairn.amp.yamaha-lo-fi", "Yamaha Lo-Fi", 3, false),
+        built_in_model_param_set::<enhancer::OscairnEnhancer>(3, "org.oscairn.amp-chain.oscairn-harmonic-enhancer", "Oscairn", 4, false),
+        model_param_set::<enhancer::YamahaHarmonicEnhancer>(3, "org.oscairn.amp.yamaha-harmonic-enhancer", "Yamaha Harmonic Enhancer", 4, false),
     ];
 }
 

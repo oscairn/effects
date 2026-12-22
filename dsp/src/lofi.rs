@@ -9,7 +9,7 @@ use crate::eq::{first_order_shelf_at, DESIGN_RATE};
 use crate::hall::Ramp;
 use crate::math::{self, PI};
 use crate::oscairn_chorus::{input, safe_rate, stepped, value, FADE_SECONDS};
-use crate::sections::{bilinear, high_pass1, moved, second_order, taken, Cascade, Section, UNITY};
+use crate::sections::{bilinear, high_pass1, moved, scaled, second_order, taken, Cascade, Section, UNITY};
 use crate::{Kernel, BLOCK, MAX_PARAMS};
 
 pub mod params {
@@ -106,12 +106,13 @@ impl<const NEUTRAL: bool> LoFi<NEUTRAL> {
             return (sections.map(|s| moved(s, rate)), moved([1.0, -1.0, 0.0, -pole, 0.0], rate));
         }
         let shelf = |hz, db, high| taken(|b| first_order_shelf_at(b, hz, db, high, rate));
+        // The band-limited ones are raised to about the level of the rest.
         let sections = match kind {
             1 => [shelf(150.0, 6.0, false), UNITY],
-            2 => [second_order(300.0, 0.7, true, rate), second_order(3500.0, 0.9, false, rate)],
-            3 => [second_order(450.0, 1.2, true, rate), second_order(2800.0, 1.6, false, rate)],
+            2 => [scaled(second_order(300.0, 0.7, true, rate), 2.0), second_order(3500.0, 0.9, false, rate)],
+            3 => [scaled(second_order(450.0, 1.2, true, rate), 1.7), second_order(2800.0, 1.6, false, rate)],
             4 => [high_pass1(120.0, rate), shelf(4000.0, 4.0, true)],
-            5 => [second_order(1800.0, 0.6, false, rate), UNITY],
+            5 => [scaled(second_order(1800.0, 0.6, false, rate), 1.7), UNITY],
             _ => [UNITY, UNITY],
         };
         (sections, high_pass1(20.0, rate))
