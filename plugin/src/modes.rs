@@ -10,8 +10,8 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, analog_delay, burst, chorus, clean_combo, comb_room, comp, cross, delays, dynamics, eqs, hall, monotank, multiband, oscairn_amp, oscairn_chorus,
-    oscairn_delay, oscairn_tremolo, plate, rev_x_room, reverb1, reverb2, shimmer, tank, tremolo_rotary, Kernel, MAX_PARAMS,
+    amp_chain, analog_delay, burst, chorus, clean_combo, comb_room, comp, cross, delays, dynamics, eqs, flanger, hall, monotank, multiband, oscairn_amp,
+    oscairn_chorus, oscairn_delay, oscairn_tremolo, phaser, plate, rev_x_room, reverb1, reverb2, shimmer, tank, tremolo_rotary, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -447,7 +447,7 @@ impl Category for Chorus {
     };
     const PARAMS: &'static [Param] = tables::CHORUS;
     const TEXT: &'static [Fmt] = tables::CHORUS_TEXT;
-    // Types: 0 Chorus, 1 Dual Modulator, 2 Detune.
+    // Types: 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser.
     const MODELS: &'static [ModelEntry] = &[
         model::<chorus::ChorusA>(0, "org.oscairn.chorus.yamaha-g-chorus", "Yamaha G Chorus", 1, false),
         model::<chorus::ChorusB>(0, "org.oscairn.chorus.yamaha-spx-chorus", "Yamaha SPX Chorus", 2, false),
@@ -457,6 +457,13 @@ impl Category for Chorus {
         built_in_model_param_set::<oscairn_chorus::OscairnChorus>(0, "org.oscairn.chorus.oscairn-chorus", "Oscairn", 1, false),
         built_in_model_param_set::<oscairn_chorus::OscairnDualModulator>(1, "org.oscairn.chorus.oscairn-dual-modulator", "Oscairn", 3, false),
         built_in_model_param_set::<oscairn_chorus::OscairnDetune>(2, "org.oscairn.chorus.oscairn-detune", "Oscairn", 5, false),
+        built_in_model_param_set::<flanger::OscairnFlanger>(3, "org.oscairn.chorus.oscairn-flanger", "Oscairn", 7, false),
+        model_param_set::<flanger::VcmFlanger>(3, "org.oscairn.chorus.yamaha-vcm-flanger", "Yamaha VCM Flanger", 6, false),
+        model_param_set::<flanger::ClassicFlanger>(3, "org.oscairn.chorus.yamaha-classic-flanger", "Yamaha Classic Flanger", 7, false),
+        model_param_set::<flanger::TempoFlanger>(3, "org.oscairn.chorus.yamaha-tempo-flanger", "Yamaha Tempo Flanger", 8, false),
+        built_in_model_param_set::<phaser::OscairnPhaser>(4, "org.oscairn.chorus.oscairn-phaser", "Oscairn", 9, false),
+        model_param_set::<phaser::VcmPhaserStereo>(4, "org.oscairn.chorus.yamaha-vcm-phaser-stereo", "Yamaha VCM Phaser Stereo", 9, false),
+        model_param_set::<phaser::VcmPhaserMono>(4, "org.oscairn.chorus.yamaha-vcm-phaser-mono", "Yamaha VCM Phaser Mono", 10, false),
     ];
 }
 

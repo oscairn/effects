@@ -152,6 +152,10 @@ pan modulator).
 Neutral Oscairn (decision 3): every type (`Chorus`, `Dual Modulator`, `Detune`) gets a built-in `Oscairn` neutral model
 so built-in Oscairn models have full feature parity with maker models — no maker-only types.
 
+Types without a legacy mode, each with a built-in `Oscairn` model: Flanger (Yamaha VCM Flanger, Yamaha Classic Flanger,
+Yamaha Tempo Flanger) and Phaser (Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono). The built-in flanger uses the
+Classic model's parameters and the built-in phaser the Stereo model's.
+
 ### Amp Chain (`org.oscairn.effects.amp-chain`, `amp-model`, 1 mode)
 
 Mode 1 Yamaha Multi FX (`AmpChain`: compressor, distortion with pre-EQ, presence all-passes, two saturators, speaker

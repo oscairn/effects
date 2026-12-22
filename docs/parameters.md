@@ -533,7 +533,7 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 5.0 | 1.0 | yes | Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha G Chorus (Chorus), 2 Yamaha SPX Chorus (Chorus), 3 Yamaha 2 Modulator (Dual Modulator), 4 Yamaha Symphonic (Chorus), 5 Yamaha Ensemble Detune (Detune). |
-| 2 | Type | 0.0 | 2.0 | 0.0 | yes | Chorus, Dual Modulator, Detune | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune. |
+| 2 | Type | 0.0 | 4.0 | 0.0 | yes | Chorus, Dual Modulator, Detune, Flanger, Phaser | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser. |
 | 256 | LFO Speed | 0.0 | 39.709999084472656 | 0.21028518676757812 | no | 0.00 Hz to 39.71 Hz | Yamaha G Chorus | no | no | Yamaha G Chorus LFO Speed control. |
 | 257 | PM Depth | 0.0 | 127.0 | 54.0 | yes | 0 to 127 | Yamaha G Chorus | no | no | Yamaha G Chorus PM Depth control. |
 | 258 | Feedback | -63.0 | 63.0 | 9.0 | yes | -63 to 63 | Yamaha G Chorus | no | no | Yamaha G Chorus Feedback control. |
@@ -594,6 +594,57 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | 1286 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Yamaha Ensemble Detune | no | no | Yamaha Ensemble Detune High Shelf Frequency control. |
 | 1287 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Ensemble Detune | no | no | Yamaha Ensemble Detune High Shelf Gain control. |
 | 1288 | Mix | -63.0 | 63.0 | -63.0 | yes | -63 to 63 | Yamaha Ensemble Detune | no | no | Yamaha Ensemble Detune Mix control. |
+| 1536 | Speed | 0.03999999910593033 | 10.0 | 0.4000000059604645 | no | 0.040 Hz to 10.000 Hz | Yamaha VCM Flanger | no | no | Yamaha VCM Flanger Speed control. |
+| 1537 | Manual | 0.0 | 127.0 | 65.0 | yes | 0 to 127 | Yamaha VCM Flanger | no | no | Yamaha VCM Flanger Manual control. |
+| 1538 | Depth | 0.0 | 127.0 | 74.0 | yes | 0 to 127 | Yamaha VCM Flanger | no | no | Yamaha VCM Flanger Depth control. |
+| 1539 | Feedback | 0.0 | 127.0 | 50.0 | yes | 0 to 127 | Yamaha VCM Flanger | no | no | Yamaha VCM Flanger Feedback control. |
+| 1540 | Flanger Type | 1.0 | 3.0 | 2.0 | yes | 1, 2, 3 | Yamaha VCM Flanger | no | no | Yamaha VCM Flanger Flanger Type control. |
+| 1541 | Spread | 0.0 | 127.0 | 90.0 | yes | 0 to 127 | Yamaha VCM Flanger | no | no | Yamaha VCM Flanger Spread control. |
+| 1542 | Mix | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Yamaha VCM Flanger | no | no | Yamaha VCM Flanger Mix control. |
+| 1792 | LFO Speed | 0.0 | 39.709999084472656 | 1.0934818983078003 | no | 0.00 Hz to 39.71 Hz | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger LFO Speed control. |
+| 1793 | LFO Depth | 0.0 | 127.0 | 34.0 | yes | 0 to 127 | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger LFO Depth control. |
+| 1794 | LFO Wave | 0.0 | 2.0 | 0.0 | yes | Triangle, Sine, Random | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger LFO Wave control. |
+| 1795 | Modulation Phase | -180.0 | 180.0 | 180.0 | no | -180.0 deg to 180.0 deg | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Modulation Phase control. |
+| 1796 | Delay Offset | 0.09000000357627869 | 36.209999084472656 | 0.6499999761581421 | no | 0.09 ms to 36.21 ms | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Delay Offset control. |
+| 1797 | Feedback | -100.0 | 100.0 | 51.0 | yes | -100 % to 100 % | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Feedback control. |
+| 1798 | Feedback High Damp | 0.10000000149011612 | 1.0 | 0.8999999761581421 | no | 0.1 to 1.0 | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Feedback High Damp control. |
+| 1799 | Analog Feel | 0.0 | 10.0 | 0.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Analog Feel control. |
+| 1800 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Low Shelf Frequency control. |
+| 1801 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Low Shelf Gain control. |
+| 1802 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger High Shelf Frequency control. |
+| 1803 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger High Shelf Gain control. |
+| 1804 | Mid Frequency | 100.0 | 10000.0 | 1600.0 | no | 100.00 Hz to 10000.00 Hz | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Mid Frequency control. |
+| 1805 | Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Mid Gain control. |
+| 1806 | Mid Width | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Mid Width control. |
+| 1807 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Yamaha Classic Flanger | no | no | Yamaha Classic Flanger and Oscairn flanger Mix control. |
+| 2048 | LFO Speed | 5.0 | 29.0 | 17.0 | yes | 16th to 4thx16 | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger LFO Speed control. |
+| 2049 | LFO Depth | 0.0 | 127.0 | 77.0 | yes | 0 to 127 | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger LFO Depth control. |
+| 2050 | LFO Phase Difference | -180.0 | 180.0 | 129.0 | yes | -180 deg to 180 deg | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger LFO Phase Difference control. |
+| 2051 | Delay Offset | 0.0 | 50.0 | 4.699999809265137 | no | 0.0 ms to 50.0 ms | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger Delay Offset control. |
+| 2052 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger Feedback control. |
+| 2053 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger Low Shelf Frequency control. |
+| 2054 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger Low Shelf Gain control. |
+| 2055 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger High Shelf Frequency control. |
+| 2056 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger High Shelf Gain control. |
+| 2057 | Mid Frequency | 100.0 | 10000.0 | 1600.0 | no | 100.00 Hz to 10000.00 Hz | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger Mid Frequency control. |
+| 2058 | Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger Mid Gain control. |
+| 2059 | Mid Width | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger Mid Width control. |
+| 2060 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Yamaha Tempo Flanger | no | no | Yamaha Tempo Flanger Mix control. |
+| 2304 | Speed | 0.10000000149011612 | 10.0 | 0.16599999368190765 | no | 0.100 Hz to 10.000 Hz | Yamaha VCM Phaser Stereo | no | no | Yamaha VCM Phaser Stereo and Oscairn phaser Speed control. |
+| 2305 | Manual | 0.0 | 127.0 | 55.0 | yes | 0 to 127 | Yamaha VCM Phaser Stereo | no | no | Yamaha VCM Phaser Stereo and Oscairn phaser Manual control. |
+| 2306 | Depth | 0.0 | 127.0 | 89.0 | yes | 0 to 127 | Yamaha VCM Phaser Stereo | no | no | Yamaha VCM Phaser Stereo and Oscairn phaser Depth control. |
+| 2307 | Feedback | 0.0 | 127.0 | 106.0 | yes | 0 to 127 | Yamaha VCM Phaser Stereo | no | no | Yamaha VCM Phaser Stereo and Oscairn phaser Feedback control. |
+| 2308 | Stage | 0.0 | 3.0 | 3.0 | yes | 4, 6, 8, 10 | Yamaha VCM Phaser Stereo | no | no | Yamaha VCM Phaser Stereo and Oscairn phaser Stage control. |
+| 2309 | Phaser Mode | 1.0 | 2.0 | 1.0 | yes | 1, 2 | Yamaha VCM Phaser Stereo | no | no | Yamaha VCM Phaser Stereo and Oscairn phaser Phaser Mode control. |
+| 2310 | Color | 0.0 | 127.0 | 52.0 | yes | 0 to 127 | Yamaha VCM Phaser Stereo | no | no | Yamaha VCM Phaser Stereo and Oscairn phaser Color control. |
+| 2311 | Spread | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Yamaha VCM Phaser Stereo | no | no | Yamaha VCM Phaser Stereo and Oscairn phaser Spread control. |
+| 2560 | Speed | 0.10000000149011612 | 10.0 | 0.2370000034570694 | no | 0.100 Hz to 10.000 Hz | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Speed control. |
+| 2561 | Manual | 0.0 | 127.0 | 40.0 | yes | 0 to 127 | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Manual control. |
+| 2562 | Depth | 0.0 | 127.0 | 45.0 | yes | 0 to 127 | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Depth control. |
+| 2563 | Feedback | 0.0 | 127.0 | 79.0 | yes | 0 to 127 | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Feedback control. |
+| 2564 | Stage | 0.0 | 5.0 | 0.0 | yes | 4, 6, 8, 10, 12, 16 | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Stage control. |
+| 2565 | Phaser Mode | 1.0 | 3.0 | 1.0 | yes | 1, 2, 3 | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Phaser Mode control. |
+| 2566 | Color | 0.0 | 127.0 | 38.0 | yes | 0 to 127 | Yamaha VCM Phaser Mono | no | no | Yamaha VCM Phaser Mono Color control. |
 
 ## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
 

@@ -175,13 +175,18 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: CHORUS_MODEL_FORMAT,
     folder_suffix: ".ochorus-model",
     log_label: "chorus",
-    types: &[(0, "Chorus"), (1, "Dual Modulator"), (2, "Detune")],
+    types: &[(0, "Chorus"), (1, "Dual Modulator"), (2, "Detune"), (3, "Flanger"), (4, "Phaser")],
     kernels: &[
         ("chorus-a", "org.oscairn.chorus.yamaha-g-chorus"),
         ("chorus-b", "org.oscairn.chorus.yamaha-spx-chorus"),
         ("dual-modulator", "org.oscairn.chorus.yamaha-2-modulator"),
         ("chorus-c", "org.oscairn.chorus.yamaha-symphonic"),
         ("dual-detune", "org.oscairn.chorus.yamaha-ensemble-detune"),
+        ("vcm-flanger", "org.oscairn.chorus.yamaha-vcm-flanger"),
+        ("classic-flanger", "org.oscairn.chorus.yamaha-classic-flanger"),
+        ("tempo-flanger", "org.oscairn.chorus.yamaha-tempo-flanger"),
+        ("vcm-phaser-stereo", "org.oscairn.chorus.yamaha-vcm-phaser-stereo"),
+        ("vcm-phaser-mono", "org.oscairn.chorus.yamaha-vcm-phaser-mono"),
     ],
 };
 

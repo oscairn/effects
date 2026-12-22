@@ -25,7 +25,7 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 | Oscairn FX EQ | `org.oscairn.effects.eq` | modes 1-4: Yamaha VCM EQ 501, Two-band, Three-band, Master EQ |
 | Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor; and the Type Multiband Compressor: Oscairn, Yamaha Multi Band Comp |
 | Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo |
-| Oscairn FX Chorus | `org.oscairn.effects.chorus` | modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune |
+| Oscairn FX Chorus | `org.oscairn.effects.chorus` | modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune; and the Types Flanger: Oscairn, Yamaha VCM Flanger, Yamaha Classic Flanger, Yamaha Tempo Flanger, and Phaser: Oscairn, Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono |
 | Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | mode 1: Yamaha Multi FX; and the Type Clean Combo: Oscairn, Yamaha Jazz Combo |
 | Oscairn Delay | `org.oscairn.delay` | moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441 |
 

@@ -58,12 +58,12 @@ pub mod detune_params {
     pub const COUNT: usize = 9;
 }
 
-const WORD: f64 = 1.0 / 32768.0; // ChorusFamily.h:31
+pub(crate) const WORD: f64 = 1.0 / 32768.0; // ChorusFamily.h:31
 const TOP: f64 = 32767.0 / 32768.0; // ChorusFamily.h:31
 const P_NEG_32: f64 = 1.0 / 4294967296.0; // ChorusFamily.h:350-352
 const MAX_DELAY_MS: f64 = 50.0; // plugin/src/tables.rs:820,847,868-870
 const MAX_PM_DEPTH: i32 = 127; // plugin/src/tables.rs:818,843,846
-const FADE_SECONDS: f64 = 0.002; // Hall A's output ramp, hall.rs:384
+pub(crate) const FADE_SECONDS: f64 = 0.002; // Hall A's output ramp, hall.rs:384
 const PITCH_WINDOW_SAMPLES: f64 = 2048.0; // ChorusFamily.h:307 and PitchNetwork.h:125-126 use this depth scale
 const FEEDBACK_CEILING: f64 = 0.90 * (1.0 - WORD); // Slice 10's strict <0.90 ceiling, one reference word below
 const PITCH_NETWORK_LONGEST: f64 = 1.0 + 2205.0 + 2880.0 + 2.0; // PitchNetwork.h:56-58
@@ -76,16 +76,16 @@ enum Kind {
 }
 
 #[derive(Clone, Copy)]
-struct EqLayout {
-    low_freq: usize,
-    low_gain: usize,
-    high_freq: usize,
-    high_gain: usize,
-    mid_freq: usize,
-    mid_gain: usize,
-    mid_width: usize,
-    count: usize,
-    mid: bool,
+pub(crate) struct EqLayout {
+    pub(crate) low_freq: usize,
+    pub(crate) low_gain: usize,
+    pub(crate) high_freq: usize,
+    pub(crate) high_gain: usize,
+    pub(crate) mid_freq: usize,
+    pub(crate) mid_gain: usize,
+    pub(crate) mid_width: usize,
+    pub(crate) count: usize,
+    pub(crate) mid: bool,
 }
 
 const CHORUS_EQ: EqLayout = EqLayout {
@@ -122,7 +122,7 @@ const DETUNE_EQ: EqLayout = EqLayout {
     mid: false,
 };
 
-fn value(p: f32, lo: f64, hi: f64, fallback: f64) -> f64 {
+pub(crate) fn value(p: f32, lo: f64, hi: f64, fallback: f64) -> f64 {
     if p.is_finite() {
         (p as f64).clamp(lo, hi)
     } else {
@@ -130,12 +130,12 @@ fn value(p: f32, lo: f64, hi: f64, fallback: f64) -> f64 {
     }
 }
 
-fn stepped(p: f32, lo: i64, hi: i64, fallback: i64) -> i64 {
+pub(crate) fn stepped(p: f32, lo: i64, hi: i64, fallback: i64) -> i64 {
     let v = if p.is_finite() { p as f64 } else { fallback as f64 };
     math::lround(v).clamp(lo, hi)
 }
 
-fn safe_rate(rate: f64) -> f64 {
+pub(crate) fn safe_rate(rate: f64) -> f64 {
     if rate.is_finite() && rate > 0.0 {
         rate
     } else {
@@ -143,12 +143,12 @@ fn safe_rate(rate: f64) -> f64 {
     }
 }
 
-fn depth_word(v: i32) -> i32 {
+pub(crate) fn depth_word(v: i32) -> i32 {
     // ChorusFamily.h:422-423: floor(8192 v / 127).
     math::floor(8192.0 * v as f64 / 127.0) as i32
 }
 
-fn tenths_to_samples(ms: f64) -> i32 {
+pub(crate) fn tenths_to_samples(ms: f64) -> i32 {
     // ChorusFamily.h:140-141: tenths of a ms to samples at 44.1 kHz.
     math::floor(math::lround(ms * 10.0) as f64 * 18063.0 / 4096.0) as i32
 }
@@ -181,7 +181,7 @@ fn store(x: f64) -> f32 {
     }
 }
 
-fn input(x: f32) -> f64 {
+pub(crate) fn input(x: f32) -> f64 {
     if x.is_finite() {
         x as f64
     } else {
@@ -215,13 +215,13 @@ fn detune_line_len(rate: f64) -> usize {
 }
 
 #[derive(Clone, Copy, Default)]
-struct RampedBand {
+pub(crate) struct RampedBand {
     b: Biquad,
     c: [Ramp; 5],
 }
 
 impl RampedBand {
-    fn set(&mut self, d: &Biquad, n: i32, now: bool) {
+    pub(crate) fn set(&mut self, d: &Biquad, n: i32, now: bool) {
         let target = [d.b0, d.b1, d.b2, d.a1, d.a2];
         for i in 0..5 {
             self.c[i].to(target[i], n, now);
@@ -237,7 +237,7 @@ impl RampedBand {
         self.b.a2 = self.c[4].v;
     }
 
-    fn run(&mut self, ch: usize, x: f32) -> f32 {
+    pub(crate) fn run(&mut self, ch: usize, x: f32) -> f32 {
         for c in &mut self.c {
             c.next();
         }
@@ -246,7 +246,7 @@ impl RampedBand {
     }
 }
 
-struct RampedEq {
+pub(crate) struct RampedEq {
     rate: f64,
     fade_len: i32,
     bands: [RampedBand; 3],
@@ -255,12 +255,12 @@ struct RampedEq {
 }
 
 impl RampedEq {
-    fn new(rate: f64, layout: EqLayout) -> Self {
+    pub(crate) fn new(rate: f64, layout: EqLayout) -> Self {
         let rate = safe_rate(rate);
         Self { rate, fade_len: (math::lround(FADE_SECONDS * rate) as i32).max(1), bands: [RampedBand::default(); 3], last: [f32::NAN; MAX_PARAMS], layout }
     }
 
-    fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         for b in &mut self.bands {
             b.b.reset();
             b.c = [Ramp::default(); 5];
@@ -268,7 +268,7 @@ impl RampedEq {
         self.last = [f32::NAN; MAX_PARAMS];
     }
 
-    fn update(&mut self, p: &[f32; MAX_PARAMS], now: bool) {
+    pub(crate) fn update(&mut self, p: &[f32; MAX_PARAMS], now: bool) {
         let mut changed = now;
         for i in 0..self.layout.count {
             changed |= p[i].to_bits() != self.last[i].to_bits();
@@ -298,7 +298,7 @@ impl RampedEq {
         self.bands[2].set(&d, self.fade_len, now);
     }
 
-    fn run(&mut self, left: f32, right: f32) -> (f32, f32) {
+    pub(crate) fn run(&mut self, left: f32, right: f32) -> (f32, f32) {
         let (mut l, mut r) = (left, right);
         for b in &mut self.bands {
             l = b.run(0, l);
@@ -308,7 +308,7 @@ impl RampedEq {
     }
 }
 
-fn read_linear(line: &[f32], write: usize, delay: f64) -> f64 {
+pub(crate) fn read_linear(line: &[f32], write: usize, delay: f64) -> f64 {
     let len = line.len();
     if len < 2 {
         return 0.0;

@@ -182,7 +182,7 @@ fn reference_text(text: Option<String>) -> Option<String> {
 }
 
 /// The parameter sets the C++ build never had: the built-in 8-band EQ's and those of the models without a legacy Mode.
-const PORT_ONLY: [&str; 11] = [
+const PORT_ONLY: [&str; 16] = [
     "Parametric EQ",
     "Multiband Compressor",
     "Clean Combo",
@@ -194,6 +194,11 @@ const PORT_ONLY: [&str; 11] = [
     "Gated Reverb",
     "Reverse Reverb",
     "Shimmer Reverb",
+    "Yamaha VCM Flanger",
+    "Yamaha Classic Flanger",
+    "Yamaha Tempo Flanger",
+    "Yamaha VCM Phaser Stereo",
+    "Yamaha VCM Phaser Mono",
 ];
 
 /// Parameters equal: every parameter from the C++ reference exists in the port with the same id, order, name, module,
