@@ -21,7 +21,7 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 | Plugin | Id | Modes |
 | --- | --- | --- |
 | Oscairn FX Delay | `org.oscairn.effects.delay` | modes 1-6: Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono; and the Type Analog Delay: Oscairn, Yamaha Analog Delay Retro, Yamaha Analog Delay Modern |
-| Oscairn FX Reverb | `org.oscairn.effects.reverb` | modes 1-9: Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall (tank), Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate (mono tank) |
+| Oscairn FX Reverb | `org.oscairn.effects.reverb` | modes 1-9: Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall (tank), Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate (mono tank); without a mode Yamaha REV-X Room, Yamaha R3 Room, Yamaha SPX Room, Yamaha R3 Plate; and the Types Gated Reverb, Reverse Reverb, Shimmer Reverb and Space Simulator: Oscairn and a Yamaha model each |
 | Oscairn FX EQ | `org.oscairn.effects.eq` | modes 1-4: Yamaha VCM EQ 501, Two-band, Three-band, Master EQ |
 | Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor; and the Type Multiband Compressor: Oscairn, Yamaha Multi Band Comp |
 | Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo |

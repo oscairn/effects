@@ -29,12 +29,13 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 
 The reverb has nine modes (Mode 1-9) and lists every mode's parameters, as the C++ build does; the port
 implements modes 1-9. Ids are `mode << 8 | index` (the Mode
-parameter itself is id 1).
+parameter itself is id 1). Sets 10-16 belong to models that never were a Mode: Yamaha REV-X Room, Yamaha SPX Room and
+Yamaha R3 Room (one set), Yamaha R3 Plate, and the Types Space Simulator, Gated Reverb, Reverse Reverb and Shimmer Reverb.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 9.0 | 2.0 | yes | Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall, Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Reverb 1 (Room), 2 Reverb 2 (Hall), 3 Yamaha REV-X Hall (Hall), 4 Yamaha SPX Hall (Hall), 5 Yamaha SPX Stage (Hall), 6 Yamaha R3 Hall (Hall), 7 Yamaha HD Hall (Hall), 8 Yamaha HD Room (Room), 9 Yamaha HD Plate (Plate). |
-| 2 | Type | 0.0 | 2.0 | 0.0 | yes | Hall, Room, Plate | none | no | no | Effect type (`fits` filter target for reverb models): 0 Hall, 1 Room, 2 Plate (`Yamaha SPX Stage` maps to Hall). |
+| 2 | Type | 0.0 | 6.0 | 0.0 | yes | Hall, Room, Plate, Gated Reverb, Reverse Reverb, Shimmer Reverb, Space Simulator | none | no | no | Effect type (`fits` filter target for reverb models): 0 Hall, 1 Room, 2 Plate, 3 Gated Reverb, 4 Reverse Reverb, 5 Shimmer Reverb, 6 Space Simulator (`Yamaha SPX Stage` maps to Hall). |
 | 256 | Pre-Delay | -8.0 | 5.0 | -4.0 | no | 3.9 ms to 32.00 s | Reverb 1 | no | no | Reverb 1's Pre-Delay: the mono input's ring-buffer delay on a log2 scale (`process`, `pdtime`). |
 | 257 | Room Shape | 0.0 | 3.0 | 0.0 | yes | Type 1, Type 2, Type 3, Type 4 | Reverb 1 | no | no | Reverb 1's Room Shape: selects one of the four delay-time presets (`loadpreset`, `PRESETS`). |
 | 258 | Size | 0.0 | 1.0 | 0.5 | no | 0.00 % to 100.00 % | Reverb 1 | no | no | Reverb 1's Size: scales every preset delay time (`loadpreset`). |
@@ -122,6 +123,99 @@ parameter itself is id 1).
 | 2310 | EQ Low Gain | -12.0 | 12.0 | -1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ Low Gain control, processed by the Rust port (`dsp/src/monotank.rs`). |
 | 2311 | EQ High Freq | 500.0 | 18000.0 | 2500.0 | no | 500 Hz to 18000 Hz | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ High Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
 | 2312 | EQ High Gain | -12.0 | 12.0 | 1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ High Gain control, processed by the Rust port (`dsp/src/monotank.rs`). |
+| 2560 | Reverb Time | 0.30000001192092896 | 10.0 | 0.5 | no | 0.3 s to 10.0 s | Yamaha REV-X Room | no | no | Yamaha REV-X Room Reverb Time: the decay time of the late part (`dsp/src/rev_x_room.rs`). |
+| 2561 | Diffusion | 0.0 | 10.0 | 10.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Yamaha REV-X Room | no | no | Yamaha REV-X Room Diffusion: crossfades the diffused input in (`dsp/src/rev_x_room.rs`). |
+| 2562 | Initial Delay | 0.10000000149011612 | 200.0 | 0.10000000149011612 | no | 0.1 ms to 200.0 ms | Yamaha REV-X Room | no | no | Yamaha REV-X Room Initial Delay: the time before the reverb (`dsp/src/rev_x_room.rs`). |
+| 2563 | HPF Cutoff | 20.0 | 8000.0 | 50.0 | no | 20 Hz to 8000 Hz | Yamaha REV-X Room | no | no | Yamaha REV-X Room HPF Cutoff: the high-pass filter's corner (`dsp/src/rev_x_room.rs`). |
+| 2564 | LPF Cutoff | 1000.0 | 20000.0 | 6300.0 | no | 1000 Hz to 20000 Hz | Yamaha REV-X Room | no | no | Yamaha REV-X Room LPF Cutoff: the corner above which the highs fall by 8 dB (`dsp/src/rev_x_room.rs`). |
+| 2565 | Room Size | 0.0 | 31.0 | 19.0 | yes | 0 to 31 | Yamaha REV-X Room | no | no | Yamaha REV-X Room Room Size: sets every delay (`dsp/src/rev_x_room.rs`). |
+| 2566 | High Ratio | 0.10000000149011612 | 1.0 | 0.699999988079071 | no | 0.1 to 1.0 | Yamaha REV-X Room | no | no | Yamaha REV-X Room High Ratio: the highs' decay (`dsp/src/rev_x_room.rs`). |
+| 2567 | Low Ratio | 0.10000000149011612 | 1.399999976158142 | 1.0 | no | 0.1 to 1.4 | Yamaha REV-X Room | no | no | Yamaha REV-X Room Low Ratio: the lows' decay and level (`dsp/src/rev_x_room.rs`). |
+| 2568 | Decay | 0.0 | 63.0 | 26.0 | yes | 0 to 63 | Yamaha REV-X Room | no | no | Yamaha REV-X Room Decay: the level of the later repeats of the input (`dsp/src/rev_x_room.rs`). |
+| 2816 | Reverb Time | 0.30000001192092896 | 30.0 | 0.800000011920929 | no | 0.3 s to 30.0 s | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room Reverb Time: the decay time of the late part (`dsp/src/comb_room.rs`). |
+| 2817 | Diffusion | 0.0 | 10.0 | 10.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room Diffusion: how far the two outputs differ, by delaying echoes on one side (`dsp/src/comb_room.rs`). |
+| 2818 | Initial Delay | 0.10000000149011612 | 200.0 | 25.299999237060547 | no | 0.1 ms to 200.0 ms | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room Initial Delay: the time before the reverb (`dsp/src/comb_room.rs`). |
+| 2819 | HPF Cutoff | 20.0 | 8000.0 | 32.0 | no | 20 Hz to 8000 Hz | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room HPF Cutoff: the high-pass filter's corner (`dsp/src/comb_room.rs`). |
+| 2820 | LPF Cutoff | 1000.0 | 20000.0 | 5600.0 | no | 1000 Hz to 20000 Hz | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room LPF Cutoff: the low-pass filter's corner (`dsp/src/comb_room.rs`). |
+| 2821 | Reverb Delay | 0.10000000149011612 | 200.0 | 8.0 | no | 0.1 ms to 200.0 ms | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room Reverb Delay: how long after the early reflections the late part starts (`dsp/src/comb_room.rs`). |
+| 2822 | Density | 0.0 | 4.0 | 3.0 | yes | 0, 1, 2, 3, 4 | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room Density: how many all-passes thicken the echoes (`dsp/src/comb_room.rs`). |
+| 2823 | ER/Rev Balance | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room ER/Rev Balance: the early reflections against the late part (`dsp/src/comb_room.rs`). |
+| 2824 | High Damp | 0.10000000149011612 | 1.0 | 0.800000011920929 | no | 0.1 to 1.0 | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room High Damp: the highs in each round; lower dies away darker (`dsp/src/comb_room.rs`). |
+| 2825 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room Feedback: how much returns to the input after the Initial Delay, negative inverted (`dsp/src/comb_room.rs`). |
+| 2826 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Yamaha SPX and R3 Room | no | no | Yamaha SPX and R3 Room Mix: the balance of the dry signal and the reverb (`dsp/src/comb_room.rs`). |
+| 3072 | Reverb Time | 0.30000001192092896 | 30.0 | 2.5999999046325684 | no | 0.3 s to 30.0 s | Yamaha R3 Plate | no | no | Yamaha R3 Plate Reverb Time: the decay time of the late part (`dsp/src/comb_room.rs`). |
+| 3073 | Diffusion | 0.0 | 10.0 | 10.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Yamaha R3 Plate | no | no | Yamaha R3 Plate Diffusion: how far the two outputs differ, by delaying echoes on one side (`dsp/src/comb_room.rs`). |
+| 3074 | Initial Delay | 0.10000000149011612 | 200.0 | 9.5 | no | 0.1 ms to 200.0 ms | Yamaha R3 Plate | no | no | Yamaha R3 Plate Initial Delay: the time before the reverb (`dsp/src/comb_room.rs`). |
+| 3075 | HPF Cutoff | 20.0 | 8000.0 | 50.0 | no | 20 Hz to 8000 Hz | Yamaha R3 Plate | no | no | Yamaha R3 Plate HPF Cutoff: the high-pass filter's corner (`dsp/src/comb_room.rs`). |
+| 3076 | LPF Cutoff | 1000.0 | 20000.0 | 5600.0 | no | 1000 Hz to 20000 Hz | Yamaha R3 Plate | no | no | Yamaha R3 Plate LPF Cutoff: the low-pass filter's corner (`dsp/src/comb_room.rs`). |
+| 3077 | Reverb Delay | 0.10000000149011612 | 200.0 | 3.200000047683716 | no | 0.1 ms to 200.0 ms | Yamaha R3 Plate | no | no | Yamaha R3 Plate Reverb Delay: how long after the early reflections the late part starts (`dsp/src/comb_room.rs`). |
+| 3078 | Density | 0.0 | 4.0 | 4.0 | yes | 0, 1, 2, 3, 4 | Yamaha R3 Plate | no | no | Yamaha R3 Plate Density: how many all-passes thicken the echoes (`dsp/src/comb_room.rs`). |
+| 3079 | ER/Rev Balance | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Yamaha R3 Plate | no | no | Yamaha R3 Plate ER/Rev Balance: the early reflections against the late part (`dsp/src/comb_room.rs`). |
+| 3080 | High Damp | 0.10000000149011612 | 1.0 | 0.5 | no | 0.1 to 1.0 | Yamaha R3 Plate | no | no | Yamaha R3 Plate High Damp: the highs in each round; lower dies away darker (`dsp/src/comb_room.rs`). |
+| 3081 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Yamaha R3 Plate | no | no | Yamaha R3 Plate Feedback: how much returns to the input after the Initial Delay, negative inverted (`dsp/src/comb_room.rs`). |
+| 3082 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Yamaha R3 Plate | no | no | Yamaha R3 Plate Mix: the balance of the dry signal and the reverb (`dsp/src/comb_room.rs`). |
+| 3328 | Reverb Time | 0.30000001192092896 | 30.0 | 5.5 | no | 0.3 s to 30.0 s | Space Simulator | no | no | Space Simulator Reverb Time: the decay time of the late part (`dsp/src/comb_room.rs`). |
+| 3329 | Diffusion | 0.0 | 10.0 | 6.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Space Simulator | no | no | Space Simulator Diffusion: how far the two outputs differ, by delaying echoes on one side (`dsp/src/comb_room.rs`). |
+| 3330 | Initial Delay | 0.10000000149011612 | 200.0 | 30.0 | no | 0.1 ms to 200.0 ms | Space Simulator | no | no | Space Simulator Initial Delay: the time before the reverb (`dsp/src/comb_room.rs`). |
+| 3331 | HPF Cutoff | 20.0 | 8000.0 | 20.0 | no | 20 Hz to 8000 Hz | Space Simulator | no | no | Space Simulator HPF Cutoff: the high-pass filter's corner (`dsp/src/comb_room.rs`). |
+| 3332 | LPF Cutoff | 1000.0 | 20000.0 | 3200.0 | no | 1000 Hz to 20000 Hz | Space Simulator | no | no | Space Simulator LPF Cutoff: the low-pass filter's corner (`dsp/src/comb_room.rs`). |
+| 3333 | Reverb Delay | 0.10000000149011612 | 200.0 | 31.600000381469727 | no | 0.1 ms to 200.0 ms | Space Simulator | no | no | Space Simulator Reverb Delay: how long after the early reflections the late part starts (`dsp/src/comb_room.rs`). |
+| 3334 | Density | 0.0 | 4.0 | 4.0 | yes | 0, 1, 2, 3, 4 | Space Simulator | no | no | Space Simulator Density: how many all-passes thicken the echoes (`dsp/src/comb_room.rs`). |
+| 3335 | ER/Rev Balance | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Space Simulator | no | no | Space Simulator ER/Rev Balance: the early reflections against the late part (`dsp/src/comb_room.rs`). |
+| 3336 | High Damp | 0.10000000149011612 | 1.0 | 0.699999988079071 | no | 0.1 to 1.0 | Space Simulator | no | no | Space Simulator High Damp: the highs in each round; lower dies away darker (`dsp/src/comb_room.rs`). |
+| 3337 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Space Simulator | no | no | Space Simulator Feedback: how much returns to the input after the Initial Delay, negative inverted (`dsp/src/comb_room.rs`). |
+| 3338 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Space Simulator | no | no | Space Simulator Mix: the balance of the dry signal and the reverb (`dsp/src/comb_room.rs`). |
+| 3339 | Width | 0.5 | 30.200000762939453 | 9.100000381469727 | no | 0.5 m to 30.2 m | Space Simulator | no | no | Space Simulator Width: the room's width, the length of two of the six combs (`dsp/src/comb_room.rs`). |
+| 3340 | Height | 0.5 | 30.200000762939453 | 14.199999809265137 | no | 0.5 m to 30.2 m | Space Simulator | no | no | Space Simulator Height: the room's height (`dsp/src/comb_room.rs`). |
+| 3341 | Depth | 0.5 | 30.200000762939453 | 19.399999618530273 | no | 0.5 m to 30.2 m | Space Simulator | no | no | Space Simulator Depth: the room's depth (`dsp/src/comb_room.rs`). |
+| 3342 | Wall Vary | 0.0 | 30.0 | 16.0 | yes | 0 to 30 | Space Simulator | no | no | Space Simulator Wall Vary: how far the second comb of each dimension differs from the first (`dsp/src/comb_room.rs`). |
+| 3343 | Space Type | 0.0 | 1.0 | 1.0 | yes | Type 0, Type 1 | Space Simulator | no | no | Space Simulator Space Type: the early reflections and the balance of lows; 1 starts sooner and brighter (`dsp/src/comb_room.rs`). |
+| 3584 | Pattern | 0.0 | 1.0 | 0.0 | yes | Type A, Type B | Gated Reverb | no | no | Gated Reverb Pattern: one of two sets of echoes (`dsp/src/burst.rs`). |
+| 3585 | Room Size | 0.10000000149011612 | 20.0 | 2.5 | no | 0.1 m to 20.0 m | Gated Reverb | no | no | Gated Reverb Room Size: stretches the echoes in time (`dsp/src/burst.rs`). |
+| 3586 | Diffusion | 0.0 | 10.0 | 6.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Gated Reverb | no | no | Gated Reverb Diffusion: how far the two outputs differ, by delaying echoes on one side (`dsp/src/burst.rs`). |
+| 3587 | Initial Delay | 0.10000000149011612 | 200.0 | 3.200000047683716 | no | 0.1 ms to 200.0 ms | Gated Reverb | no | no | Gated Reverb Initial Delay: the time before the reverb (`dsp/src/burst.rs`). |
+| 3588 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Gated Reverb | no | no | Gated Reverb Feedback: how much returns to the input after the last echo, negative inverted (`dsp/src/burst.rs`). |
+| 3589 | HPF Cutoff | 20.0 | 8000.0 | 20.0 | no | 20 Hz to 8000 Hz | Gated Reverb | no | no | Gated Reverb HPF Cutoff: the high-pass filter's corner (`dsp/src/burst.rs`). |
+| 3590 | LPF Cutoff | 1000.0 | 20000.0 | 3200.0 | no | 1000 Hz to 20000 Hz | Gated Reverb | no | no | Gated Reverb LPF Cutoff: the low-pass filter's corner (`dsp/src/burst.rs`). |
+| 3591 | Liveness | 0.0 | 10.0 | 4.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Gated Reverb | no | no | Gated Reverb Liveness: how evenly loud the echoes are (`dsp/src/burst.rs`). |
+| 3592 | Density | 0.0 | 3.0 | 3.0 | yes | 0, 1, 2, 3 | Gated Reverb | no | no | Gated Reverb Density: how many all-passes thicken the echoes (`dsp/src/burst.rs`). |
+| 3593 | High Damp | 0.10000000149011612 | 1.0 | 1.0 | no | 0.1 to 1.0 | Gated Reverb | no | no | Gated Reverb High Damp: the highs that return (`dsp/src/burst.rs`). |
+| 3594 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Gated Reverb | no | no | Gated Reverb Mix: the balance of the dry signal and the reverb (`dsp/src/burst.rs`). |
+| 3840 | Pattern | 0.0 | 1.0 | 1.0 | yes | Type A, Type B | Reverse Reverb | no | no | Reverse Reverb Pattern: one of two sets of echoes (`dsp/src/burst.rs`). |
+| 3841 | Room Size | 0.10000000149011612 | 20.0 | 3.0999999046325684 | no | 0.1 m to 20.0 m | Reverse Reverb | no | no | Reverse Reverb Room Size: stretches the echoes in time (`dsp/src/burst.rs`). |
+| 3842 | Diffusion | 0.0 | 10.0 | 8.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Reverse Reverb | no | no | Reverse Reverb Diffusion: how far the two outputs differ, by delaying echoes on one side (`dsp/src/burst.rs`). |
+| 3843 | Initial Delay | 0.10000000149011612 | 200.0 | 4.800000190734863 | no | 0.1 ms to 200.0 ms | Reverse Reverb | no | no | Reverse Reverb Initial Delay: the time before the reverb (`dsp/src/burst.rs`). |
+| 3844 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Reverse Reverb | no | no | Reverse Reverb Feedback: how much returns to the input after the last echo, negative inverted (`dsp/src/burst.rs`). |
+| 3845 | HPF Cutoff | 20.0 | 8000.0 | 20.0 | no | 20 Hz to 8000 Hz | Reverse Reverb | no | no | Reverse Reverb HPF Cutoff: the high-pass filter's corner (`dsp/src/burst.rs`). |
+| 3846 | LPF Cutoff | 1000.0 | 20000.0 | 4500.0 | no | 1000 Hz to 20000 Hz | Reverse Reverb | no | no | Reverse Reverb LPF Cutoff: the low-pass filter's corner (`dsp/src/burst.rs`). |
+| 3847 | Liveness | 0.0 | 10.0 | 6.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Reverse Reverb | no | no | Reverse Reverb Liveness: how evenly loud the echoes are (`dsp/src/burst.rs`). |
+| 3848 | Density | 0.0 | 3.0 | 3.0 | yes | 0, 1, 2, 3 | Reverse Reverb | no | no | Reverse Reverb Density: how many all-passes thicken the echoes (`dsp/src/burst.rs`). |
+| 3849 | High Damp | 0.10000000149011612 | 1.0 | 1.0 | no | 0.1 to 1.0 | Reverse Reverb | no | no | Reverse Reverb High Damp: the highs that return (`dsp/src/burst.rs`). |
+| 3850 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Reverse Reverb | no | no | Reverse Reverb Mix: the balance of the dry signal and the reverb (`dsp/src/burst.rs`). |
+| 4096 | Shimmer Gain | -60.5 | 0.0 | -10.0 | no | -60.5 dB to 0.0 dB | Shimmer Reverb | no | no | Shimmer Reverb Shimmer Gain: the level of the pitch-shifted signal in the reverb; the least is off (`dsp/src/shimmer.rs`). |
+| 4097 | Shimmer Feedback | 0.0 | 0.9900000095367432 | 0.5690000057220459 | no | 0.00 % to 99.00 % | Shimmer Reverb | no | no | Shimmer Reverb Shimmer Feedback: how much of the shifters' output returns to their input (`dsp/src/shimmer.rs`). |
+| 4098 | Pitch 1 | -24.0 | 24.0 | 12.0 | yes | -24 to 24 | Shimmer Reverb | no | no | Shimmer Reverb Pitch 1: the first shifter's pitch in semitones (`dsp/src/shimmer.rs`). |
+| 4099 | Fine 1 | -100.0 | 100.0 | -9.0 | yes | -100 to 100 | Shimmer Reverb | no | no | Shimmer Reverb Fine 1: its fine tune in cents (`dsp/src/shimmer.rs`). |
+| 4100 | Pitch 2 | -24.0 | 24.0 | 12.0 | yes | -24 to 24 | Shimmer Reverb | no | no | Shimmer Reverb Pitch 2: the second shifter's pitch in semitones (`dsp/src/shimmer.rs`). |
+| 4101 | Fine 2 | -100.0 | 100.0 | 17.0 | yes | -100 to 100 | Shimmer Reverb | no | no | Shimmer Reverb Fine 2: its fine tune in cents (`dsp/src/shimmer.rs`). |
+| 4102 | Pitch Balance | 0.0 | 1.0 | 0.5 | no | 0.00 % to 100.00 % | Shimmer Reverb | no | no | Shimmer Reverb Pitch Balance: the first shifter against the second (`dsp/src/shimmer.rs`). |
+| 4103 | Pitch Panning | 0.0 | 1.0 | 0.0 | no | 0.00 % to 100.00 % | Shimmer Reverb | no | no | Shimmer Reverb Pitch Panning: 0 sends the first left and the second right, 100 % the other way (`dsp/src/shimmer.rs`). |
+| 4104 | Cross-Feedback | 0.0 | 1.0 | 0.6010000109672546 | no | 0.00 % to 100.00 % | Shimmer Reverb | no | no | Shimmer Reverb Cross-Feedback: how much of the feedback comes from the other shifter (`dsp/src/shimmer.rs`). |
+| 4105 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Shimmer Reverb | no | no | Shimmer Reverb Mix: the balance of the dry signal and the reverb (`dsp/src/shimmer.rs`). |
+| 4106 | Shimmer LPF | 500.0 | 20000.0 | 7720.0 | no | 500 Hz to 20000 Hz | Shimmer Reverb | no | no | Shimmer Reverb Shimmer LPF: the low-pass on the shifted signal (`dsp/src/shimmer.rs`). |
+| 4107 | Shimmer HPF | 20.0 | 2000.0 | 95.0 | no | 20 Hz to 2000 Hz | Shimmer Reverb | no | no | Shimmer Reverb Shimmer HPF: the high-pass on the shifted signal (`dsp/src/shimmer.rs`). |
+| 4108 | Delay Offset | 0.0 | 500.0 | 50.5 | no | 0.0 ms to 500.0 ms | Shimmer Reverb | no | no | Shimmer Reverb Delay Offset: delays the shifted signal (`dsp/src/shimmer.rs`). |
+| 4109 | Reverb Time | 0.10000000149011612 | 101.0 | 8.399999618530273 | no | 0.1 s to 101.0 s | Shimmer Reverb | no | no | Shimmer Reverb Reverb Time: the decay time; above 100 s it hardly decays (`dsp/src/shimmer.rs`). |
+| 4110 | Pre-Delay | 0.10000000149011612 | 500.0 | 32.79999923706055 | no | 0.1 ms to 500.0 ms | Shimmer Reverb | no | no | Shimmer Reverb Pre-Delay: the time before the reverb (`dsp/src/shimmer.rs`). |
+| 4111 | Diffusion | 0.0 | 1.0 | 0.9760000109672546 | no | 0.00 % to 100.00 % | Shimmer Reverb | no | no | Shimmer Reverb Diffusion: smears the input over time (`dsp/src/shimmer.rs`). |
+| 4112 | Size | 0.0 | 10.0 | 6.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Shimmer Reverb | no | no | Shimmer Reverb Size: sets the delays (`dsp/src/shimmer.rs`). |
+| 4113 | Color | 0.0 | 1.0 | 0.628000020980835 | no | 0.00 % to 100.00 % | Shimmer Reverb | no | no | Shimmer Reverb Color: from dark to bright and thin (`dsp/src/shimmer.rs`). |
+| 4114 | Mod Depth | 0.0 | 1.0 | 0.3449999988079071 | no | 0.00 % to 100.00 % | Shimmer Reverb | no | no | Shimmer Reverb Mod Depth: how far the delays move (`dsp/src/shimmer.rs`). |
+| 4115 | Mod Speed | 0.0 | 1.0 | 0.3009999990463257 | no | 0.00 % to 100.00 % | Shimmer Reverb | no | no | Shimmer Reverb Mod Speed: how fast they move (`dsp/src/shimmer.rs`). |
+| 4116 | AM Depth | 0.0 | 1.0 | 0.0949999988079071 | no | 0.00 % to 100.00 % | Shimmer Reverb | no | no | Shimmer Reverb AM Depth: the depth of the tremolo at the end (`dsp/src/shimmer.rs`). |
+| 4117 | AM Frequency | 0.009999999776482582 | 5470.0 | 1.840000033378601 | no | 0.01 Hz to 5470.00 Hz | Shimmer Reverb | no | no | Shimmer Reverb AM Frequency: its rate (`dsp/src/shimmer.rs`). |
+| 4118 | AM Waveform | 0.0 | 6.0 | 1.0 | yes | Triangle, Sine, Square, Saw Up, Saw Down, Random, Smooth Random | Shimmer Reverb | no | no | Shimmer Reverb AM Waveform: its wave (`dsp/src/shimmer.rs`). |
+| 4119 | AM Phase | 0.0 | 1.0 | 1.0 | yes | 0, 180 | Shimmer Reverb | no | no | Shimmer Reverb AM Phase: 180 inverts it on the right (`dsp/src/shimmer.rs`). |
 
 ## Oscairn FX Delay (`org.oscairn.effects.delay`)
 
