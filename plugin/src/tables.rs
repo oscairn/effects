@@ -228,7 +228,7 @@ pub const REVERB_TEXT: &[Fmt] = &[
 
 pub const DELAY: &[Param] = &[
     Param::new(1, "Mode", 1.0, 6.0, 1.0).flags(0x21).priority(1).hidden(),
-    Param::new(2, "Type", 0.0, 3.0, 0.0).flags(0x21).priority(1),
+    Param::new(2, "Type", 0.0, 4.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Time L>R", 0.0, 19.0, 11.0).module("Yamaha Tempo Cross Delay").flags(0x21).priority(2),
     Param::new(257, "Time R>L", 0.0, 19.0, 11.0).module("Yamaha Tempo Cross Delay").flags(0x21).priority(3),
     Param::new(258, "Feedback", -63.0, 63.0, 16.0).module("Yamaha Tempo Cross Delay").flags(0x21).priority(4),
@@ -293,6 +293,11 @@ pub const DELAY: &[Param] = &[
     Param::new(1543, "Low Shelf Gain", -12.0, 12.0, 0.0).module("Yamaha Tempo Delay Mono").flags(0x20).priority(9),
     Param::new(1544, "High Shelf Frequency", 500.0, 16000.0, 4000.0).module("Yamaha Tempo Delay Mono").flags(0x20).priority(10),
     Param::new(1545, "High Shelf Gain", -12.0, 12.0, 0.0).module("Yamaha Tempo Delay Mono").flags(0x20).priority(11),
+    Param::new(1792, "Delay Time", 25.0, 1000.0, 200.0).module("Analog Delay").flags(0x20).priority(2),
+    Param::new(1793, "Feedback", 0.0, 127.0, 70.0).module("Analog Delay").flags(0x21).priority(3),
+    Param::new(1794, "Input Level", 0.0, 127.0, 127.0).module("Analog Delay").flags(0x21).priority(4),
+    Param::new(1795, "Voicing", 0.0, 4.0, 0.0).module("Analog Delay").flags(0x21).priority(5),
+    Param::new(1796, "Mix", -63.0, 63.0, 0.0).module("Analog Delay").flags(0x21).priority(6).role(OSCAIRN_ROLE_MIX),
 ];
 pub const DELAY_TEXT: &[Fmt] = &[
     Fmt::Labels(&[
@@ -303,7 +308,7 @@ pub const DELAY_TEXT: &[Fmt] = &[
         "Yamaha Delay LCR",
         "Yamaha Tempo Delay Mono",
     ]),
-    Fmt::Labels(&["Cross Delay", "Stereo Delay", "LCR Delay", "Mono Delay"]),
+    Fmt::Labels(&["Cross Delay", "Stereo Delay", "LCR Delay", "Mono Delay", "Analog Delay"]),
     Fmt::Labels(&[
         "1/32 triplet",
         "1/64 dotted",
@@ -506,6 +511,20 @@ pub const DELAY_TEXT: &[Fmt] = &[
     Fmt::Float(1, "dB"),
     Fmt::Float(2, "Hz"),
     Fmt::Float(1, "dB"),
+    Fmt::Float(1, "ms"),
+    Fmt::Int,
+    Fmt::Int,
+    Fmt::Labels(&["Mellow", "Dub", "Narrow", "Soft", "Dark"]),
+    Fmt::Labels(&[
+        "D63>W", "D62>W", "D61>W", "D60>W", "D59>W", "D58>W", "D57>W", "D56>W", "D55>W", "D54>W", "D53>W", "D52>W", "D51>W", "D50>W", "D49>W", "D48>W",
+        "D47>W", "D46>W", "D45>W", "D44>W", "D43>W", "D42>W", "D41>W", "D40>W", "D39>W", "D38>W", "D37>W", "D36>W", "D35>W", "D34>W", "D33>W", "D32>W",
+        "D31>W", "D30>W", "D29>W", "D28>W", "D27>W", "D26>W", "D25>W", "D24>W", "D23>W", "D22>W", "D21>W", "D20>W", "D19>W", "D18>W", "D17>W", "D16>W",
+        "D15>W", "D14>W", "D13>W", "D12>W", "D11>W", "D10>W", "D9>W", "D8>W", "D7>W", "D6>W", "D5>W", "D4>W", "D3>W", "D2>W", "D1>W", "D=W", "D<W1", "D<W2",
+        "D<W3", "D<W4", "D<W5", "D<W6", "D<W7", "D<W8", "D<W9", "D<W10", "D<W11", "D<W12", "D<W13", "D<W14", "D<W15", "D<W16", "D<W17", "D<W18", "D<W19",
+        "D<W20", "D<W21", "D<W22", "D<W23", "D<W24", "D<W25", "D<W26", "D<W27", "D<W28", "D<W29", "D<W30", "D<W31", "D<W32", "D<W33", "D<W34", "D<W35",
+        "D<W36", "D<W37", "D<W38", "D<W39", "D<W40", "D<W41", "D<W42", "D<W43", "D<W44", "D<W45", "D<W46", "D<W47", "D<W48", "D<W49", "D<W50", "D<W51",
+        "D<W52", "D<W53", "D<W54", "D<W55", "D<W56", "D<W57", "D<W58", "D<W59", "D<W60", "D<W61", "D<W62", "D<W63",
+    ]),
 ];
 
 pub const EQ: &[Param] = &[
@@ -695,7 +714,7 @@ pub const EQ_TEXT: &[Fmt] = &[
 
 pub const DYNAMICS: &[Param] = &[
     Param::new(1, "Mode", 1.0, 2.0, 1.0).flags(0x21).priority(1).hidden(),
-    Param::new(2, "Type", 0.0, 0.0, 0.0).flags(0x21).priority(1),
+    Param::new(2, "Type", 0.0, 1.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Input Level", -139.0, 0.0, -18.0).module("Yamaha VCM Compressor 376").flags(0x20).priority(2),
     Param::new(257, "Output Level", -139.0, 0.0, -18.0).module("Yamaha VCM Compressor 376").flags(0x20).priority(3).role(OSCAIRN_ROLE_MIX),
     Param::new(258, "Ratio", 0.0, 4.0, 1.0).module("Yamaha VCM Compressor 376").flags(0x21).priority(4),
@@ -706,10 +725,25 @@ pub const DYNAMICS: &[Param] = &[
     Param::new(514, "Threshold", -48.0, -6.0, -30.0).module("Yamaha Classic Compressor").flags(0x20).priority(4),
     Param::new(515, "Ratio", 1.0, 20.0, 3.0).module("Yamaha Classic Compressor").flags(0x20).priority(5),
     Param::new(516, "Output Level", -90.0, 0.0, -8.0).module("Yamaha Classic Compressor").flags(0x20).priority(6).role(OSCAIRN_ROLE_MIX),
+    Param::new(768, "Low Attack", 1.0, 200.0, 26.0).module("Multiband Compressor").flags(0x20).priority(2),
+    Param::new(769, "Low Threshold", -54.0, -6.0, -37.0).module("Multiband Compressor").flags(0x20).priority(3),
+    Param::new(770, "Low Ratio", 1.0, 20.0, 3.0).module("Multiband Compressor").flags(0x20).priority(4),
+    Param::new(771, "Low Gain", -90.0, 18.0, 4.0).module("Multiband Compressor").flags(0x20).priority(5),
+    Param::new(772, "Mid Attack", 1.0, 200.0, 23.0).module("Multiband Compressor").flags(0x20).priority(6),
+    Param::new(773, "Mid Threshold", -54.0, -6.0, -43.0).module("Multiband Compressor").flags(0x20).priority(7),
+    Param::new(774, "Mid Ratio", 1.0, 20.0, 3.0).module("Multiband Compressor").flags(0x20).priority(8),
+    Param::new(775, "Mid Gain", -90.0, 18.0, 3.0).module("Multiband Compressor").flags(0x20).priority(9),
+    Param::new(776, "High Attack", 1.0, 200.0, 5.0).module("Multiband Compressor").flags(0x20).priority(10),
+    Param::new(777, "High Threshold", -54.0, -6.0, -43.0).module("Multiband Compressor").flags(0x20).priority(11),
+    Param::new(778, "High Ratio", 1.0, 20.0, 3.0).module("Multiband Compressor").flags(0x20).priority(12),
+    Param::new(779, "High Gain", -90.0, 18.0, 3.0).module("Multiband Compressor").flags(0x20).priority(13),
+    Param::new(780, "Low Crossover", 16.0, 20000.0, 315.0).module("Multiband Compressor").flags(0x20).priority(14),
+    Param::new(781, "High Crossover", 16.0, 20000.0, 4000.0).module("Multiband Compressor").flags(0x20).priority(15),
+    Param::new(782, "Release", 10.0, 3000.0, 65.0).module("Multiband Compressor").flags(0x20).priority(16),
 ];
 pub const DYNAMICS_TEXT: &[Fmt] = &[
     Fmt::Labels(&["Yamaha VCM Compressor 376", "Yamaha Classic Compressor"]),
-    Fmt::Labels(&["Compressor"]),
+    Fmt::Labels(&["Compressor", "Multiband Compressor"]),
     Fmt::Float(1, "dB"),
     Fmt::Float(1, "dB"),
     Fmt::Labels(&["2", "4", "8", "12", "20"]),
@@ -720,6 +754,21 @@ pub const DYNAMICS_TEXT: &[Fmt] = &[
     Fmt::Float(1, "dB"),
     Fmt::Float(1, ""),
     Fmt::Float(1, "dB"),
+    Fmt::Float(1, "ms"),
+    Fmt::Float(1, "dB"),
+    Fmt::Float(1, ""),
+    Fmt::Float(1, "dB"),
+    Fmt::Float(1, "ms"),
+    Fmt::Float(1, "dB"),
+    Fmt::Float(1, ""),
+    Fmt::Float(1, "dB"),
+    Fmt::Float(1, "ms"),
+    Fmt::Float(1, "dB"),
+    Fmt::Float(1, ""),
+    Fmt::Float(1, "dB"),
+    Fmt::Float(1, "Hz"),
+    Fmt::Float(1, "Hz"),
+    Fmt::Float(1, "ms"),
 ];
 
 pub const TREMOLO_ROTARY: &[Param] = &[
@@ -1044,7 +1093,7 @@ pub const CHORUS_TEXT: &[Fmt] = &[
 
 pub const AMP_CHAIN: &[Param] = &[
     Param::new(1, "Mode", 1.0, 1.0, 1.0).flags(0x21).priority(1).hidden(),
-    Param::new(2, "Type", 0.0, 0.0, 0.0).flags(0x21).priority(1),
+    Param::new(2, "Type", 0.0, 1.0, 0.0).flags(0x21).priority(1),
     Param::new(256, "Compressor Sustain", 0.0, 10.0, 1.7999999523162842).module("Yamaha Multi FX").flags(0x20).priority(2),
     Param::new(257, "Distortion", 0.0, 2.0, 1.0).module("Yamaha Multi FX").flags(0x21).priority(3),
     Param::new(258, "Drive", 0.0, 10.0, 1.7999999523162842).module("Yamaha Multi FX").flags(0x20).priority(4),
@@ -1056,10 +1105,24 @@ pub const AMP_CHAIN: &[Param] = &[
     Param::new(264, "Delay Control", 0.0, 127.0, 40.0).module("Yamaha Multi FX").flags(0x21).priority(10),
     Param::new(265, "Delay Time", 0.0, 127.0, 48.0).module("Yamaha Multi FX").flags(0x21).priority(11),
     Param::new(266, "Output Level", 0.0, 127.0, 109.0).module("Yamaha Multi FX").flags(0x21).priority(12).role(OSCAIRN_ROLE_MIX),
+    Param::new(512, "Panning", 0.0, 10.0, 5.0).module("Clean Combo").flags(0x20).priority(2),
+    Param::new(513, "Volume", 0.0, 10.0, 6.0).module("Clean Combo").flags(0x20).priority(3),
+    Param::new(514, "Distortion", 0.0, 10.0, 0.0).module("Clean Combo").flags(0x20).priority(4),
+    Param::new(515, "Bass", 0.0, 10.0, 10.0).module("Clean Combo").flags(0x20).priority(5),
+    Param::new(516, "Middle", 0.0, 10.0, 4.5).module("Clean Combo").flags(0x20).priority(6),
+    Param::new(517, "Treble", 0.0, 10.0, 4.0).module("Clean Combo").flags(0x20).priority(7),
+    Param::new(518, "High Treble", 0.0, 10.0, 7.0).module("Clean Combo").flags(0x20).priority(8),
+    Param::new(519, "Speaker", 0.0, 10.0, 8.0).module("Clean Combo").flags(0x21).priority(9),
+    Param::new(520, "Speaker Air", 0.0, 2.0, 0.0).module("Clean Combo").flags(0x21).priority(10),
+    Param::new(521, "Mic Position", 0.0, 1.0, 0.0).module("Clean Combo").flags(0x21).priority(11),
+    Param::new(522, "Chorus", 0.0, 2.0, 0.0).module("Clean Combo").flags(0x21).priority(12),
+    Param::new(523, "Vib Speed", 0.0, 10.0, 7.5).module("Clean Combo").flags(0x20).priority(13),
+    Param::new(524, "Depth", 0.0, 10.0, 5.0).module("Clean Combo").flags(0x20).priority(14),
+    Param::new(525, "Output Level", 0.0, 127.0, 84.0).module("Clean Combo").flags(0x21).priority(15).role(OSCAIRN_ROLE_MIX),
 ];
 pub const AMP_CHAIN_TEXT: &[Fmt] = &[
     Fmt::Labels(&["Yamaha Multi FX"]),
-    Fmt::Labels(&["Amp"]),
+    Fmt::Labels(&["Amp", "Clean Combo"]),
     Fmt::Float(1, ""),
     Fmt::Labels(&["Off", "Clean 1", "Crunch 1"]),
     Fmt::Float(1, ""),
@@ -1070,5 +1133,19 @@ pub const AMP_CHAIN_TEXT: &[Fmt] = &[
     Fmt::Labels(&["Off", "Stereo Echo A", "Mono Delay A"]),
     Fmt::Int,
     Fmt::Int,
+    Fmt::Int,
+    Fmt::Float(1, ""),
+    Fmt::Float(1, ""),
+    Fmt::Float(1, ""),
+    Fmt::Float(1, ""),
+    Fmt::Float(1, ""),
+    Fmt::Float(1, ""),
+    Fmt::Float(1, ""),
+    Fmt::Labels(&["Off", "4x12 A", "2x12 A", "1x12", "4x10", "2x12 B", "4x12 B", "4x12 C", "2x12 C", "2x12 D", "1x8"]),
+    Fmt::Int,
+    Fmt::Labels(&["Center", "Edge"]),
+    Fmt::Labels(&["Off", "Chorus", "Vibrato"]),
+    Fmt::Float(1, ""),
+    Fmt::Float(1, ""),
     Fmt::Int,
 ];

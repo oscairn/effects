@@ -524,7 +524,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
-    let expected_counts = [(&REVERB_SPEC, 7usize), (&DELAY_SPEC, 6), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 2), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 5), (&AMP_SPEC, 1)];
+    let expected_counts = [(&REVERB_SPEC, 7usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 5), (&AMP_SPEC, 2)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -990,10 +990,67 @@ fn slice10_delay_builtin_models_select_render_and_stay_allocation_free() {
     }
 }
 
+/// The Types that never were Modes: each Yamaha item selects its Type and plays, the state brings it back, "none" is the
+/// Type's built-in model, and a state whose item is missing falls back to that.
+#[test]
+fn types_without_a_mode_select_render_restore_and_stay_allocation_free() {
+    let cases = [
+        (&DYNAMICS_SPEC, 1, "org.oscairn.dynamics.oscairn-multiband", "org.oscairn.dynamics.yamaha-multi-band-comp"),
+        (&AMP_SPEC, 1, "org.oscairn.amp-chain.oscairn-clean-combo", "org.oscairn.amp.yamaha-jazz-combo"),
+        (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-retro"),
+        (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-modern"),
+    ];
+    for (spec, effect_type, built_in, yamaha) in cases {
+        let items = shipped_yamaha_bridge_items(spec);
+        let item = items.iter().find(|i| i.id == yamaha).unwrap();
+        let block = |h: &Draft5EffectHost| {
+            let (mut il, mut ir, mut ol, mut or) = ([0.1f32; 64], [0.1f32; 64], [0.0f32; 64], [0.0f32; 64]);
+            THREAD_ALLOCS.with(|c| c.set(0));
+            COUNT_THIS_THREAD.with(|c| c.set(true));
+            h.process_block(&mut il, &mut ir, &mut ol, &mut or);
+            COUNT_THIS_THREAD.with(|c| c.set(false));
+            assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "{yamaha}: a block allocated");
+        };
+        let model = |h: &Draft5EffectHost| {
+            let saved = h.save();
+            let pos = saved.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
+            let choice = decode_state_model_body(&saved[pos..]).unwrap().unwrap();
+            assert_eq!(choice.effect_type, effect_type);
+            choice.model_id.to_string()
+        };
+        let h = Draft5EffectHost::new(spec.plugin_id, items.clone());
+        let mut renders = Vec::new();
+        for (choice, id) in [(Some(make_oscairn_item(item)), yamaha), (None, built_in)] {
+            h.set_item(DEFAULT_MODEL_PICKER_ID, spec.format, choice.as_ref()).unwrap();
+            block(&h);
+            h.on_main_thread();
+            block(&h);
+            assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
+            assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID).map(|i| i.0), choice.map(|_| id.to_string()));
+            assert_eq!(model(&h), id);
+
+            let render = |items: &[MockItem]| {
+                let fresh = Draft5EffectHost::new(spec.plugin_id, items.to_vec());
+                assert!(fresh.load(&h.save()));
+                let out = render_draft5(&fresh, 12000);
+                assert!(out.iter().all(|c| c.iter().all(|x| x.is_finite()) && c.iter().any(|x| x.abs() > 1e-3)), "{id}: not a sound");
+                (out, model(&fresh))
+            };
+            let (out, restored) = render(&items);
+            assert_eq!(restored, id);
+            let (missing_out, _) = render(&[]);
+            renders.push((out, missing_out));
+        }
+        let ((yamaha_out, fallback), (neutral, _)) = (&renders[0], &renders[1]);
+        assert_ne!(yamaha_out, neutral, "{yamaha}: the two models sound the same");
+        assert_eq!(fallback, neutral, "{yamaha}: a missing item must play the Type's own built-in model");
+    }
+}
+
 #[test]
 fn slice10_dynamics_builtin_compressor_selects_compresses_and_stays_allocation_free() {
     let items = shipped_yamaha_bridge_items(&DYNAMICS_SPEC);
-    assert_eq!(items.len(), 2, "expected the two shipped Dynamics bridge items");
+    assert_eq!(items.len(), 3, "expected the three shipped Dynamics bridge items");
     let configure = |ratio: f64| {
         let h = Draft5EffectHost::new("org.oscairn.effects.dynamics", items.clone());
         let state = format!("oscairn-effects-1 org.oscairn.effects.dynamics\n1=2\n512=1\n513=10\n514=-12\n515={ratio}\n516=0\n517=123\n");

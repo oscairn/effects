@@ -11,8 +11,10 @@
 compile_error!("oscairn-effects-dsp needs the `std` feature or the `libm` feature for its float functions");
 
 pub mod amp_chain;
+pub mod analog_delay;
 pub mod block;
 pub mod chorus;
+pub mod clean_combo;
 pub mod comp;
 pub mod cross;
 pub mod delay;
@@ -23,6 +25,7 @@ pub mod eqs;
 pub mod hall;
 pub mod math;
 pub mod monotank;
+pub mod multiband;
 pub mod oscairn_amp;
 pub mod oscairn_chorus;
 pub mod oscairn_delay;
@@ -34,6 +37,7 @@ pub mod ratematch;
 pub mod reverb1;
 pub mod reverb2;
 pub mod rotary;
+mod sections;
 pub mod tank;
 pub mod tremolo_rotary;
 

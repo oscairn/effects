@@ -29,6 +29,27 @@ const MS_TO_SECONDS: f64 = 0.001;
 /// The existing Dynamics follower rest threshold (`dsp/src/dynamics.rs:294-296`).
 const REST_LEVEL: f64 = 1e-7;
 
+/// Gain reduction in dB for a detector level and threshold. The quadratic
+/// middle branch follows the soft-knee structure in `CircuitCompressor.h:207-218`;
+/// its width and ratio law are specified by the Slice 10 task.
+pub(crate) fn reduction_db(level_db: f64, threshold_db: f64, ratio: f64) -> f64 {
+    if !level_db.is_finite() || !threshold_db.is_finite() {
+        return 0.0;
+    }
+    let ratio = if ratio.is_finite() { ratio.max(1.0) } else { 1.0 };
+    let slope = 1.0 - 1.0 / ratio;
+    let over = level_db - threshold_db;
+    let half_knee = SOFT_KNEE_DB * 0.5;
+    if over <= -half_knee {
+        0.0
+    } else if over < half_knee {
+        let x = over + half_knee;
+        slope * x * x / (2.0 * SOFT_KNEE_DB)
+    } else {
+        slope * over
+    }
+}
+
 /// A stereo-linked peak detector, one-pole envelope follower and soft-knee gain computer.
 pub struct OscairnCompressor {
     rate: f64,
@@ -43,27 +64,6 @@ impl OscairnCompressor {
             return 1.0;
         }
         1.0 - math::exp(-1.0 / (milliseconds * MS_TO_SECONDS) / self.rate)
-    }
-
-    /// Gain reduction in dB for a detector level and threshold. The quadratic
-    /// middle branch follows the soft-knee structure in `CircuitCompressor.h:207-218`;
-    /// its width and ratio law are specified by the Slice 10 task.
-    fn reduction_db(level_db: f64, threshold_db: f64, ratio: f64) -> f64 {
-        if !level_db.is_finite() || !threshold_db.is_finite() {
-            return 0.0;
-        }
-        let ratio = if ratio.is_finite() { ratio.max(1.0) } else { 1.0 };
-        let slope = 1.0 - 1.0 / ratio;
-        let over = level_db - threshold_db;
-        let half_knee = SOFT_KNEE_DB * 0.5;
-        if over <= -half_knee {
-            0.0
-        } else if over < half_knee {
-            let x = over + half_knee;
-            slope * x * x / (2.0 * SOFT_KNEE_DB)
-        } else {
-            slope * over
-        }
     }
 
     /// Output/makeup gain in linear scale, using the reference's dB law.
@@ -104,7 +104,7 @@ impl Kernel for OscairnCompressor {
             let coefficient = if peak > self.envelope { attack } else { release };
             self.envelope += coefficient * (peak - self.envelope);
             let level_db = if self.envelope > 0.0 { 20.0 * math::log10(self.envelope) } else { f64::NEG_INFINITY };
-            let reduction = Self::reduction_db(level_db, threshold, ratio);
+            let reduction = reduction_db(level_db, threshold, ratio);
             let gain = output * math::powf(10.0, -reduction / 20.0);
             left[i] = (l as f64 * gain) as f32;
             right[i] = (r as f64 * gain) as f32;
@@ -174,11 +174,11 @@ mod tests {
         assert_finite(&left2, &left8);
         assert!(left2[0] < 0.45, "ratio 2 did not compress: {}", left2[0]);
         assert!(left8[0] < left2[0] * 0.8, "ratio 8 did not compress more: {} versus {}", left8[0], left2[0]);
-        let reduction2 = OscairnCompressor::reduction_db(20.0 * math::log10(c2.envelope), -12.0, 2.0);
+        let reduction2 = reduction_db(20.0 * math::log10(c2.envelope), -12.0, 2.0);
         let expected = (0.5 * math::powf(10.0, -reduction2 / 20.0)) as f32;
         assert!((left2[0] - expected).abs() < 0.002, "got {}, expected {} (envelope {})", left2[0], expected, c2.envelope);
-        assert!((OscairnCompressor::reduction_db(-6.0, -12.0, 2.0) - 3.0).abs() < 1e-9);
-        assert!((OscairnCompressor::reduction_db(-6.0, -12.0, 8.0) - 5.25).abs() < 1e-9);
+        assert!((reduction_db(-6.0, -12.0, 2.0) - 3.0).abs() < 1e-9);
+        assert!((reduction_db(-6.0, -12.0, 8.0) - 5.25).abs() < 1e-9);
     }
 
     #[test]
@@ -258,10 +258,10 @@ mod tests {
                 }
             }
         }
-        assert_eq!(OscairnCompressor::reduction_db(-15.0, -12.0, 4.0), 0.0);
-        let middle = OscairnCompressor::reduction_db(-12.0, -12.0, 4.0);
+        assert_eq!(reduction_db(-15.0, -12.0, 4.0), 0.0);
+        let middle = reduction_db(-12.0, -12.0, 4.0);
         assert!(middle > 0.0 && middle < 2.25);
-        assert!((OscairnCompressor::reduction_db(-9.0, -12.0, 4.0) - 2.25).abs() < 1e-9);
-        assert_eq!(OscairnCompressor::reduction_db(0.0, -12.0, 1.0), 0.0);
+        assert!((reduction_db(-9.0, -12.0, 4.0) - 2.25).abs() < 1e-9);
+        assert_eq!(reduction_db(0.0, -12.0, 1.0), 0.0);
     }
 }

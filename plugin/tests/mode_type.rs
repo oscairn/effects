@@ -41,7 +41,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.delay",
-        types: &["Cross Delay", "Stereo Delay", "LCR Delay", "Mono Delay"],
+        types: &["Cross Delay", "Stereo Delay", "LCR Delay", "Mono Delay", "Analog Delay"],
         default_mode: 1,
         default_type: 0,
         modes: &[
@@ -67,7 +67,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.dynamics",
-        types: &["Compressor"],
+        types: &["Compressor", "Multiband Compressor"],
         default_mode: 1,
         default_type: 0,
         modes: &[(1, 0, "org.oscairn.dynamics.yamaha-vcm-compressor-376"), (2, 0, "org.oscairn.dynamics.yamaha-classic-compressor")],
@@ -98,7 +98,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.amp-chain",
-        types: &["Amp"],
+        types: &["Amp", "Clean Combo"],
         default_mode: 1,
         default_type: 0,
         modes: &[(1, 0, "org.oscairn.amp.yamaha-multi-fx")],

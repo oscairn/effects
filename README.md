@@ -20,13 +20,13 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 
 | Plugin | Id | Modes |
 | --- | --- | --- |
-| Oscairn FX Delay | `org.oscairn.effects.delay` | modes 1-6: Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono |
+| Oscairn FX Delay | `org.oscairn.effects.delay` | modes 1-6: Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono; and the Type Analog Delay: Oscairn, Yamaha Analog Delay Retro, Yamaha Analog Delay Modern |
 | Oscairn FX Reverb | `org.oscairn.effects.reverb` | modes 1-9: Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall (tank), Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate (mono tank) |
 | Oscairn FX EQ | `org.oscairn.effects.eq` | modes 1-4: Yamaha VCM EQ 501, Two-band, Three-band, Master EQ |
-| Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor |
+| Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor; and the Type Multiband Compressor: Oscairn, Yamaha Multi Band Comp |
 | Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo |
 | Oscairn FX Chorus | `org.oscairn.effects.chorus` | modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune |
-| Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | mode 1: Yamaha Multi FX |
+| Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | mode 1: Yamaha Multi FX; and the Type Clean Combo: Oscairn, Yamaha Jazz Combo |
 | Oscairn Delay | `org.oscairn.delay` | moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441 |
 
 Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and models are documented in

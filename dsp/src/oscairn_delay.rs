@@ -82,10 +82,10 @@ struct Line {
 /// A fractional read with the same 50 ms glide and half-sample slew limit as
 /// `delay.rs`'s tempo delay. `current` is never allowed to leave the line.
 #[derive(Clone, Copy, Debug)]
-struct Tap {
-    current: f64,
-    target: f64,
-    glide: f64,
+pub(crate) struct Tap {
+    pub(crate) current: f64,
+    pub(crate) target: f64,
+    pub(crate) glide: f64,
 }
 impl Default for Tap {
     fn default() -> Self {
@@ -97,7 +97,7 @@ impl Tap {
         self.current = 1.0;
         self.target = 1.0;
     }
-    fn set(&mut self, samples: f64, now: bool) {
+    pub(crate) fn set(&mut self, samples: f64, now: bool) {
         let samples = if samples.is_finite() { samples } else { 1.0 };
         self.target = samples;
         if now {
@@ -105,7 +105,7 @@ impl Tap {
         }
     }
     #[inline]
-    fn advance(&mut self) {
+    pub(crate) fn advance(&mut self) {
         let delta = ((self.target - self.current) * self.glide).clamp(-0.5, 0.5);
         self.current += delta;
         if (self.target - self.current).abs() < 1e-3 {

@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.delay-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.delay.yamaha-analog-delay-modern",
+    "name": "Yamaha Analog Delay Modern",
+    "description": "Compiled kernel bridge for the Yamaha Analog Delay Modern model.",
+    "tags": [
+      "yamaha",
+      "delay",
+      "analog"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 4
+    }
+  },
+  "type": "Analog Delay",
+  "kernel": "analog-delay-modern"
+}

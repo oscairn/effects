@@ -127,12 +127,12 @@ parameter itself is id 1).
 
 The delay has six modes (Mode 1-6) and lists every mode's parameters, as the C++ build does; the port
 implements all six modes. Ids are `mode << 8 | index`
-(the Mode parameter itself is id 1).
+(the Mode parameter itself is id 1). Set 7, Analog Delay, belongs to a Type that has no Mode.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 6.0 | 1.0 | yes | Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha Tempo Cross Delay (Cross Delay), 2 Yamaha Cross Delay (Cross Delay), 3 Yamaha Tempo Delay Stereo (Stereo Delay), 4 Yamaha Delay LR (Stereo Delay), 5 Yamaha Delay LCR (LCR Delay), 6 Yamaha Tempo Delay Mono (Mono Delay). |
-| 2 | Type | 0.0 | 3.0 | 0.0 | yes | Cross Delay, Stereo Delay, LCR Delay, Mono Delay | none | no | no | Effect type (`fits` filter target for delay models): 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay. |
+| 2 | Type | 0.0 | 4.0 | 0.0 | yes | Cross Delay, Stereo Delay, LCR Delay, Mono Delay, Analog Delay | none | no | no | Effect type (`fits` filter target for delay models): 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay, 4 Analog Delay. |
 | 256 | Time L>R | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time L>R: the left-to-right line's length, one of 20 note values (`NOTE_BEATS`, `dsp/src/cross.rs`). |
 | 257 | Time R>L | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time R>L: the right-to-left line's length, one of 20 note values (`NOTE_BEATS`). |
 | 258 | Feedback | -63.0 | 63.0 | 16.0 | yes | -63 to 63 | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Feedback: the feedback gain per crossing, v x 516 / 32768 (`feedback_gain`). |
@@ -197,6 +197,11 @@ implements all six modes. Ids are `mode << 8 | index`
 | 1543 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Tempo Delay Mono | no | no | Yamaha Tempo Delay Mono's Low Shelf Gain control, processed by the Rust port (`dsp/src/delays.rs`). |
 | 1544 | High Shelf Frequency | 500.0 | 16000.0 | 4000.0 | no | 500.00 Hz to 16000.00 Hz | Yamaha Tempo Delay Mono | no | no | Yamaha Tempo Delay Mono's High Shelf Frequency control, processed by the Rust port (`dsp/src/delays.rs`). |
 | 1545 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Tempo Delay Mono | no | no | Yamaha Tempo Delay Mono's High Shelf Gain control, processed by the Rust port (`dsp/src/delays.rs`). |
+| 1792 | Delay Time | 25.0 | 1000.0 | 200.0 | no | 25.0 ms to 1000.0 ms | Analog Delay | no | no | Analog Delay Delay Time: the time between repeats; a change glides, bending the pitch. Retro ends at 800 ms and Modern starts at 50 ms. |
+| 1793 | Feedback | 0.0 | 127.0 | 70.0 | yes | 0 to 127 | Analog Delay | no | no | Analog Delay Feedback: how much of each repeat feeds the next, with the square of the value. At 127 the Yamaha models can sustain on their own; the Oscairn model always dies away. |
+| 1794 | Input Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Analog Delay | no | no | Analog Delay Input Level: the level into the delay line, with the square of the value. |
+| 1795 | Voicing | 0.0 | 4.0 | 0.0 | yes | Mellow, Dub, Narrow, Soft, Dark | Analog Delay | no | no | Analog Delay Voicing: the filters every repeat passes; each model has its own five, and the Yamaha models' colour the dry signal too. |
+| 1796 | Mix | -63.0 | 63.0 | 0.0 | yes | D63>W to D<W63 | Analog Delay | no | no | Analog Delay Mix: the balance of the dry signal and the repeats, equal-power (`tempo_balance`). |
 
 ## Oscairn Delay (`org.oscairn.delay`)
 
@@ -347,12 +352,13 @@ Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run
 
 ## Oscairn FX Dynamics (`org.oscairn.effects.dynamics`)
 
-Two compressor modes (Mode 1-2), both ported. Ids are `mode << 8 | index` (Mode is id 1).
+Two compressor modes (Mode 1-2), both ported. Ids are `mode << 8 | index` (Mode is id 1). Set 3, Multiband Compressor,
+belongs to a Type that has no Mode.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 2.0 | 1.0 | yes | Yamaha VCM Compressor 376, Yamaha Classic Compressor | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Compressor) and model: 1 Yamaha VCM Compressor 376, 2 Yamaha Classic Compressor. |
-| 2 | Type | 0.0 | 0.0 | 0.0 | yes | Compressor | none | no | no | Effect type (`fits` filter target for dynamics models): 0 Compressor. |
+| 2 | Type | 0.0 | 1.0 | 0.0 | yes | Compressor, Multiband Compressor | none | no | no | Effect type (`fits` filter target for dynamics models): 0 Compressor, 1 Multiband Compressor. |
 | 256 | Input Level | -139.0 | 0.0 | -18.0 | no | -139.0 dB to 0.0 dB | Yamaha VCM Compressor 376 | no | no | Yamaha VCM Compressor 376 Input Level control. |
 | 257 | Output Level | -139.0 | 0.0 | -18.0 | no | -139.0 dB to 0.0 dB | Yamaha VCM Compressor 376 | no | no | Yamaha VCM Compressor 376 Output Level control. |
 | 258 | Ratio | 0.0 | 4.0 | 1.0 | yes | 2, 4, 8, 12, 20 | Yamaha VCM Compressor 376 | no | no | Yamaha VCM Compressor 376 Ratio control. |
@@ -363,6 +369,21 @@ Two compressor modes (Mode 1-2), both ported. Ids are `mode << 8 | index` (Mode 
 | 514 | Threshold | -48.0 | -6.0 | -30.0 | no | -48.0 dB to -6.0 dB | Yamaha Classic Compressor | no | no | Yamaha Classic Compressor Threshold control. |
 | 515 | Ratio | 1.0 | 20.0 | 3.0 | no | 1.0 to 20.0 | Yamaha Classic Compressor | no | no | Yamaha Classic Compressor Ratio control. |
 | 516 | Output Level | -90.0 | 0.0 | -8.0 | no | -90.0 dB to 0.0 dB | Yamaha Classic Compressor | no | no | Yamaha Classic Compressor Output Level control. |
+| 768 | Low Attack | 1.0 | 200.0 | 26.0 | no | 1.0 ms to 200.0 ms | Multiband Compressor | no | no | Multiband Compressor Low Attack: the low band's attack: the time constant its detector rises with. |
+| 769 | Low Threshold | -54.0 | -6.0 | -37.0 | no | -54.0 dB to -6.0 dB | Multiband Compressor | no | no | Multiband Compressor Low Threshold: the level above which the low band is compressed; the Yamaha model's detector sits 12.1 dB higher, at a working level 7.9 dB lower. |
+| 770 | Low Ratio | 1.0 | 20.0 | 3.0 | no | 1.0 to 20.0 | Multiband Compressor | no | no | Multiband Compressor Low Ratio: the low band's ratio above its threshold; 1 leaves it alone. The Oscairn model has a 6 dB soft knee, the Yamaha model a hard one. |
+| 771 | Low Gain | -90.0 | 18.0 | 4.0 | no | -90.0 dB to 18.0 dB | Multiband Compressor | no | no | Multiband Compressor Low Gain: the low band's gain after the compressor; the lowest value turns the band off. |
+| 772 | Mid Attack | 1.0 | 200.0 | 23.0 | no | 1.0 ms to 200.0 ms | Multiband Compressor | no | no | Multiband Compressor Mid Attack: the mid band's attack: the time constant its detector rises with. |
+| 773 | Mid Threshold | -54.0 | -6.0 | -43.0 | no | -54.0 dB to -6.0 dB | Multiband Compressor | no | no | Multiband Compressor Mid Threshold: the level above which the mid band is compressed; the Yamaha model's detector sits 12.1 dB higher, at a working level 7.9 dB lower. |
+| 774 | Mid Ratio | 1.0 | 20.0 | 3.0 | no | 1.0 to 20.0 | Multiband Compressor | no | no | Multiband Compressor Mid Ratio: the mid band's ratio above its threshold; 1 leaves it alone. The Oscairn model has a 6 dB soft knee, the Yamaha model a hard one. |
+| 775 | Mid Gain | -90.0 | 18.0 | 3.0 | no | -90.0 dB to 18.0 dB | Multiband Compressor | no | no | Multiband Compressor Mid Gain: the mid band's gain after the compressor; the lowest value turns the band off. |
+| 776 | High Attack | 1.0 | 200.0 | 5.0 | no | 1.0 ms to 200.0 ms | Multiband Compressor | no | no | Multiband Compressor High Attack: the high band's attack: the time constant its detector rises with. |
+| 777 | High Threshold | -54.0 | -6.0 | -43.0 | no | -54.0 dB to -6.0 dB | Multiband Compressor | no | no | Multiband Compressor High Threshold: the level above which the high band is compressed; the Yamaha model's detector sits 12.1 dB higher, at a working level 7.9 dB lower. |
+| 778 | High Ratio | 1.0 | 20.0 | 3.0 | no | 1.0 to 20.0 | Multiband Compressor | no | no | Multiband Compressor High Ratio: the high band's ratio above its threshold; 1 leaves it alone. The Oscairn model has a 6 dB soft knee, the Yamaha model a hard one. |
+| 779 | High Gain | -90.0 | 18.0 | 3.0 | no | -90.0 dB to 18.0 dB | Multiband Compressor | no | no | Multiband Compressor High Gain: the high band's gain after the compressor; the lowest value turns the band off. |
+| 780 | Low Crossover | 16.0 | 20000.0 | 315.0 | no | 16.0 Hz to 20000.0 Hz | Multiband Compressor | no | no | Multiband Compressor Low Crossover: the frequency between the low and mid bands. |
+| 781 | High Crossover | 16.0 | 20000.0 | 4000.0 | no | 16.0 Hz to 20000.0 Hz | Multiband Compressor | no | no | Multiband Compressor High Crossover: the frequency between the mid and high bands, never below Low Crossover's. |
+| 782 | Release | 10.0 | 3000.0 | 65.0 | no | 10.0 ms to 3000.0 ms | Multiband Compressor | no | no | Multiband Compressor Release: the release of all three bands. |
 
 ## Oscairn FX Tremolo & Rotary (`org.oscairn.effects.tremolo-rotary`)
 
@@ -482,10 +503,12 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 
 ## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
 
+Set 1 is the Amp Type's; set 2, Clean Combo, belongs to a Type that has no Mode. Ids are `set << 8 | index`.
+
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 1.0 | 1.0 | yes | Yamaha Multi FX | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Amp) and model (Yamaha Multi FX). |
-| 2 | Type | 0.0 | 0.0 | 0.0 | yes | Amp | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp. |
+| 2 | Type | 0.0 | 1.0 | 0.0 | yes | Amp, Clean Combo | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp, 1 Clean Combo. |
 | 256 | Compressor Sustain | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Compressor Sustain control. |
 | 257 | Distortion | 0.0 | 2.0 | 1.0 | yes | Off, Clean 1, Crunch 1 | Yamaha Multi FX | no | no | Yamaha Multi FX Distortion control. |
 | 258 | Drive | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Drive control. |
@@ -497,6 +520,20 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | 264 | Delay Control | 0.0 | 127.0 | 40.0 | yes | 0 to 127 | Yamaha Multi FX | no | no | Yamaha Multi FX Delay Control control. |
 | 265 | Delay Time | 0.0 | 127.0 | 48.0 | yes | 0 to 127 | Yamaha Multi FX | no | no | Yamaha Multi FX Delay Time control. |
 | 266 | Output Level | 0.0 | 127.0 | 109.0 | yes | 0 to 127 | Yamaha Multi FX | no | no | Yamaha Multi FX Output Level control. |
+| 512 | Panning | 0.0 | 10.0 | 5.0 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Panning: where the chorus puts its two sounds: at 0 both are on both sides, at 10 the direct sound is left and the modulated one right. Nothing with Chorus off. |
+| 513 | Volume | 0.0 | 10.0 | 6.0 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Volume: the volume control before the tone controls; 0 is silent. |
+| 514 | Distortion | 0.0 | 10.0 | 0.0 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Distortion: the drive of the distortion stage; at 0 the stage is out of the path. |
+| 515 | Bass | 0.0 | 10.0 | 10.0 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Bass: the bass control. |
+| 516 | Middle | 0.0 | 10.0 | 4.5 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Middle: the middle control. |
+| 517 | Treble | 0.0 | 10.0 | 4.0 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Treble: the treble control. |
+| 518 | High Treble | 0.0 | 10.0 | 7.0 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo High Treble: the brightness above the treble control; on the Yamaha model it works across the volume control, so it does most at low volumes. |
+| 519 | Speaker | 0.0 | 10.0 | 8.0 | yes | Off, 4x12 A, 2x12 A, 1x12, 4x10, 2x12 B, 4x12 B, 4x12 C, 2x12 C, 2x12 D, 1x8 | Clean Combo | no | no | Clean Combo Speaker: the cabinet; each model has its own ten. |
+| 520 | Speaker Air | 0.0 | 2.0 | 0.0 | yes | 0, 1, 2 | Clean Combo | no | no | Clean Combo Speaker Air: the level of the cabinet's early reflections. |
+| 521 | Mic Position | 0.0 | 1.0 | 0.0 | yes | Center, Edge | Clean Combo | no | no | Clean Combo Mic Position: the microphone before the cone's centre or its edge. |
+| 522 | Chorus | 0.0 | 2.0 | 0.0 | yes | Off, Chorus, Vibrato | Clean Combo | no | no | Clean Combo Chorus: the modulation after the cabinet: a slow chorus of fixed speed or a vibrato. |
+| 523 | Vib Speed | 0.0 | 10.0 | 7.5 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Vib Speed: the vibrato's speed, about 2 to 10 Hz; the chorus ignores it. |
+| 524 | Depth | 0.0 | 10.0 | 5.0 | no | 0.0 to 10.0 | Clean Combo | no | no | Clean Combo Depth: how far the chorus or the vibrato bends. |
+| 525 | Output Level | 0.0 | 127.0 | 84.0 | yes | 0 to 127 | Clean Combo | no | no | Clean Combo Output Level: the level after the amplifier, with the square of the value. |
 
 ## Overdrive (no plugin yet)
 
