@@ -10,8 +10,8 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, analog_delay, chorus, clean_combo, comp, cross, delays, dynamics, eqs, hall, monotank, multiband, oscairn_amp, oscairn_chorus, oscairn_delay,
-    oscairn_tremolo, plate, reverb1, reverb2, tank, tremolo_rotary, Kernel, MAX_PARAMS,
+    amp_chain, analog_delay, burst, chorus, clean_combo, comb_room, comp, cross, delays, dynamics, eqs, hall, monotank, multiband, oscairn_amp, oscairn_chorus,
+    oscairn_delay, oscairn_tremolo, plate, rev_x_room, reverb1, reverb2, shimmer, tank, tremolo_rotary, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -306,7 +306,8 @@ impl Category for Reverb {
     };
     const PARAMS: &'static [Param] = tables::REVERB;
     const TEXT: &'static [Fmt] = tables::REVERB_TEXT;
-    // Types: 0 Hall, 1 Room, 2 Plate (Yamaha SPX Stage maps to Hall; no separate Stage Type).
+    // Types: 0 Hall, 1 Room, 2 Plate, 3 Gated Reverb, 4 Reverse Reverb, 5 Shimmer Reverb, 6 Space Simulator (Yamaha SPX
+    // Stage maps to Hall; no separate Stage Type).
     const MODELS: &'static [ModelEntry] = &[
         built_in_model::<reverb1::Reverb1>(1, "org.oscairn.reverb.oscairn-room", "Oscairn", 1, true),
         built_in_model::<reverb2::Reverb2>(0, "org.oscairn.reverb.oscairn-hall", "Oscairn", 2, false),
@@ -318,6 +319,18 @@ impl Category for Reverb {
         model::<monotank::RoomA>(1, "org.oscairn.reverb.yamaha-hd-room", "Yamaha HD Room", 8, true),
         built_in_model_param_set::<plate::OscairnPlate>(2, "org.oscairn.reverb.oscairn-plate", "Oscairn", 9, true),
         model::<monotank::PlateA>(2, "org.oscairn.reverb.yamaha-hd-plate", "Yamaha HD Plate", 9, true),
+        model_param_set::<rev_x_room::RevXRoom>(1, "org.oscairn.reverb.yamaha-rev-x-room", "Yamaha REV-X Room", 10, true),
+        model_param_set::<comb_room::R3Room>(1, "org.oscairn.reverb.yamaha-r3-room", "Yamaha R3 Room", 11, true),
+        model_param_set::<comb_room::SpxRoom>(1, "org.oscairn.reverb.yamaha-spx-room", "Yamaha SPX Room", 11, true),
+        model_param_set::<comb_room::R3Plate>(2, "org.oscairn.reverb.yamaha-r3-plate", "Yamaha R3 Plate", 12, true),
+        built_in_model_param_set::<burst::OscairnGated>(3, "org.oscairn.reverb.oscairn-gated-reverb", "Oscairn", 14, true),
+        model_param_set::<burst::GatedReverb>(3, "org.oscairn.reverb.yamaha-gated-reverb", "Yamaha Gated Reverb", 14, true),
+        built_in_model_param_set::<burst::OscairnReverse>(4, "org.oscairn.reverb.oscairn-reverse-reverb", "Oscairn", 15, true),
+        model_param_set::<burst::ReverseReverb>(4, "org.oscairn.reverb.yamaha-reverse-reverb", "Yamaha Reverse Reverb", 15, true),
+        built_in_model_param_set::<shimmer::OscairnShimmer>(5, "org.oscairn.reverb.oscairn-shimmer-reverb", "Oscairn", 16, true),
+        model_param_set::<shimmer::ShimmerReverb>(5, "org.oscairn.reverb.yamaha-shimmer-reverb", "Yamaha Shimmer Reverb", 16, true),
+        built_in_model_param_set::<comb_room::OscairnSpace>(6, "org.oscairn.reverb.oscairn-space-simulator", "Oscairn", 13, true),
+        model_param_set::<comb_room::SpaceSimulator>(6, "org.oscairn.reverb.yamaha-space-simulator", "Yamaha Space Simulator", 13, true),
     ];
 }
 

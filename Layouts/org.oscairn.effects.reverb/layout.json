@@ -707,6 +707,653 @@
           }
         }
       ]
+    },
+    {
+      "id": "rev-x-room",
+      "title": "Yamaha REV-X Room",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2560
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2561
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2562
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2563
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2564
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2565
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2566
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2567
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2568
+          }
+        }
+      ]
+    },
+    {
+      "id": "comb-room",
+      "title": "Yamaha SPX and R3 Room",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2816
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2817
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2818
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2819
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2820
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2821
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2822
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2823
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2824
+          },
+          "label": "Hi Damp"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2825
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2826
+          }
+        }
+      ]
+    },
+    {
+      "id": "r3-plate",
+      "title": "Yamaha R3 Plate",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3072
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3073
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3074
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3075
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3076
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3077
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3078
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3079
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3080
+          },
+          "label": "Hi Damp"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3081
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3082
+          }
+        }
+      ]
+    },
+    {
+      "id": "space-simulator",
+      "title": "Space Simulator",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3328
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3329
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3330
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3331
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3332
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3333
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3334
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3335
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3336
+          },
+          "label": "Hi Damp"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3337
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3338
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3339
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3340
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3341
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3342
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3343
+          }
+        }
+      ]
+    },
+    {
+      "id": "gated-reverb",
+      "title": "Gated Reverb",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3584
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3585
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3586
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3587
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3588
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3589
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3590
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3591
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3592
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3593
+          },
+          "label": "Hi Damp"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3594
+          }
+        }
+      ]
+    },
+    {
+      "id": "reverse-reverb",
+      "title": "Reverse Reverb",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3840
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3841
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3842
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3843
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3844
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3845
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3846
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3847
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3848
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3849
+          },
+          "label": "Hi Damp"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3850
+          }
+        }
+      ]
+    },
+    {
+      "id": "shimmer-reverb",
+      "title": "Shimmer Reverb",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4096
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4097
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4098
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4099
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4100
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4101
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4102
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4103
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4104
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4105
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4106
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4107
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4108
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4109
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4110
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4111
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4112
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4113
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4114
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4115
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4116
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4117
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4118
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4119
+          }
+        }
+      ]
     }
   ]
 }

@@ -524,7 +524,8 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
-    let expected_counts = [(&REVERB_SPEC, 7usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 5), (&AMP_SPEC, 2)];
+    let expected_counts =
+        [(&REVERB_SPEC, 15usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 4), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 5), (&AMP_SPEC, 2)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -990,15 +991,23 @@ fn slice10_delay_builtin_models_select_render_and_stay_allocation_free() {
     }
 }
 
-/// The Types that never were Modes: each Yamaha item selects its Type and plays, the state brings it back, "none" is the
+/// The models that never were Modes: each Yamaha item selects its Type and plays, the state brings it back, "none" is the
 /// Type's built-in model, and a state whose item is missing falls back to that.
 #[test]
-fn types_without_a_mode_select_render_restore_and_stay_allocation_free() {
+fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
     let cases = [
         (&DYNAMICS_SPEC, 1, "org.oscairn.dynamics.oscairn-multiband", "org.oscairn.dynamics.yamaha-multi-band-comp"),
         (&AMP_SPEC, 1, "org.oscairn.amp-chain.oscairn-clean-combo", "org.oscairn.amp.yamaha-jazz-combo"),
         (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-retro"),
         (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-modern"),
+        (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-rev-x-room"),
+        (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-r3-room"),
+        (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-spx-room"),
+        (&REVERB_SPEC, 2, "org.oscairn.reverb.oscairn-plate", "org.oscairn.reverb.yamaha-r3-plate"),
+        (&REVERB_SPEC, 3, "org.oscairn.reverb.oscairn-gated-reverb", "org.oscairn.reverb.yamaha-gated-reverb"),
+        (&REVERB_SPEC, 4, "org.oscairn.reverb.oscairn-reverse-reverb", "org.oscairn.reverb.yamaha-reverse-reverb"),
+        (&REVERB_SPEC, 5, "org.oscairn.reverb.oscairn-shimmer-reverb", "org.oscairn.reverb.yamaha-shimmer-reverb"),
+        (&REVERB_SPEC, 6, "org.oscairn.reverb.oscairn-space-simulator", "org.oscairn.reverb.yamaha-space-simulator"),
     ];
     for (spec, effect_type, built_in, yamaha) in cases {
         let items = shipped_yamaha_bridge_items(spec);

@@ -13,8 +13,10 @@ compile_error!("oscairn-effects-dsp needs the `std` feature or the `libm` featur
 pub mod amp_chain;
 pub mod analog_delay;
 pub mod block;
+pub mod burst;
 pub mod chorus;
 pub mod clean_combo;
+pub mod comb_room;
 pub mod comp;
 pub mod cross;
 pub mod delay;
@@ -34,10 +36,12 @@ pub mod overdrive;
 pub mod oversample;
 pub mod plate;
 pub mod ratematch;
+pub mod rev_x_room;
 pub mod reverb1;
 pub mod reverb2;
 pub mod rotary;
 mod sections;
+pub mod shimmer;
 pub mod tank;
 pub mod tremolo_rotary;
 

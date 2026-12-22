@@ -48,12 +48,26 @@ Type names below are a guess unless the owner already named them (Hall, Plate, R
 | 7 Yamaha HD Hall (`monotank::HallD`) | Hall | Yamaha HD Hall | 1792-1800 |
 | 8 Yamaha HD Room (`monotank::RoomA`) | Room | Yamaha HD Room | 2048-2056 |
 | 9 Yamaha HD Plate (`monotank::PlateA`) | Plate | Yamaha HD Plate | 2304-2312 |
+| none (`rev_x_room`) | Room | Yamaha REV-X Room | 2560-2568 |
+| none (`comb_room`) | Room | Yamaha SPX Room, Yamaha R3 Room | 2816-2826 |
+| none (`comb_room`) | Plate | Yamaha R3 Plate | 3072-3082 |
+| none (`comb_room`) | Space Simulator | Oscairn (built in), Yamaha Space Simulator | 3328-3343 |
+| none (`burst`) | Gated Reverb | Oscairn (built in), Yamaha Gated Reverb | 3584-3594 |
+| none (`burst`) | Reverse Reverb | Oscairn (built in), Yamaha Reverse Reverb | 3840-3850 |
+| none (`shimmer`) | Shimmer Reverb | Oscairn (built in), Yamaha Shimmer Reverb | 4096-4119 |
 
 Neutral models per type (decision 2): **Room** uses `Reverb 1` (`reverb1`) as its neutral `Oscairn` model; **Hall**
 uses `Reverb 2` (`reverb2`) as its neutral `Oscairn` model; **Plate** gets a new neutral `Oscairn` model (a dense tank
 without pre-echo, built from `Reverb 2`'s building blocks). `Yamaha SPX Stage` (`tank::StageA`) uses the exact same
 `TankReverb` kernel as `HallB`/`HallC` (differing only in `Fit` constants: mono spread, early-reflection offsets, and a
 tighter 133.6 Hz low shelf), so there is **no separate Stage Type** — `Yamaha SPX Stage` is a model under **Hall**.
+
+The models without a Mode have the parameter sets 10-16. The neutral models of the four new Types are the Yamaha models'
+kernels with constants of our own: other delays, gains and echo patterns. The Yamaha models are the instrument's reverb
+as it plays on the reverb bus; as an insertion effect, SPX Room sounds different there (one summed input, fewer combs,
+the same signal on both outputs), and that version is not built. How the Shimmer Reverb's late tail is built is not
+known, so that part is a feedback network of our own at the measured level and decay. With these the reverb's layout has
+all 16 pages a layout may have.
 
 ### Delay (`org.oscairn.effects.delay`, `delay-model`, 6 modes)
 

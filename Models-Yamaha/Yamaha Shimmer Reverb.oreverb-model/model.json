@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.reverb-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.reverb.yamaha-shimmer-reverb",
+    "name": "Yamaha Shimmer Reverb",
+    "description": "Compiled kernel bridge for the Yamaha Shimmer Reverb model.",
+    "tags": [
+      "yamaha",
+      "shimmer"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 5
+    }
+  },
+  "type": "Shimmer Reverb",
+  "kernel": "shimmer-reverb"
+}
