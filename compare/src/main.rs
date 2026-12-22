@@ -182,7 +182,7 @@ fn reference_text(text: Option<String>) -> Option<String> {
 }
 
 /// The parameter sets the C++ build never had: the built-in 8-band EQ's and those of the models without a legacy Mode.
-const PORT_ONLY: [&str; 16] = [
+const PORT_ONLY: [&str; 17] = [
     "Parametric EQ",
     "Multiband Compressor",
     "Clean Combo",
@@ -194,6 +194,7 @@ const PORT_ONLY: [&str; 16] = [
     "Gated Reverb",
     "Reverse Reverb",
     "Shimmer Reverb",
+    "Damper Resonance",
     "Yamaha VCM Flanger",
     "Yamaha Classic Flanger",
     "Yamaha Tempo Flanger",
@@ -201,13 +202,19 @@ const PORT_ONLY: [&str; 16] = [
     "Yamaha VCM Phaser Mono",
 ];
 
+/// The SPX Hall's feedback, which the C++ build never had either; the rest of its set it did.
+const PORT_ONLY_PARAM: (u32, &str) = (1034, "Yamaha SPX Hall");
+
 /// Parameters equal: every parameter from the C++ reference exists in the port with the same id, order, name, module,
 /// range, default, flags (except IS_HIDDEN, since the C++ build hides unselected modes' parameters at run time and the
 /// port hides legacy Mode) and value texts. The port may additionally declare the new `Type` parameter (id 2) and the
-/// modules in [`PORT_ONLY`]. Returns the differences.
+/// modules in [`PORT_ONLY`] and [`PORT_ONLY_PARAM`]. Returns the differences.
 fn compare_params(a: &Harness, b: &Harness, unported: &[String]) -> Vec<String> {
     let ia = infos(a);
-    let ib: Vec<Info> = infos(b).into_iter().filter(|y| !(y.id == 2 && y.name == "Type" || PORT_ONLY.contains(&y.module.as_str()))).collect();
+    let ib: Vec<Info> = infos(b)
+        .into_iter()
+        .filter(|y| !(y.id == 2 && y.name == "Type" || PORT_ONLY.contains(&y.module.as_str()) || (y.id, y.module.as_str()) == PORT_ONLY_PARAM))
+        .collect();
     let mut bad = Vec::new();
     if ia.len() != ib.len() {
         bad.push(format!("{} parameters against {}", ia.len(), ib.len()));

@@ -29,13 +29,14 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 
 The reverb has nine modes (Mode 1-9) and lists every mode's parameters, as the C++ build does; the port
 implements modes 1-9. Ids are `mode << 8 | index` (the Mode
-parameter itself is id 1). Sets 10-16 belong to models that never were a Mode: Yamaha REV-X Room, Yamaha SPX Room and
-Yamaha R3 Room (one set), Yamaha R3 Plate, and the Types Space Simulator, Gated Reverb, Reverse Reverb and Shimmer Reverb.
+parameter itself is id 1). Sets 10-17 belong to models that never were a Mode: Yamaha REV-X Room, Yamaha SPX Room and
+Yamaha R3 Room (one set), Yamaha R3 Plate, and the Types Space Simulator, Gated Reverb, Reverse Reverb, Shimmer Reverb
+and Damper Resonance.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 9.0 | 2.0 | yes | Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall, Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Reverb 1 (Room), 2 Reverb 2 (Hall), 3 Yamaha REV-X Hall (Hall), 4 Yamaha SPX Hall (Hall), 5 Yamaha SPX Stage (Hall), 6 Yamaha R3 Hall (Hall), 7 Yamaha HD Hall (Hall), 8 Yamaha HD Room (Room), 9 Yamaha HD Plate (Plate). |
-| 2 | Type | 0.0 | 6.0 | 0.0 | yes | Hall, Room, Plate, Gated Reverb, Reverse Reverb, Shimmer Reverb, Space Simulator | none | no | no | Effect type (`fits` filter target for reverb models): 0 Hall, 1 Room, 2 Plate, 3 Gated Reverb, 4 Reverse Reverb, 5 Shimmer Reverb, 6 Space Simulator (`Yamaha SPX Stage` maps to Hall). |
+| 2 | Type | 0.0 | 7.0 | 0.0 | yes | Hall, Room, Plate, Gated Reverb, Reverse Reverb, Shimmer Reverb, Space Simulator, Damper Resonance | none | no | no | Effect type (`fits` filter target for reverb models): 0 Hall, 1 Room, 2 Plate, 3 Gated Reverb, 4 Reverse Reverb, 5 Shimmer Reverb, 6 Space Simulator, 7 Damper Resonance (`Yamaha SPX Stage` maps to Hall). |
 | 256 | Pre-Delay | -8.0 | 5.0 | -4.0 | no | 3.9 ms to 32.00 s | Reverb 1 | no | no | Reverb 1's Pre-Delay: the mono input's ring-buffer delay on a log2 scale (`process`, `pdtime`). |
 | 257 | Room Shape | 0.0 | 3.0 | 0.0 | yes | Type 1, Type 2, Type 3, Type 4 | Reverb 1 | no | no | Reverb 1's Room Shape: selects one of the four delay-time presets (`loadpreset`, `PRESETS`). |
 | 258 | Size | 0.0 | 1.0 | 0.5 | no | 0.00 % to 100.00 % | Reverb 1 | no | no | Reverb 1's Size: scales every preset delay time (`loadpreset`). |
@@ -76,6 +77,7 @@ Yamaha R3 Room (one set), Yamaha R3 Plate, and the Types Space Simulator, Gated 
 | 1031 | ER/Rev Balance | -63.0 | 63.0 | -14.0 | yes | -63 to 63 | Yamaha SPX Hall | no | no | Yamaha SPX Hall's ER/Rev Balance control, processed by the Rust port (`dsp/src/tank.rs`). |
 | 1032 | High Damp | 0.10000000149011612 | 1.0 | 0.800000011920929 | no | 0.1 to 1.0 | Yamaha SPX Hall | no | no | Yamaha SPX Hall's High Damp control, processed by the Rust port (`dsp/src/tank.rs`). |
 | 1033 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Yamaha SPX Hall | no | no | Yamaha SPX Hall's Mix: dry and wet both at unity at 0; towards either end the other side falls as the square of its distance to it (`ms_balance`). |
+| 1034 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Yamaha SPX Hall | no | no | Yamaha SPX Hall's Feedback: how much of the input returns after the Initial Delay plus the Reverb Delay, negative inverted; 516/32768 a step (`dsp/src/tank.rs`). |
 | 1280 | Reverb Time | 0.30000001192092896 | 30.0 | 1.899999976158142 | no | 0.3 s to 30.0 s | Yamaha SPX Stage | no | no | Yamaha SPX Stage's Reverb Time control, processed by the Rust port (`dsp/src/tank.rs`). |
 | 1281 | Diffusion | 0.0 | 10.0 | 10.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Yamaha SPX Stage | no | no | Yamaha SPX Stage's Diffusion control, processed by the Rust port (`dsp/src/tank.rs`). |
 | 1282 | Initial Delay | 0.10000000149011612 | 200.0 | 25.299999237060547 | no | 0.1 ms to 200.0 ms | Yamaha SPX Stage | no | no | Yamaha SPX Stage's Initial Delay control, processed by the Rust port (`dsp/src/tank.rs`). |
@@ -216,6 +218,8 @@ Yamaha R3 Room (one set), Yamaha R3 Plate, and the Types Space Simulator, Gated 
 | 4117 | AM Frequency | 0.009999999776482582 | 5470.0 | 1.840000033378601 | no | 0.01 Hz to 5470.00 Hz | Shimmer Reverb | no | no | Shimmer Reverb AM Frequency: its rate (`dsp/src/shimmer.rs`). |
 | 4118 | AM Waveform | 0.0 | 6.0 | 1.0 | yes | Triangle, Sine, Square, Saw Up, Saw Down, Random, Smooth Random | Shimmer Reverb | no | no | Shimmer Reverb AM Waveform: its wave (`dsp/src/shimmer.rs`). |
 | 4119 | AM Phase | 0.0 | 1.0 | 1.0 | yes | 0, 180 | Shimmer Reverb | no | no | Shimmer Reverb AM Phase: 180 inverts it on the right (`dsp/src/shimmer.rs`). |
+| 4352 | Damper | 0.0 | 127.0 | 0.0 | no | 0 to 127 | Damper Resonance | no | no | Damper Resonance Damper: how far the piano's dampers are lifted; more lets the strings ring longer and louder. The plugin takes no MIDI, so a host sends the sustain pedal here (`dsp/src/damper.rs`). |
+| 4353 | Mix | -63.0 | 63.0 | -33.0 | yes | D63>W to D<W63 | Damper Resonance | no | no | Damper Resonance Mix: the balance of the dry signal and the resonance (`dsp/src/damper.rs`). |
 
 ## Oscairn FX Delay (`org.oscairn.effects.delay`)
 

@@ -19,6 +19,7 @@ pub mod clean_combo;
 pub mod comb_room;
 pub mod comp;
 pub mod cross;
+pub mod damper;
 pub mod delay;
 pub mod delays;
 pub mod dynamics;

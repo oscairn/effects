@@ -24,7 +24,7 @@ struct ExpectedPlugin {
 const EXPECTED: &[ExpectedPlugin] = &[
     ExpectedPlugin {
         id: "org.oscairn.effects.reverb",
-        types: &["Hall", "Room", "Plate", "Gated Reverb", "Reverse Reverb", "Shimmer Reverb", "Space Simulator"],
+        types: &["Hall", "Room", "Plate", "Gated Reverb", "Reverse Reverb", "Shimmer Reverb", "Space Simulator", "Damper Resonance"],
         default_mode: 2,
         default_type: 0,
         modes: &[

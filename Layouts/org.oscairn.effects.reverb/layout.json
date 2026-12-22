@@ -331,6 +331,12 @@
           "parameter": {
             "id": 1033
           }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1034
+          }
         }
       ]
     },
@@ -934,7 +940,7 @@
     },
     {
       "id": "space-simulator",
-      "title": "Space Simulator",
+      "title": "Space Simulator, Damper",
       "elements": [
         {
           "element": "list",
@@ -1038,6 +1044,19 @@
           "parameter": {
             "id": 3343
           }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4352
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4353
+          },
+          "label": "Damper Mix"
         }
       ]
     },

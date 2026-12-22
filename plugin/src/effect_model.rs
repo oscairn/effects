@@ -96,7 +96,16 @@ pub const REVERB_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: REVERB_MODEL_FORMAT,
     folder_suffix: ".oreverb-model",
     log_label: "reverb",
-    types: &[(0, "Hall"), (1, "Room"), (2, "Plate"), (3, "Gated Reverb"), (4, "Reverse Reverb"), (5, "Shimmer Reverb"), (6, "Space Simulator")],
+    types: &[
+        (0, "Hall"),
+        (1, "Room"),
+        (2, "Plate"),
+        (3, "Gated Reverb"),
+        (4, "Reverse Reverb"),
+        (5, "Shimmer Reverb"),
+        (6, "Space Simulator"),
+        (7, "Damper Resonance"),
+    ],
     kernels: &[
         ("hall-a", "org.oscairn.reverb.yamaha-rev-x-hall"),
         ("tank-hall-b", "org.oscairn.reverb.yamaha-spx-hall"),
@@ -113,6 +122,7 @@ pub const REVERB_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("reverse-reverb", "org.oscairn.reverb.yamaha-reverse-reverb"),
         ("shimmer-reverb", "org.oscairn.reverb.yamaha-shimmer-reverb"),
         ("space-simulator", "org.oscairn.reverb.yamaha-space-simulator"),
+        ("damper-resonance", "org.oscairn.reverb.yamaha-damper-resonance"),
     ],
 };
 

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Tank reverbs: Hall B, Stage A and Hall C (C++: effects/TankReverb.h). One structure, with constants per mode
 //! fitted to reference renders. Per side:
-//! - the input passes a first-order HPF into a line holding the initial delay;
+//! - the input passes a first-order HPF into a line holding the initial delay; on Hall B an undamped feedback runs
+//!   around it, one initial delay and one reverb delay long;
 //! - early reflections: six taps of the lines at the initial delay plus fixed offsets, through an all-pass that
 //!   diffusion crossfades in;
 //! - the tank is fed from the same lines at initial delay + reverb delay + a fixed offset, as mid plus a mode's
@@ -149,6 +150,8 @@ pub struct Settings {
     pub balance: f64,
     pub high_damp: f64,
     pub mix: f64,
+    /// The gain around the input's line.
+    pub feedback: f64,
 }
 
 fn low_pass_mag(hz: f64, f: f64) -> f64 {
@@ -259,9 +262,11 @@ pub(crate) struct Core {
     cross_g: Ramp,
     dry_g: Ramp,
     wet_g: Ramp,
+    feedback: Ramp,
     d_er: [[usize; ER_TAPS]; 2],
     d_er_ap: [usize; 2],
     d_feed: usize,
+    d_loop: usize,
     d_in_ap: [usize; 2],
     pub(crate) d_ap_a: [usize; 2],
     pub(crate) d_line1: [usize; 2],
@@ -269,6 +274,7 @@ pub(crate) struct Core {
     pub(crate) d_line2: [usize; 2],
     d_out: [[usize; OUT_TAPS]; 2],
     out_src: [[usize; OUT_TAPS]; 2],
+    feedback_on: bool,
     hp_on: bool,
     lp_on: bool,
     pub(crate) have: bool,
@@ -325,9 +331,11 @@ impl Core {
             cross_g: Ramp::default(),
             dry_g: Ramp::default(),
             wet_g: Ramp::default(),
+            feedback: Ramp::default(),
             d_er: [[1; ER_TAPS]; 2],
             d_er_ap: [1; 2],
             d_feed: 1,
+            d_loop: 1,
             d_in_ap: [1; 2],
             d_ap_a: [1; 2],
             d_line1: [1; 2],
@@ -335,6 +343,7 @@ impl Core {
             d_line2: [1; 2],
             d_out: [[1; OUT_TAPS]; 2],
             out_src: [[0; OUT_TAPS]; 2],
+            feedback_on: false,
             hp_on: false,
             lp_on: false,
             have: false,
@@ -386,6 +395,11 @@ impl Core {
             self.d_line2[s] = d(f.line2_ms[s], self.line2[s].cap());
         }
         self.d_feed = d(id + rd + f.feed_ms, pre_cap);
+        // the reference's loop is each delay's whole samples at 44.1 kHz, to the sample at eight pairs of delays
+        let whole = |ms: f64| math::floor(ms * 44.1 + 1e-6);
+        self.d_loop = d((whole(id) + whole(rd)) / 44.1, pre_cap);
+        self.feedback.to(q.feedback, n, now);
+        self.feedback_on = q.feedback != 0.0 || self.feedback.v != 0.0;
         for s in 0..2 {
             for k in 0..OUT_TAPS {
                 let w = f.out_line[s][k];
@@ -473,10 +487,12 @@ impl Core {
         let mut line1 = [l10, l11];
         let mut ap_b = [apb0, apb1];
         let mut line2 = [l20, l21];
+        let d_loop = self.d_loop;
         let (d_er, d_er_ap, d_feed, d_in_ap, d_ap_a, d_line1, d_ap_b, d_line2, d_out, out_src) =
             (self.d_er, self.d_er_ap, self.d_feed, self.d_in_ap, self.d_ap_a, self.d_line1, self.d_ap_b, self.d_line2, self.d_out, self.out_src);
         for s in 0..2 {
             assert!(d_feed >= 1 && d_feed < pre[s].buf.len());
+            assert!(d_loop >= 1 && d_loop < pre[s].buf.len());
             for k in 0..ER_TAPS {
                 let src = f.er_from[s][k];
                 assert!(src < 2 && d_er[s][k] >= 1 && d_er[s][k] < pre[src].buf.len());
@@ -495,7 +511,7 @@ impl Core {
                 assert!(src < 4 && d_out[s][k] >= 1 && d_out[s][k] < tap_lens[src]);
             }
         }
-        let (hp_on, lp_on) = (self.hp_on, self.lp_on);
+        let (hp_on, lp_on, feedback_on) = (self.hp_on, self.lp_on, self.feedback_on);
         // SAFETY: Every delay `d` and source index used below was just asserted to be in bounds.
         unsafe {
             for (l_slot, r_slot) in left[from..to].iter_mut().zip(&mut right[from..to]) {
@@ -514,6 +530,12 @@ impl Core {
                     let h = self.hp[s].run::<RAMP>(x[s]);
                     if hp_on {
                         x[s] = h;
+                    }
+                }
+                if feedback_on {
+                    let back = Self::at::<RAMP>(&mut self.feedback);
+                    for s in 0..2 {
+                        x[s] += back * pre[s].read_unchecked(d_loop);
                     }
                 }
                 let fl = pre[0].read_unchecked(d_feed);
@@ -589,10 +611,14 @@ pub mod params {
     pub const HIGH_DAMP: usize = 8;
     pub const MIX: usize = 9;
     pub const COUNT: usize = 10;
+    /// Hall B's alone, after the shared ones.
+    pub const FEEDBACK: usize = 10;
 }
 
 pub trait TankMode {
     const FIT: &'static Fit;
+    /// The feedback's gain per step of its parameter; a mode without the parameter has none.
+    const FEEDBACK_STEP: Option<f64> = None;
 }
 
 pub struct TankReverb<M: TankMode> {
@@ -615,6 +641,7 @@ impl<M: TankMode> TankReverb<M> {
             balance: round_f32(p[BALANCE]) as f64,
             high_damp: p[HIGH_DAMP] as f64,
             mix: round_f32(p[MIX]) as f64,
+            feedback: M::FEEDBACK_STEP.map_or(0.0, |step| step * (round_f32(p[FEEDBACK]) as f64).clamp(-63.0, 63.0)),
         };
         if self.last == Some(q) {
             return;
@@ -625,7 +652,7 @@ impl<M: TankMode> TankReverb<M> {
 }
 
 impl<M: TankMode> Kernel for TankReverb<M> {
-    const PARAMS: usize = params::COUNT;
+    const PARAMS: usize = params::COUNT + M::FEEDBACK_STEP.is_some() as usize;
     fn memory(rate: f64) -> usize {
         Core::memory(M::FIT, rate)
     }
@@ -650,6 +677,8 @@ impl<M: TankMode> Kernel for TankReverb<M> {
 pub struct HallBMode;
 impl TankMode for HallBMode {
     const FIT: &'static Fit = &HALL_B;
+    // measured at 7 settings of either sign
+    const FEEDBACK_STEP: Option<f64> = Some(516.0 / 32768.0);
 }
 pub struct StageAMode;
 impl TankMode for StageAMode {
