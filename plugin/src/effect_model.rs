@@ -113,7 +113,7 @@ pub const DELAY_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: DELAY_MODEL_FORMAT,
     folder_suffix: ".odelay-model",
     log_label: "delay",
-    types: &[(0, "Cross Delay"), (1, "Stereo Delay"), (2, "LCR Delay"), (3, "Mono Delay")],
+    types: &[(0, "Cross Delay"), (1, "Stereo Delay"), (2, "LCR Delay"), (3, "Mono Delay"), (4, "Analog Delay")],
     kernels: &[
         ("tempo-cross-delay", "org.oscairn.delay.yamaha-tempo-cross-delay"),
         ("cross-delay", "org.oscairn.delay.yamaha-cross-delay"),
@@ -121,6 +121,8 @@ pub const DELAY_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("delay-lr", "org.oscairn.delay.yamaha-delay-lr"),
         ("delay-lcr", "org.oscairn.delay.yamaha-delay-lcr"),
         ("tempo-delay-mono", "org.oscairn.delay.yamaha-tempo-delay-mono"),
+        ("analog-delay-retro", "org.oscairn.delay.yamaha-analog-delay-retro"),
+        ("analog-delay-modern", "org.oscairn.delay.yamaha-analog-delay-modern"),
     ],
 };
 
@@ -143,8 +145,12 @@ pub const DYNAMICS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: DYNAMICS_MODEL_FORMAT,
     folder_suffix: ".odynamics-model",
     log_label: "dynamics",
-    types: &[(0, "Compressor")],
-    kernels: &[("circuit-compressor", "org.oscairn.dynamics.yamaha-vcm-compressor-376"), ("compressor-a", "org.oscairn.dynamics.yamaha-classic-compressor")],
+    types: &[(0, "Compressor"), (1, "Multiband Compressor")],
+    kernels: &[
+        ("circuit-compressor", "org.oscairn.dynamics.yamaha-vcm-compressor-376"),
+        ("compressor-a", "org.oscairn.dynamics.yamaha-classic-compressor"),
+        ("multi-band-comp", "org.oscairn.dynamics.yamaha-multi-band-comp"),
+    ],
 };
 
 pub const TREMOLO_SPEC: BridgeFormatSpec = BridgeFormatSpec {
@@ -176,8 +182,8 @@ pub const AMP_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: AMP_MODEL_FORMAT,
     folder_suffix: ".oamp-model",
     log_label: "amp",
-    types: &[(0, "Amp")],
-    kernels: &[("amp-chain", "org.oscairn.amp.yamaha-multi-fx")],
+    types: &[(0, "Amp"), (1, "Clean Combo")],
+    kernels: &[("amp-chain", "org.oscairn.amp.yamaha-multi-fx"), ("jazz-combo", "org.oscairn.amp.yamaha-jazz-combo")],
 };
 
 /// All seven compiled-kernel bridge format specifications (every Slice 6 + 9a + 9b effect model type).

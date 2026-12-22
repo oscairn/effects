@@ -68,11 +68,16 @@ mode 1 is ported, which is stale and not changed here).
 | 4 Yamaha Delay LR | Stereo Delay | Yamaha Delay LR |
 | 5 Yamaha Delay LCR | LCR Delay | Yamaha Delay LCR |
 | 6 Yamaha Tempo Delay Mono | Mono Delay | Yamaha Tempo Delay Mono |
+| none | Analog Delay | Yamaha Analog Delay Retro, Yamaha Analog Delay Modern |
 
 Neutral Oscairn model (decision 3): every Delay type gets a built-in `Oscairn` neutral model. The separate plugin
 `org.oscairn.delay` (tempo-synced stereo ping-pong, 3 parameters) is the nearest starting point for Stereo Delay; the
 other three types get a plain delay line with feedback and a damping filter, sharing one compiled algorithm across the
 four types.
+
+Analog Delay is the first Type that never was a Mode: its models have parameter set 7 and no legacy Mode, so Mode keeps
+its range. Its neutral model and both Yamaha ones are one line per channel with the filters and a soft saturation in the
+loop (`dsp/src/analog_delay.rs`).
 
 ### EQ (`org.oscairn.effects.eq`, `eq-model`, 4 modes)
 
@@ -100,8 +105,12 @@ widget, zero idle CPU). Live audio spectrum overlay (RTA) is tracked as a follow
 | --- | --- | --- |
 | 1 Yamaha VCM Compressor 376 (`CircuitCompressor`) | Compressor | Yamaha VCM Compressor 376 |
 | 2 Yamaha Classic Compressor (`CompressorA`) | Compressor | Yamaha Classic Compressor |
+| none | Multiband Compressor | Yamaha Multi Band Comp |
 
 Neutral Oscairn (decision 3): a built-in soft-knee feed-forward compressor with an RMS-free peak detector.
+Multiband Compressor (parameter set 3, no Mode) has its own: Linkwitz-Riley bands that add up flat, each with that knee
+(`dsp/src/multiband.rs`). The instrument's effect also has a Side Chain Input Level; it changed nothing in a render of
+the insertion effect without a side chain, so it is not a parameter here.
 
 ### Tremolo & Rotary (`org.oscairn.effects.tremolo-rotary`, `tremolo-model` and `rotary-model`, 3 modes)
 
@@ -134,6 +143,9 @@ so built-in Oscairn models have full feature parity with maker models — no mak
 Mode 1 Yamaha Multi FX (`AmpChain`: compressor, distortion with pre-EQ, presence all-passes, two saturators, speaker
 filter, delay) becomes type Amp, model Yamaha Multi FX. Neutral Oscairn (decision 3): built from the repository's
 `overdrive` kernel (`dsp/src/overdrive.rs`) plus a speaker filter.
+
+A second Type, Clean Combo (parameter set 2, no Mode), has a neutral model and Yamaha Jazz Combo: distortion stage,
+volume and tone controls, ten cabinets, early reflections, and a chorus or vibrato (`dsp/src/clean_combo.rs`).
 
 ### Oscairn Rotary (`org.oscairn.rotary`, `rotary-model`)
 
