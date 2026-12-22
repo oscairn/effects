@@ -54,11 +54,12 @@ models in [docs/models.md](docs/models.md); `plugin/tests/docs.rs` fails when th
 - `cargo test` runs the C++ build's saved-state test against the port: every state every published version saved
   (`tests/states`) loads and reads back, renders finite, and saved again by the port renders the same; every state of
   0.2.0 and later also has the render digest its own published build wrote, and the port's render matches it within a
-  relative 1e-4. `effects-compare save` writes a state as a given build saves it (how 0.3.9's were made).
+  relative 1e-4 (the digests of Reverb modes 3-6 are this build's: they are recalibrated on the reference since).
+  `effects-compare save` writes a state as a given build saves it (how 0.3.9's were made).
 - `effects-compare check` renders states through the published C++ build and the port in the same in-process host
   (4 s of the state test's signal, 37-frame blocks, at 44.1, 48 and 96 kHz) and compares parameters and value texts.
-  The cases are `compare/cases-effects.txt` (against org.oscairn.effects 0.3.8, pinned by sha256 in
-  `compare/reference.txt`) and `compare/cases-delay.txt` (against Oscairn Delay built from oscairn/oscairn); CI runs
+  The cases are `compare/cases-effects.txt` (all modes but the recalibrated Reverb 3, 4 and 6; against
+  org.oscairn.effects 0.3.8, pinned by sha256 in `compare/reference.txt`) and `compare/cases-delay.txt` (against Oscairn Delay built from oscairn/oscairn); CI runs
   them on macOS arm64 and Linux x86_64 and arm64. The tolerance is 1e-6 of the reference's peak: the kernels are ported
   operation for operation in the same precision, but a C++ compiler may fuse a multiply and an add into one rounding
   (Rust never does), which moves a double's last bit. Measured in CI: Linux x86_64 bit for bit; macOS and Linux arm64

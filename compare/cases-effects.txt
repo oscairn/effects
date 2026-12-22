@@ -4,6 +4,8 @@
 # the C++ build's compiler may fuse a multiply and an add into one rounding (Apple clang and GCC on arm64 do by
 # default; Rust never does), which moves a double's last bit; through a feedback loop that stays near the float
 # output's own resolution (about 1e-7 of full scale). Measured in CI: Linux x86_64 bit for bit, macOS and Linux arm64 at most 6.8e-8.
+# Reverb modes 3, 4 and 6 are recalibrated since (Hall A's tank, Hall B's and C's level) and are not compared; mode 5 is, fully wet
+# (the tank modes' Mix law changed). tests/states' digests hold this build's sound for them.
 # unported: modules whose value texts are not reproduced yet
 ../tests/states/org.oscairn.effects.delay/0.2.10/default.state 44100 1e-6
 ../tests/states/org.oscairn.effects.delay/0.2.10/tweak-mode-1.state 44100 1e-6
@@ -22,15 +24,7 @@ states/lcr-delay-tweak.state 44100 1e-6
 states/tempo-mono-tweak.state 44100 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-1.state 44100 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 44100 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-3.state 44100 1e-6
-states/hall-small.state 44100 1e-6
-states/hall-long.state 44100 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-4.state 44100 1e-6
-states/tank-hall-b-mix.state 44100 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-5.state 44100 1e-6
 states/tank-stage-a-long.state 44100 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-6.state 44100 1e-6
-states/tank-hall-c-short.state 44100 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-7.state 44100 1e-6
 states/monotank-hall-d-eq.state 44100 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-8.state 44100 1e-6
@@ -55,15 +49,7 @@ states/lcr-delay-tweak.state 48000 1e-6
 states/tempo-mono-tweak.state 48000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-1.state 48000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 48000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-3.state 48000 1e-6
-states/hall-small.state 48000 1e-6
-states/hall-long.state 48000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-4.state 48000 1e-6
-states/tank-hall-b-mix.state 48000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-5.state 48000 1e-6
 states/tank-stage-a-long.state 48000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-6.state 48000 1e-6
-states/tank-hall-c-short.state 48000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-7.state 48000 1e-6
 states/monotank-hall-d-eq.state 48000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-8.state 48000 1e-6
@@ -88,15 +74,7 @@ states/lcr-delay-tweak.state 96000 1e-6
 states/tempo-mono-tweak.state 96000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-1.state 96000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 96000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-3.state 96000 1e-6
-states/hall-small.state 96000 1e-6
-states/hall-long.state 96000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-4.state 96000 1e-6
-states/tank-hall-b-mix.state 96000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-5.state 96000 1e-6
 states/tank-stage-a-long.state 96000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-6.state 96000 1e-6
-states/tank-hall-c-short.state 96000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-7.state 96000 1e-6
 states/monotank-hall-d-eq.state 96000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-8.state 96000 1e-6

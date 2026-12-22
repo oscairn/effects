@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Hall A (C++: effects/HallReverb.h), a hall reverb on the reference's structure. Per side:
+//! Hall A (C++: effects/HallReverb.h, recalibrated since on the reference's whole decay curves), a hall reverb on the
+//! reference's structure. Per side:
 //!  - the input passes a first-order HPF, a first-order low shelf (corner 800 Hz, gain 10 x low ratio - 10 dB, held at
 //!    +2 dB) and a first-order low-pass set by the high ratio, so both ratios filter every part of the reverb once;
 //!  - three all-passes diffuse it, and diffusion only crossfades the diffused and the plain signal;
@@ -8,7 +9,8 @@
 //!    through a low shelf (low ratio) and a first-order low-pass (high ratio), times the loop gain;
 //!  - the output is the early reflections plus taps of the tank's lines, through the LPF, times a level.
 //!
-//! Room size changes only delays, reverb time only gains; nothing is modulated. Every gain and coefficient ramps over
+//! Room size sets the delays, reverb time and room size the loop gain, the decay setting the first reflection's time
+//! and the levels of the later reflections and the tank's feed; nothing is modulated. Every gain and coefficient ramps over
 //! 2 ms after a change. Its twenty delay lines are the kernel's memory.
 use crate::math::{self, PI};
 use crate::{Kernel, BLOCK, MAX_PARAMS};
@@ -16,11 +18,14 @@ use crate::{Kernel, BLOCK, MAX_PARAMS};
 /// What is fitted to reference renders; values in between the measured points are interpolated.
 pub struct Fit {
     pub time_at: [f64; 10],
-    pub loop_gain: [f64; 10],
+    /// By time, then size: the reference's decay time shrinks less with the room at long reverb times.
+    pub loop_gain: [[f64; 6]; 10],
     pub level_db: [f64; 10],
     pub size_at: [f64; 6],
     pub size_scale: [f64; 6],
     pub high_hz: [f64; 10],
+    /// A factor on `high_hz` by size.
+    pub high_scale: [f64; 6],
     pub low_at: [f64; 5],
     pub loop_shelf_db: [f64; 5],
     pub ap_gain: [f64; 4],
@@ -35,45 +40,63 @@ pub struct Fit {
     pub line_scale: [f64; 6],
     pub tank_ap_scale: [f64; 6],
     pub in_high_hz: [f64; 10],
+    /// The tank's feed by the decay setting.
+    pub tank_db: [f64; 5],
+    /// Makes up what the diffusion crossfade loses halfway, where its two sides are partly uncorrelated.
+    pub half_diffused_db: f64,
 }
 
 pub const FITTED: Fit = Fit {
     time_at: [0.3, 1.1, 1.9, 2.7, 3.5, 4.3, 5.5, 9.5, 13.5, 18.0],
-    loop_gain: [0.02559, 0.04984, 0.3713, 0.4773, 0.5417, 0.6404, 0.6723, 0.7168, 0.7374, 0.8252],
-    level_db: [-7.299, -6.857, -6.599, -6.47, -6.039, -6.035, -5.871, -5.477, -4.933, -4.99],
+    loop_gain: [
+        [0.00019084, 0.0017402, 0.00019692, 0.00076414, 0.00099038, 0.00062073],
+        [0.07263, 0.073129, 0.067299, 0.062613, 0.072181, 0.068895],
+        [0.23148, 0.23649, 0.24102, 0.24522, 0.25657, 0.25972],
+        [0.31383, 0.34633, 0.36395, 0.37692, 0.38157, 0.39272],
+        [0.45843, 0.45377, 0.43528, 0.44802, 0.4671, 0.46406],
+        [0.65583, 0.59274, 0.57201, 0.54749, 0.53831, 0.54996],
+        [0.68324, 0.63145, 0.61292, 0.61466, 0.5947, 0.59252],
+        [0.74215, 0.68921, 0.66764, 0.64613, 0.64938, 0.65227],
+        [0.76503, 0.72674, 0.70821, 0.71326, 0.7118, 0.72069],
+        [0.86424, 0.79563, 0.79003, 0.79968, 0.80469, 0.80295],
+    ],
+    level_db: [-7.6727, -6.402, -5.5836, -5.4146, -4.8264, -4.5433, -4.7214, -4.3061, -4.0737, -3.8416],
     size_at: [0.0, 8.0, 15.0, 22.0, 29.0, 31.0],
     size_scale: [0.2021, 0.408, 0.5778, 0.7879, 0.9687, 1.012],
-    high_hz: [2051.0, 2681.0, 4582.0, 3505.0, 4800.0, 5600.0, 6848.0, 5989.0, 20000.0, 0.0],
+    high_hz: [2014.2, 2603.3, 3045.4, 3846.2, 4694.9, 5082.4, 5614.3, 6344.3, 15510.0, 0.0],
+    high_scale: [1.1539, 1.0179, 0.97121, 0.81289, 0.80429, 0.80661],
     low_at: [0.1, 0.4, 0.7, 1.0, 1.4],
-    loop_shelf_db: [-0.481, -0.5139, 0.2611, 0.6266, 1.17],
-    ap_gain: [0.62, 0.6103, 0.572, 0.485],
-    er_gain: [[-0.6, 1.0, -1.0, 1.0], [0.6, 0.8, -0.8, 1.0]],
+    loop_shelf_db: [-1.2913, -1.076, -0.49638, 0.61053, 1.4367],
+    ap_gain: [0.57987, 0.21067, 0.30457, 0.32766],
+    er_gain: [[-0.11854, 0.42274, -0.077687, -0.63877], [-0.13615, 0.59893, -0.13746, 2.0373]],
     er_fixed_ms: [[17.33, 11.8, 23.5, 21.8], [19.96, 19.5, 16.7, 21.7]],
     er_scaled_ms: [[29.7, 68.0, 64.5, 93.9], [68.5, 78.5, 98.0, 104.9]],
     decay_at: [0.0, 16.0, 32.0, 55.0, 63.0],
     decay_shift_ms: [-56.72, -44.46, -32.41, 0.0, 34.33],
-    decay_db: [-20.0, -20.0, -20.0, 0.0, 4.96],
-    er_level: 0.5394,
+    decay_db: [0.021522, -0.3891, -0.27437, -10.344, -8.0463],
+    er_level: 0.87969,
     first_tap: [0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-    line_scale: [0.3069, 0.4696, 0.6178, 0.7185, 0.7593, 1.029],
-    tank_ap_scale: [0.2309, 0.3924, 0.5762, 0.7302, 1.208, 1.08],
+    line_scale: [0.2431, 0.41667, 0.60199, 0.78495, 0.92906, 0.97517],
+    tank_ap_scale: [0.22654, 0.42159, 0.60655, 0.80917, 0.99909, 1.067],
     in_high_hz: [1000.0, 1402.0, 1803.0, 2201.0, 2806.0, 3208.0, 3611.0, 4013.0, 10088.0, 0.0],
+    tank_db: [-2.4703, -1.2948, 0.025244, 2.7557, 2.7614],
+    half_diffused_db: 2.356,
 };
 
 // This design's delays (s) at size scale 1, per side.
 const DIFFUSER_S: [[f64; 3]; 2] = [[0.0033, 0.0051, 0.0079], [0.0037, 0.0057, 0.0089]];
-const FEED_S: [[f64; 3]; 2] = [[0.020, 0.031, 0.043], [0.023, 0.035, 0.041]];
-const FEED_SHAPE: [f64; 3] = [1.0, -0.8, 0.6];
+const FEED_S: [[f64; 3]; 2] = [[0.021331, 0.030331, 0.0447], [0.024169, 0.039768, 0.04455]];
+const FEED_SHAPE: [f64; 3] = [1.0414, -0.20672, 2.217];
 const ER_AP_S: [f64; 2] = [0.0071, 0.0083];
 const TANK_AP_S: [f64; 2] = [0.0311, 0.0373];
-const TANK_LINE1_S: [f64; 2] = [0.0743, 0.0697];
+const TANK_LINE1_S: [f64; 2] = [0.14388, 0.14102];
 const NEST_OUTER_S: [f64; 2] = [0.0527, 0.0479];
 const NEST_INNER_S: [f64; 2] = [0.0131, 0.0157];
-const TANK_LINE2_S: [f64; 2] = [0.0619, 0.0661];
+const TANK_LINE2_S: [f64; 2] = [0.12733, 0.13305];
 // Output taps: fractions of the own side's first and second line, and of the other side's second.
-const OUT_TAP: [f64; 3] = [0.12, 0.33, 0.81];
-const OUT_SIGN: [f64; 4] = [1.0, -1.0, 1.0, -1.0];
-const OUT_FRAC_1B: f64 = 0.61;
+const OUT_TAP: [f64; 3] = [0.2307, 0.38649, 0.90565];
+const OUT_GAIN: [f64; 4] = [0.28094, -0.53395, 0.46869, -0.27174];
+const OUT_FRAC_1B: f64 = 0.76315;
 const MAX_INITIAL_S: f64 = 0.2;
 const MAX_SHIFT_S: f64 = 0.0345;
 
@@ -353,6 +376,7 @@ pub struct Core {
     lp_on: bool,
     have: bool,
     onset: f64,
+    feed: [Ramp; 3],
     ramping: i32,
 }
 
@@ -407,6 +431,7 @@ impl Core {
             lp_on: false,
             have: false,
             onset: 0.0,
+            feed: Default::default(),
             ramping: 0,
         }
     }
@@ -470,8 +495,18 @@ impl Core {
         }
         self.onset = self.d_er[0][0] as f64 / rate;
         let t = q.time;
-        self.loop_gain.to(interp(&f.time_at, &f.loop_gain, t), n, now);
-        self.level.to(math::powf(10.0, interp(&f.time_at, &f.level_db, t) / 20.0), n, now);
+        let loop_shelf_db = interp(&f.low_at, &f.loop_shelf_db, q.low_ratio);
+        let by_time: [f64; 10] = core::array::from_fn(|i| interp(&f.size_at, &f.loop_gain[i], size));
+        // the shelf's boost counts towards the loop's gain, which stays below 1
+        let most = 0.97 * math::powf(10.0, -loop_shelf_db.max(0.0) / 20.0);
+        self.loop_gain.to(interp(&f.time_at, &by_time, t).min(most), n, now);
+        let mix = math::round(q.diffusion).clamp(0.0, 10.0) / 10.0;
+        let level_db = interp(&f.time_at, &f.level_db, t) + 4.0 * mix * (1.0 - mix) * f.half_diffused_db;
+        self.level.to(math::powf(10.0, level_db / 20.0), n, now);
+        let feed = math::powf(10.0, interp(&f.decay_at, &f.tank_db, q.decay) / 20.0);
+        for k in 0..3 {
+            self.feed[k].to(FEED_SHAPE[k] * feed, n, now);
+        }
         let dk = math::powf(10.0, interp(&f.decay_at, &f.decay_db, q.decay) / 20.0);
         let first = interp(&f.time_at, &f.first_tap, t);
         for s in 0..2 {
@@ -480,10 +515,10 @@ impl Core {
                 self.er_gain[s][k].to(g, n, now);
             }
         }
-        self.mix.to(math::round(q.diffusion).clamp(0.0, 10.0) / 10.0, n, now);
+        self.mix.to(mix, n, now);
         let h = (math::lround(q.high_ratio * 10.0).clamp(1, 10) - 1) as usize;
         let in_shelf = (10.0 * q.low_ratio - 10.0).min(2.0);
-        let loop_shelf_db = interp(&f.low_at, &f.loop_shelf_db, q.low_ratio);
+        let high_hz = f.high_hz[h] * interp(&f.size_at, &f.high_scale, size);
         self.hp_on = q.hpf > 20.5;
         self.lp_on = q.lpf < 19999.5;
         for s in 0..2 {
@@ -491,7 +526,7 @@ impl Core {
             // 800 Hz is the shelf's corner nearer DC, for a cut and a boost alike
             self.shelf[s].low_shelf(800.0 * math::powf(10.0, in_shelf.abs() / 40.0), in_shelf, rate, n, now);
             self.pre[s].low_pass(f.in_high_hz[h], rate, n, now);
-            self.lp1[s].low_pass(f.high_hz[h], rate, n, now);
+            self.lp1[s].low_pass(high_hz, rate, n, now);
             self.loop_shelf[s].low_shelf(800.0, loop_shelf_db, rate, n, now);
             self.out_lp[s].low_pass(q.lpf, rate, n, now);
         }
@@ -562,6 +597,7 @@ impl Core {
                 let fb = Self::at::<RAMP>(&mut self.loop_gain);
                 let lv = Self::at::<RAMP>(&mut self.level);
                 let mx = Self::at::<RAMP>(&mut self.mix);
+                let fd = [Self::at::<RAMP>(&mut self.feed[0]), Self::at::<RAMP>(&mut self.feed[1]), Self::at::<RAMP>(&mut self.feed[2])];
                 let mut eg = [[0.0; 4]; 2];
                 for s in 0..2 {
                     for k in 0..4 {
@@ -590,7 +626,7 @@ impl Core {
                         er = madd(eg[s][k], s_input[s].read_unchecked(d_er[s][k]), er);
                     }
                     for k in 0..3 {
-                        feed = madd(FEED_SHAPE[k], s_input[s].read_unchecked(d_feed[s][k]), feed);
+                        feed = madd(fd[k], s_input[s].read_unchecked(d_feed[s][k]), feed);
                     }
                     s_input[s].push(v);
                     let z = s_er_ap[s].read_unchecked(d_er_ap[s]);
@@ -608,10 +644,10 @@ impl Core {
                     let c = s_outer[s].allpass(ap[2], b, zo);
                     s_line2[s].push(c);
                     out[s] = er
-                        + OUT_SIGN[0] * s_line1[s].read_unchecked(d_out[s][0])
-                        + OUT_SIGN[1] * s_line1[s].read_unchecked(d_out[s][1])
-                        + OUT_SIGN[2] * s_line2[s].read_unchecked(d_out[s][2])
-                        + OUT_SIGN[3] * s_line2[1 - s].read_unchecked(d_out[s][3]);
+                        + OUT_GAIN[0] * s_line1[s].read_unchecked(d_out[s][0])
+                        + OUT_GAIN[1] * s_line1[s].read_unchecked(d_out[s][1])
+                        + OUT_GAIN[2] * s_line2[s].read_unchecked(d_out[s][2])
+                        + OUT_GAIN[3] * s_line2[1 - s].read_unchecked(d_out[s][3]);
                 }
                 for (s, slot) in [(0, l_slot), (1, r_slot)] {
                     let mut y = out[s];
