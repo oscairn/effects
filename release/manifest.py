@@ -292,14 +292,24 @@ def main_plugin(tag, dist, sdk):
     files += [(os.path.join(sdk, p), n) for p, n in (x.split("=") for x in c["SDK_LICENSE_FILES"].split())]
     license_files = write_licenses(dist, files)
     claims = dict(p.split("=", 1) for p in c.get("OPENS_STATE_FROM", "").split())
+    sound_changes = {}
+    for entry in (x.strip() for x in c.get("SOUND_CHANGES", "").split(";") if x.strip()):
+        pid, note = entry.split("=", 1)
+        sound_changes[pid.strip()] = note.strip()
     rows = plugins()
     for p in rows:
         if p["id"] in claims:
             p["opensStateFrom"] = claims.pop(p["id"])
+        if p["id"] in sound_changes:
+            p["soundChanges"] = sound_changes.pop(p["id"])
     problems = [f"OPENS_STATE_FROM names {sorted(claims)}, not plugins of this package"] if claims else []
+    if sound_changes:
+        problems.append(f"SOUND_CHANGES names {sorted(sound_changes)}, not plugins of this package")
     for p in rows:
         if "opensStateFrom" in p and dotted(p["opensStateFrom"]) > dotted(p["version"]):
             problems.append(f"{p['id']}: opensStateFrom {p['opensStateFrom']} is newer than its version {p['version']}")
+        if "soundChanges" in p and "opensStateFrom" not in p:
+            problems.append(f"{p['id']}: soundChanges set without opensStateFrom")
 
     builds = []
     for f in sorted(os.listdir(dist)):
