@@ -310,7 +310,7 @@ fn order_models(mut loaded: Vec<RotaryModel>) -> Vec<RotaryModel> {
 }
 
 /// Discovers model folders from `oscairn.assets` (drafts 2-4 `library_root`),
-/// or `<plugin_dir>/Oscairn Rotary/{RotaryModels,Models,Models-Yamaha}` when the host does not offer `oscairn.assets`.
+/// or `<plugin_dir>/Oscairn Rotary/{Items/org.oscairn.effects.rotary-model,Models,Models-Yamaha}` when the host does not offer `oscairn.assets`.
 pub(crate) fn model_folders(host: *const clap_host, plugin_path: Option<&Path>) -> Vec<PathBuf> {
     // SAFETY: `host` is the host pointer passed to `create_plugin`, or null in standalone unit tests.
     let get = unsafe { host.as_ref() }.and_then(|h| h.get_extension);
@@ -341,7 +341,7 @@ pub(crate) fn model_folders(host: *const clap_host, plugin_path: Option<&Path>) 
         None => plugin_path
             .filter(|p| !p.as_os_str().is_empty())
             .and_then(|p| p.parent())
-            .map(|d| ["RotaryModels", "Models", MAKER_FOLDER].map(|f| d.join("Oscairn Rotary").join(f)).to_vec())
+            .map(|d| ["Items/org.oscairn.effects.rotary-model", "Models", MAKER_FOLDER].map(|f| d.join("Oscairn Rotary").join(f)).to_vec())
             .unwrap_or_default(),
     }
 }

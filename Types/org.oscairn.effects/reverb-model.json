@@ -10,7 +10,7 @@
     "format": "org.oscairn.effects.reverb-model"
   },
   "storage": "managed",
-  "folder": "ReverbModels",
+  "folder": "Items/org.oscairn.effects.reverb-model",
   "identity": "id",
   "fields": [
     {

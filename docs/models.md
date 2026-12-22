@@ -64,7 +64,7 @@ also holds in the kernel have no parameter and are in [rotary.md](rotary.md#mode
 ## Discovery, installing, and fallback
 
 The rotary model item type `org.oscairn.effects.rotary-model` is declared in `Types/org.oscairn.effects/rotary-model.json`
-(folder `RotaryModels`, suffix `.orotary-model`, document `model.json`). The five Yamaha models ship as a separate
+(folder `Items/org.oscairn.effects.rotary-model`, suffix `.orotary-model`, document `model.json`). The five Yamaha models ship as a separate
 RFC 0052 model package (`org.oscairn.effects.yamaha`, `kind: "models"`, `modelsFor: org.oscairn.effects`).
 
 When an instance initializes:
@@ -73,7 +73,7 @@ When an instance initializes:
   (version 1) via `item_count` / `item_get`. The host's `item-picker` (layout element `id: "model"`) selects models
   through `oscairn.item-choice/draft-1` (`set_item` / `get_item`).
 - Under a host with older `oscairn.assets` (drafts 2-4, `library_root`), it falls back to scanning the legacy asset
-  libraries; under a host without `oscairn.assets`, it scans `Oscairn Rotary/{RotaryModels,Models,Models-Yamaha}` beside
+  libraries; under a host without `oscairn.assets`, it scans `Oscairn Rotary/{Items/org.oscairn.effects.rotary-model,Models,Models-Yamaha}` beside
   the plugin binary.
 - Neutral (`org.oscairn.rotary.neutral`) is built in: it is always the first model and the default, so standalone
   loading and `plugin-check` work cleanly with no assets installed. A file with that id is refused (the built-in is

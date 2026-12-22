@@ -10,7 +10,7 @@
     "format": "org.oscairn.effects.dynamics-model"
   },
   "storage": "managed",
-  "folder": "DynamicsModels",
+  "folder": "Items/org.oscairn.effects.dynamics-model",
   "identity": "id",
   "fields": [
     {

@@ -10,7 +10,7 @@
     "format": "org.oscairn.effects.amp-model"
   },
   "storage": "managed",
-  "folder": "AmpModels",
+  "folder": "Items/org.oscairn.effects.amp-model",
   "identity": "id",
   "fields": [
     {

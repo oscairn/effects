@@ -10,7 +10,7 @@
     "format": "org.oscairn.effects.delay-model"
   },
   "storage": "managed",
-  "folder": "DelayModels",
+  "folder": "Items/org.oscairn.effects.delay-model",
   "identity": "id",
   "fields": [
     {
