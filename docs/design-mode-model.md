@@ -65,8 +65,9 @@ tighter 133.6 Hz low shelf), so there is **no separate Stage Type** — `Yamaha 
 
 The models without a Mode have the parameter sets 10-17. The neutral models of the five new Types are the Yamaha models'
 kernels with constants of our own: other delays, gains and echo patterns. The Yamaha models are the instrument's reverb
-as it plays on the reverb bus (Damper Resonance, which only exists as an insertion or variation effect, as an insertion); as an insertion effect, SPX Room sounds different there (one summed input, fewer combs,
-the same signal on both outputs), and that version is not built. How the Shimmer Reverb's late tail is built is not
+as it plays on the reverb bus, except Damper Resonance, which the reverb bus does not offer and which was measured as an
+insertion effect. As an insertion effect, SPX Room sounds different (one summed input, fewer combs, the same signal on
+both outputs), and that version is not built. How the Shimmer Reverb's late tail is built is not
 known, so that part is a feedback network of our own at the measured level and decay. With these the reverb's layout has
 all 16 pages a layout may have, so Damper Resonance's two controls share the Space Simulator's page.
 
