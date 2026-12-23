@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.tremolo-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.tremolo.yamaha-spiralizer-p",
+    "name": "Yamaha Spiralizer P",
+    "description": "Compiled kernel bridge for the Yamaha Spiralizer P model.",
+    "tags": [
+      "yamaha",
+      "phaser"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 7
+    }
+  },
+  "type": "Spiral Phaser",
+  "kernel": "spiralizer-p"
+}

@@ -660,12 +660,13 @@ Mid/Side Compressor and Channel Strip.
 
 ## Oscairn FX Tremolo & Rotary (`org.oscairn.effects.tremolo-rotary`)
 
-Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode is id 1).
+Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode is id 1). Sets 4 to 9 belong to the Types
+that have no Mode, Ring Modulator to the spirals; Spiral Phaser and Spiral Flanger share sets 8 and 9.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 3.0 | 1.0 | yes | Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha Rotary Speaker 1 (Rotary), 2 Yamaha Auto Pan (Auto Pan), 3 Yamaha Tremolo (Tremolo). |
-| 2 | Type | 0.0 | 2.0 | 0.0 | yes | Rotary, Auto Pan, Tremolo | none | no | no | Effect type (`fits` filter target for tremolo and rotary models): 0 Rotary, 1 Auto Pan, 2 Tremolo. |
+| 2 | Type | 0.0 | 8.0 | 0.0 | yes | Rotary, Auto Pan, Tremolo, Ring Modulator, Dynamic Ring Modulator, Envelope Ring Modulator, Auto Synth, Spiral Phaser, Spiral Flanger | none | no | no | Effect type (`fits` filter target for tremolo and rotary models): 0 Rotary, 1 Auto Pan, 2 Tremolo, 3 Ring Modulator, 4 Dynamic Ring Modulator, 5 Envelope Ring Modulator, 6 Auto Synth, 7 Spiral Phaser, 8 Spiral Flanger. |
 | 256 | Speed | 0.0 | 1.0 | 0.0 | yes | Slow, Fast | Yamaha Rotary Speaker 1 | no | no | Yamaha Rotary Speaker 1 Speed control. |
 | 257 | Rotor Slow Speed | 0.0 | 2.6500000953674316 | 0.7990000247955322 | no | 0.000 Hz to 2.650 Hz | Yamaha Rotary Speaker 1 | no | no | Yamaha Rotary Speaker 1 Rotor Slow Speed control. |
 | 258 | Horn Slow Speed | 0.0 | 2.6500000953674316 | 1.093000054359436 | no | 0.000 Hz to 2.650 Hz | Yamaha Rotary Speaker 1 | no | no | Yamaha Rotary Speaker 1 Horn Slow Speed control. |
@@ -706,6 +707,80 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | 777 | Mid Width | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Yamaha Tremolo | no | no | Tremolo Mid Width control. |
 | 778 | LFO Phase Difference | -180.0 | 180.0 | 0.0 | no | -180 deg to 180 deg | Yamaha Tremolo | no | no | Tremolo LFO Phase Difference control. |
 | 779 | Input Mode | 0.0 | 1.0 | 1.0 | yes | Mono, Stereo | Yamaha Tremolo | no | no | Tremolo Input Mode control. |
+| 1024 | Frequency | -118.0 | 58.0 | 0.0 | no | 0.48 Hz to 12543.86 Hz | Ring Modulator | no | no | Ring Modulator Frequency: the frequency the sound is multiplied by. |
+| 1025 | LFO Wave | 0.0 | 1.0 | 0.0 | yes | Triangle, Sine | Ring Modulator | no | no | Ring Modulator LFO Wave: the shape of the LFO on the frequency. |
+| 1026 | LFO Depth | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Ring Modulator | no | no | Ring Modulator LFO Depth: how far the LFO moves the frequency. |
+| 1027 | LFO Speed | 0.0 | 39.70000076293945 | 1.0 | no | 0.00 Hz to 39.70 Hz | Ring Modulator | no | no | Ring Modulator LFO Speed: the LFO's speed. |
+| 1028 | HPF Cutoff | 20.0 | 8000.0 | 20.0 | no | 20 Hz to 8000 Hz | Ring Modulator | no | no | Ring Modulator HPF Cutoff: takes the lows away before the effect. |
+| 1029 | LPF Cutoff | 1000.0 | 20000.0 | 20000.0 | no | 1000 Hz to 20000 Hz | Ring Modulator | no | no | Ring Modulator LPF Cutoff: takes the highs away before the effect. |
+| 1030 | EQ Low Freq | 32.0 | 2000.0 | 250.0 | no | 32.0 Hz to 2000.0 Hz | Ring Modulator | no | no | Ring Modulator EQ Low Freq: the low shelf's frequency, before the effect. |
+| 1031 | EQ Low Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Ring Modulator | no | no | Ring Modulator EQ Low Gain: the low shelf's gain. |
+| 1032 | EQ High Freq | 500.0 | 16000.0 | 4000.0 | no | 500.0 Hz to 16000.0 Hz | Ring Modulator | no | no | Ring Modulator EQ High Freq: the high shelf's frequency, before the effect. |
+| 1033 | EQ High Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Ring Modulator | no | no | Ring Modulator EQ High Gain: the high shelf's gain. |
+| 1034 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Ring Modulator | no | no | Ring Modulator Mix: dry (-63) to the ring modulation alone (63). |
+| 1280 | Sensitivity | 0.0 | 127.0 | 62.0 | yes | 0 to 127 | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator Sensitivity: how far a loud sound moves the frequency. |
+| 1281 | Level Offset | 0.0 | 127.0 | 33.0 | yes | 0 to 127 | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator Level Offset: the frequency in silence. |
+| 1282 | HPF Cutoff | 20.0 | 8000.0 | 20.0 | no | 20 Hz to 8000 Hz | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator HPF Cutoff: takes the lows away before the effect. |
+| 1283 | LPF Cutoff | 1000.0 | 20000.0 | 20000.0 | no | 1000 Hz to 20000 Hz | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator LPF Cutoff: takes the highs away before the effect. |
+| 1284 | Attack | 0.30000001192092896 | 227.0 | 0.30000001192092896 | no | 0.3 ms to 227.0 ms | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator Attack: how fast the frequency follows a rising sound. |
+| 1285 | Release | 2.5999999046325684 | 2171.0 | 282.0 | no | 2.6 ms to 2171.0 ms | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator Release: how fast it comes back. |
+| 1286 | Release Curve | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator Release Curve: how much the release gathers speed. |
+| 1287 | Direction | 0.0 | 1.0 | 0.0 | yes | Up, Down | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator Direction: which way a loud sound moves it. |
+| 1288 | Threshold | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator Threshold: the level below which nothing moves. |
+| 1289 | EQ Low Freq | 32.0 | 2000.0 | 250.0 | no | 32.0 Hz to 2000.0 Hz | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator EQ Low Freq: the low shelf's frequency, before the effect. |
+| 1290 | EQ Low Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator EQ Low Gain: the low shelf's gain. |
+| 1291 | EQ High Freq | 500.0 | 16000.0 | 4000.0 | no | 500.0 Hz to 16000.0 Hz | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator EQ High Freq: the high shelf's frequency, before the effect. |
+| 1292 | EQ High Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator EQ High Gain: the high shelf's gain. |
+| 1293 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Dynamic Ring Modulator | no | no | Dynamic Ring Modulator Mix: dry (-63) to the ring modulation alone (63). |
+| 1536 | Attack | 0.0 | 100.0 | 43.0 | yes | 0 to 100 | Envelope Ring Modulator | no | no | Envelope Ring Modulator Attack: how long the envelope rises. |
+| 1537 | Decay | 0.0 | 100.0 | 43.0 | yes | 0 to 100 | Envelope Ring Modulator | no | no | Envelope Ring Modulator Decay: how long it falls. |
+| 1538 | Depth | -100.0 | 100.0 | 56.0 | no | -100.0 to 100.0 | Envelope Ring Modulator | no | no | Envelope Ring Modulator Depth: how far the envelope bends the speed, down below 0. |
+| 1539 | Speed | 0.20000000298023224 | 2000.0 | 40.0 | no | 0.2 Hz to 2000.0 Hz | Envelope Ring Modulator | no | no | Envelope Ring Modulator Speed: the oscillator's speed without the envelope. |
+| 1540 | Modulation | 0.0 | 100.0 | 100.0 | yes | 0 to 100 | Envelope Ring Modulator | no | no | Envelope Ring Modulator Modulation: dry (0) to the ring modulation alone (100). |
+| 1541 | Stereo Spread | -100.0 | 100.0 | 0.0 | no | -100 to 100 | Envelope Ring Modulator | no | no | Envelope Ring Modulator Stereo Spread: moves the two sides' speeds apart. |
+| 1542 | Luster | -100.0 | 100.0 | 0.0 | no | -100 to 100 | Envelope Ring Modulator | no | no | Envelope Ring Modulator Luster: the oscillator from its square, an octave up (-100), over itself (0) to a tremolo (100). |
+| 1543 | Drive | 0.0 | 100.0 | 0.0 | yes | 0 to 100 | Envelope Ring Modulator | no | no | Envelope Ring Modulator Drive: gain into a soft curve. |
+| 1544 | Output Level | -24.0 | 6.0 | 0.0 | no | -24.0 dB to 6.0 dB | Envelope Ring Modulator | no | no | Envelope Ring Modulator Output Level: the level after it all. |
+| 1545 | Envelope | 0.0 | 1.0 | 0.0 | yes | Attack-Decay, Riser | Envelope Ring Modulator | no | no | Envelope Ring Modulator Envelope: rise and fall, or rise ever faster and stay. |
+| 1546 | Depth Range | 0.0 | 1.0 | 0.0 | yes | Normal, Deep | Envelope Ring Modulator | no | no | Envelope Ring Modulator Depth Range: Deep lets the envelope reach the ends of what can be heard. |
+| 1547 | Restart | 0.0 | 1.0 | 1.0 | yes | Off, On | Envelope Ring Modulator | no | no | Envelope Ring Modulator Restart: starts each envelope from the bottom, or from where the last one is. |
+| 1792 | Speed | 0.0 | 127.0 | 40.0 | yes | 0 to 127 | Auto Synth | no | no | Auto Synth Speed: how fast the oscillator moves the line the sound is read from. |
+| 1793 | Wave | 0.0 | 3.0 | 0.0 | yes | Triangle, Sine, Saw Up, Saw Down | Auto Synth | no | no | Auto Synth Wave: the oscillator's shape. |
+| 1794 | Depth | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Auto Synth | no | no | Auto Synth Depth: how far it moves it. |
+| 1795 | Depth Offset R | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Auto Synth | no | no | Auto Synth Depth Offset R: added to the depth on the right. |
+| 1796 | HPF Cutoff | 20.0 | 8000.0 | 20.0 | no | 20 Hz to 8000 Hz | Auto Synth | no | no | Auto Synth HPF Cutoff: takes the lows away before the effect. |
+| 1797 | LPF Cutoff | 1000.0 | 20000.0 | 20000.0 | no | 1000 Hz to 20000 Hz | Auto Synth | no | no | Auto Synth LPF Cutoff: takes the highs away before the effect. |
+| 1798 | Delay Time | 0.10000000149011612 | 370.0 | 180.0 | no | 0.1 ms to 370.0 ms | Auto Synth | no | no | Auto Synth Delay Time: the echo's time. |
+| 1799 | Delay Offset R | 0.0 | 884.0 | 10.0 | yes | 0 to 884 | Auto Synth | no | no | Auto Synth Delay Offset R: how many samples at 44.1 kHz the right echo is shorter. |
+| 1800 | Delay Level | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Auto Synth | no | no | Auto Synth Delay Level: the echo's level. |
+| 1801 | Dry Level | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Auto Synth | no | no | Auto Synth Dry Level: the level of the sound without the effect. |
+| 1802 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Auto Synth | no | no | Auto Synth Feedback: how much of the echo comes back, negative turned over. |
+| 1803 | Feedback Offset R | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Auto Synth | no | no | Auto Synth Feedback Offset R: added to the feedback on the right. |
+| 1804 | AM Speed | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Auto Synth | no | no | Auto Synth AM Speed: how fast a second oscillator moves the level. |
+| 1805 | AM Wave | 0.0 | 3.0 | 0.0 | yes | Triangle, Sine, Saw Up, Saw Down | Auto Synth | no | no | Auto Synth AM Wave: its shape. |
+| 1806 | AM Depth | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Auto Synth | no | no | Auto Synth AM Depth: how far it turns the level down. |
+| 1807 | AM Phase R | 0.0 | 1.0 | 0.0 | yes | Normal, Inverse | Auto Synth | no | no | Auto Synth AM Phase R: Inverse turns it over on the right. |
+| 2048 | Speed | -39.70000076293945 | 39.70000076293945 | 0.5 | no | -39.70 Hz to 39.70 Hz | Spiral | no | no | Spiral Speed: octaves (or steps) a second, down below 0. |
+| 2049 | Offset | 0.0 | 127.0 | 60.0 | yes | 0 to 127 | Spiral | no | no | Spiral Offset: the note the effect stands on, as a MIDI key. |
+| 2050 | Feedback | 0.0 | 127.0 | 96.0 | yes | 0 to 127 | Spiral | no | no | Spiral Feedback: how sharply it rings. |
+| 2051 | Step Mode | 0.0 | 2.0 | 0.0 | yes | Continuous, Semitones, Scale | Spiral | no | no | Spiral Step Mode: whether the spiral moves evenly, in steps of so many semitones, or along a scale. |
+| 2052 | Step Semitones | 1.0 | 12.0 | 1.0 | yes | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | Spiral | no | no | Spiral Step Semitones: the size of a step in the Semitones mode. |
+| 2053 | Scale | 0.0 | 2.0 | 0.0 | yes | Major, Natural Minor, Harmonic Minor | Spiral | no | no | Spiral Scale: the scale of the Scale mode. |
+| 2054 | Sync | 0.0 | 1.0 | 0.0 | yes | Step, Octave | Spiral | no | no | Spiral Sync: what one turn of the speed is, when it moves in steps. |
+| 2055 | Offset Glide | 1.0 | 62.0 | 12.0 | yes | 1 to 62 | Spiral | no | no | Spiral Offset Glide: how long the spiral takes to a new Offset: doubles every 4. |
+| 2056 | Step Glide | 0.0 | 14.0 | 0.0 | yes | 1/48, 3/128, 1/32, 1/24, 3/64, 1/16, 1/12, 3/32, 1/8, 1/6, 3/16, 1/4, 1/3, 3/8, 1/2 | Spiral | no | no | Spiral Step Glide: the share of a step the way to it takes. |
+| 2057 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Spiral | no | no | Spiral Mix: dry (-63) to the effect alone (63). |
+| 2304 | Speed | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Tempo Spiral | no | no | Tempo Spiral Speed: the note one octave (or step) lasts, at the host's tempo. |
+| 2305 | Offset | 0.0 | 127.0 | 60.0 | yes | 0 to 127 | Tempo Spiral | no | no | Tempo Spiral Offset: the note the effect stands on, as a MIDI key. |
+| 2306 | Feedback | 0.0 | 127.0 | 96.0 | yes | 0 to 127 | Tempo Spiral | no | no | Tempo Spiral Feedback: how sharply it rings. |
+| 2307 | Step Mode | 0.0 | 2.0 | 0.0 | yes | Continuous, Semitones, Scale | Tempo Spiral | no | no | Tempo Spiral Step Mode: whether the spiral moves evenly, in steps of so many semitones, or along a scale. |
+| 2308 | Step Semitones | 1.0 | 12.0 | 1.0 | yes | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | Tempo Spiral | no | no | Tempo Spiral Step Semitones: the size of a step in the Semitones mode. |
+| 2309 | Scale | 0.0 | 2.0 | 0.0 | yes | Major, Natural Minor, Harmonic Minor | Tempo Spiral | no | no | Tempo Spiral Scale: the scale of the Scale mode. |
+| 2310 | Sync | 0.0 | 1.0 | 0.0 | yes | Step, Octave | Tempo Spiral | no | no | Tempo Spiral Sync: what one turn of the speed is, when it moves in steps. |
+| 2311 | Offset Glide | 1.0 | 62.0 | 12.0 | yes | 1 to 62 | Tempo Spiral | no | no | Tempo Spiral Offset Glide: how long the spiral takes to a new Offset: doubles every 4. |
+| 2312 | Step Glide | 0.0 | 14.0 | 0.0 | yes | 1/48, 3/128, 1/32, 1/24, 3/64, 1/16, 1/12, 3/32, 1/8, 1/6, 3/16, 1/4, 1/3, 3/8, 1/2 | Tempo Spiral | no | no | Tempo Spiral Step Glide: the share of a step the way to it takes. |
+| 2313 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Tempo Spiral | no | no | Tempo Spiral Mix: dry (-63) to the effect alone (63). |
+| 2314 | Direction | 0.0 | 1.0 | 0.0 | yes | Up, Down | Tempo Spiral | no | no | Tempo Spiral Direction: which way the spiral goes. |
 
 ## Oscairn FX Chorus (`org.oscairn.effects.chorus`)
 
@@ -899,6 +974,21 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | 4614 | Tremolo Phase | 0.0 | 1.0 | 0.0 | yes | Normal, Invert | Ensemble Tremolo | no | no | Ensemble Tremolo Tremolo Phase: Invert turns the right side half a cycle behind the left. |
 | 4615 | Tremolo Depth | 0.0 | 100.0 | 50.0 | yes | 0 to 100 | Ensemble Tremolo | no | no | Ensemble Tremolo Tremolo Depth: how far the tremolo turns the sound down. |
 | 4616 | Tremolo Speed | 0.10000000149011612 | 20.0 | 4.599999904632568 | no | 0.1 Hz to 20.0 Hz | Ensemble Tremolo | no | no | Ensemble Tremolo Tremolo Speed: the tremolo's rate. |
+| 4864 | Control | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Control Flanger | no | no | Control Flanger Control: where the delay stands between the two ends. |
+| 4865 | Lower Range | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Control Flanger | no | no | Control Flanger Lower Range: the lower end. |
+| 4866 | Upper Range | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Control Flanger | no | no | Control Flanger Upper Range: the upper end; below the lower one it counts as that. |
+| 4867 | Feedback | 0.0 | 127.0 | 72.0 | yes | 0 to 127 | Control Flanger | no | no | Control Flanger Feedback: how much returns into the line. |
+| 4868 | Flanger Type | 1.0 | 3.0 | 1.0 | yes | 1, 2, 3 | Control Flanger | no | no | Control Flanger Flanger Type: how the sides' lines feed each other. |
+| 4869 | Spread | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Control Flanger | no | no | Control Flanger Spread: moves the sides apart. |
+| 4870 | Mix | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Control Flanger | no | no | Control Flanger Mix: dry (0) to the delay alone (127). |
+| 5120 | Control | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Control Phaser | no | no | Control Phaser Control: where the phaser stands between the two ends. |
+| 5121 | Lower Range | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Control Phaser | no | no | Control Phaser Lower Range: the lower end. |
+| 5122 | Upper Range | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Control Phaser | no | no | Control Phaser Upper Range: the upper end; below the lower one it counts as that. |
+| 5123 | Feedback | 0.0 | 127.0 | 78.0 | yes | 0 to 127 | Control Phaser | no | no | Control Phaser Feedback: how much returns to the first section. |
+| 5124 | Stage | 0.0 | 3.0 | 1.0 | yes | 4, 6, 8, 10 | Control Phaser | no | no | Control Phaser Stage: how many sections. |
+| 5125 | Phaser Mode | 1.0 | 2.0 | 1.0 | yes | 1, 2 | Control Phaser | no | no | Control Phaser Phaser Mode: how they are wired. |
+| 5126 | Color | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Control Phaser | no | no | Control Phaser Color: the tone of the second mode. |
+| 5127 | Spread | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Control Phaser | no | no | Control Phaser Spread: moves the sides apart. |
 
 ## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
 

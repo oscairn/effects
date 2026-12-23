@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.tremolo-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.tremolo.yamaha-ring-modulator",
+    "name": "Yamaha Ring Modulator",
+    "description": "Compiled kernel bridge for the Yamaha Ring Modulator model.",
+    "tags": [
+      "yamaha",
+      "ring modulator"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 3
+    }
+  },
+  "type": "Ring Modulator",
+  "kernel": "ring-modulator"
+}

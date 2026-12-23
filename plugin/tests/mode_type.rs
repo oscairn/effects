@@ -94,7 +94,17 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.tremolo-rotary",
-        types: &["Rotary", "Auto Pan", "Tremolo"],
+        types: &[
+            "Rotary",
+            "Auto Pan",
+            "Tremolo",
+            "Ring Modulator",
+            "Dynamic Ring Modulator",
+            "Envelope Ring Modulator",
+            "Auto Synth",
+            "Spiral Phaser",
+            "Spiral Flanger",
+        ],
         default_mode: 1,
         default_type: 0,
         modes: &[

@@ -214,8 +214,28 @@ pub const TREMOLO_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: TREMOLO_MODEL_FORMAT,
     folder_suffix: ".otremolo-model",
     log_label: "tremolo",
-    types: &[(1, "Auto Pan"), (2, "Tremolo")],
-    kernels: &[("auto-pan", "org.oscairn.tremolo.yamaha-auto-pan"), ("tremolo", "org.oscairn.tremolo.yamaha-tremolo")],
+    types: &[
+        (1, "Auto Pan"),
+        (2, "Tremolo"),
+        (3, "Ring Modulator"),
+        (4, "Dynamic Ring Modulator"),
+        (5, "Envelope Ring Modulator"),
+        (6, "Auto Synth"),
+        (7, "Spiral Phaser"),
+        (8, "Spiral Flanger"),
+    ],
+    kernels: &[
+        ("auto-pan", "org.oscairn.tremolo.yamaha-auto-pan"),
+        ("tremolo", "org.oscairn.tremolo.yamaha-tremolo"),
+        ("ring-modulator", "org.oscairn.tremolo.yamaha-ring-modulator"),
+        ("dynamic-ring-modulator", "org.oscairn.tremolo.yamaha-dynamic-ring-modulator"),
+        ("cs-ring-modulator", "org.oscairn.tremolo.yamaha-cs-ring-modulator"),
+        ("auto-synth", "org.oscairn.tremolo.yamaha-auto-synth"),
+        ("spiralizer-p", "org.oscairn.tremolo.yamaha-spiralizer-p"),
+        ("tempo-spiralizer-p", "org.oscairn.tremolo.yamaha-tempo-spiralizer-p"),
+        ("spiralizer-f", "org.oscairn.tremolo.yamaha-spiralizer-f"),
+        ("tempo-spiralizer-f", "org.oscairn.tremolo.yamaha-tempo-spiralizer-f"),
+    ],
 };
 
 pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
@@ -256,6 +276,8 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("tempo-phaser", "org.oscairn.chorus.yamaha-tempo-phaser"),
         ("dynamic-phaser", "org.oscairn.chorus.yamaha-dynamic-phaser"),
         ("gs1-ensemble-tremolo", "org.oscairn.chorus.yamaha-gs1-ensemble-tremolo"),
+        ("control-flanger", "org.oscairn.chorus.yamaha-control-flanger"),
+        ("control-phaser", "org.oscairn.chorus.yamaha-control-phaser"),
     ],
 };
 
@@ -383,7 +405,7 @@ const TREMOLO_ROTARY_PLUGIN_SPEC: PluginModelSpec = PluginModelSpec {
             item_type: TREMOLO_MODEL_FORMAT,
             version: VERSION as u32,
             log_label: "tremolo",
-            effect_types: &[1, 2],
+            effect_types: &[1, 2, 3, 4, 5, 6, 7, 8],
             default_effect_type: 1,
             kind: PickerKind::Bridge(&TREMOLO_SPEC),
         },

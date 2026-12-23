@@ -60,8 +60,8 @@ pub struct Yamaha;
 pub struct Oscairn;
 
 /// Mod Speed settings and the speed there, in steps of 5.3833 Hz; straight between them.
-const SPEED_AT: [f64; 8] = [0.0, 64.0, 76.0, 88.0, 101.0, 113.0, 125.0, 127.0];
-const SPEED: [f64; 8] = [0.0, 16.0, 22.0, 34.0, 60.0, 108.0, 204.0, 236.0];
+pub(crate) const SPEED_AT: [f64; 8] = [0.0, 64.0, 76.0, 88.0, 101.0, 113.0, 125.0, 127.0];
+pub(crate) const SPEED: [f64; 8] = [0.0, 16.0, 22.0, 34.0, 60.0, 108.0, 204.0, 236.0];
 const TABLE: i32 = 4096;
 
 /// An entry of the saw's table. Past its end it reads as silence; in front of it lies something like noise, for which

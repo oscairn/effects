@@ -177,6 +177,12 @@ item type backed by `org.oscairn.rotary`'s engine (`dsp/src/rotary.rs`), shared 
 Rotary type of Tremolo & Rotary. Tremolo and Auto Pan each get a built-in `Oscairn` neutral model (an LFO amplitude and
 pan modulator).
 
+Six Types without a Mode have a neutral model each: Ring Modulator (Yamaha Ring Modulator, set 4) and Dynamic Ring
+Modulator (Yamaha Dynamic Ring Modulator, set 5) in `ring_modulator.rs`, Envelope Ring Modulator (Yamaha CS Ring
+Modulator, set 6, `envelope_ring.rs`), Auto Synth (Yamaha Auto Synth, set 7, `auto_synth.rs`), and Spiral Phaser and Spiral
+Flanger (`spiral.rs`). The spirals share their sets: 8 for the neutral models, Yamaha Spiralizer P and Yamaha Spiralizer
+F, and 9 for Yamaha Tempo Spiralizer P and Yamaha Tempo Spiralizer F, whose speed is a note.
+
 ### Chorus (`org.oscairn.effects.chorus`, `chorus-model`, 5 modes)
 
 | Today | Type | Model |
@@ -197,6 +203,8 @@ Synth Chorus (Roland Juno-106 Chorus, set 13), Pedal Chorus (Roland CE-1, set 14
 Ensemble Tremolo (Yamaha GS1 Ensemble Tremolo, set 18). The built-in flanger uses the Classic model's parameters, the
 built-in phaser the Stereo model's, and the models of each other type share theirs. Yamaha Tempo Phaser has set 16. Yamaha
 Dynamic Flanger and Yamaha Dynamic Phaser share set 17, though their Types differ: all but one control each are the same.
+Yamaha Control Flanger (set 19) is a Flanger and Yamaha Control Phaser (set 20) a Phaser: the VCM models with a control in
+the place of the LFO (`control_sweep.rs`).
 
 ### Amp Chain (`org.oscairn.effects.amp-chain`, `amp-model`, 1 mode)
 
