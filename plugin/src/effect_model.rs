@@ -134,7 +134,16 @@ pub const DELAY_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: DELAY_MODEL_FORMAT,
     folder_suffix: ".odelay-model",
     log_label: "delay",
-    types: &[(0, "Cross Delay"), (1, "Stereo Delay"), (2, "LCR Delay"), (3, "Mono Delay"), (4, "Analog Delay"), (5, "Control Delay")],
+    types: &[
+        (0, "Cross Delay"),
+        (1, "Stereo Delay"),
+        (2, "LCR Delay"),
+        (3, "Mono Delay"),
+        (4, "Analog Delay"),
+        (5, "Control Delay"),
+        (6, "Beat Repeat"),
+        (7, "Vinyl Break"),
+    ],
     kernels: &[
         ("tempo-cross-delay", "org.oscairn.delay.yamaha-tempo-cross-delay"),
         ("cross-delay", "org.oscairn.delay.yamaha-cross-delay"),
@@ -145,6 +154,8 @@ pub const DELAY_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("analog-delay-retro", "org.oscairn.delay.yamaha-analog-delay-retro"),
         ("analog-delay-modern", "org.oscairn.delay.yamaha-analog-delay-modern"),
         ("control-delay", "org.oscairn.delay.yamaha-control-delay"),
+        ("beat-repeat", "org.oscairn.delay.yamaha-beat-repeat"),
+        ("vinyl-break", "org.oscairn.delay.yamaha-vinyl-break"),
     ],
 };
 
@@ -224,6 +235,7 @@ pub const TREMOLO_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         (6, "Auto Synth"),
         (7, "Spiral Phaser"),
         (8, "Spiral Flanger"),
+        (9, "Slice"),
     ],
     kernels: &[
         ("auto-pan", "org.oscairn.tremolo.yamaha-auto-pan"),
@@ -236,6 +248,7 @@ pub const TREMOLO_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("tempo-spiralizer-p", "org.oscairn.tremolo.yamaha-tempo-spiralizer-p"),
         ("spiralizer-f", "org.oscairn.tremolo.yamaha-spiralizer-f"),
         ("tempo-spiralizer-f", "org.oscairn.tremolo.yamaha-tempo-spiralizer-f"),
+        ("slice", "org.oscairn.tremolo.yamaha-slice"),
     ],
 };
 
@@ -416,7 +429,7 @@ const TREMOLO_ROTARY_PLUGIN_SPEC: PluginModelSpec = PluginModelSpec {
             item_type: TREMOLO_MODEL_FORMAT,
             version: VERSION as u32,
             log_label: "tremolo",
-            effect_types: &[1, 2, 3, 4, 5, 6, 7, 8],
+            effect_types: &[1, 2, 3, 4, 5, 6, 7, 8, 9],
             default_effect_type: 1,
             kind: PickerKind::Bridge(&TREMOLO_SPEC),
         },

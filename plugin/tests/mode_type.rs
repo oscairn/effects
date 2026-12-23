@@ -41,7 +41,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.delay",
-        types: &["Cross Delay", "Stereo Delay", "LCR Delay", "Mono Delay", "Analog Delay", "Control Delay"],
+        types: &["Cross Delay", "Stereo Delay", "LCR Delay", "Mono Delay", "Analog Delay", "Control Delay", "Beat Repeat", "Vinyl Break"],
         default_mode: 1,
         default_type: 0,
         modes: &[
@@ -104,6 +104,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
             "Auto Synth",
             "Spiral Phaser",
             "Spiral Flanger",
+            "Slice",
         ],
         default_mode: 1,
         default_type: 0,
