@@ -17,8 +17,16 @@ pub(crate) fn glide(seconds: f64, rate: f64) -> f64 {
     1.0 - math::exp(-(BLOCK as f64) / (seconds * rate))
 }
 
+/// An LFO's speed as a note value at the tempo.
+pub(crate) fn note_hz(note: f32, tempo: f64) -> f64 {
+    // The note list goes on in whole quarter notes after "4th x 4".
+    let note = stepped(note, 5, 29, 11) as usize;
+    let beats = if note < 17 { NOTE_BEATS[note] } else { (note - 13) as f64 };
+    tempo.clamp(20.0, 999.0) / 60.0 / beats
+}
+
 /// 0 at phase 0, 1 half a cycle later.
-fn triangle(phase: f64) -> f64 {
+pub(crate) fn triangle(phase: f64) -> f64 {
     let t = phase - math::floor(phase);
     1.0 - (2.0 * t - 1.0).abs()
 }
@@ -57,29 +65,29 @@ impl OnePole {
 
 /// A read delay that moves in a straight line through each block.
 #[derive(Clone, Copy, Default)]
-struct Glider {
+pub(crate) struct Glider {
     v: f64,
     step: f64,
 }
 impl Glider {
-    fn aim(&mut self, target: f64, now: bool) {
+    pub(crate) fn aim(&mut self, target: f64, now: bool) {
         if now {
             self.v = target;
         }
         self.step = (target - self.v) / BLOCK as f64;
     }
     #[inline]
-    fn next(&mut self) -> f64 {
+    pub(crate) fn next(&mut self) -> f64 {
         self.v += self.step;
         self.v
     }
 }
 
-fn fade_len(rate: f64) -> i32 {
+pub(crate) fn fade_len(rate: f64) -> i32 {
     (math::lround(FADE_SECONDS * rate) as i32).max(1)
 }
 
-fn line_len(longest: f64, rate: f64) -> usize {
+pub(crate) fn line_len(longest: f64, rate: f64) -> usize {
     math::ceil(longest * safe_rate(rate) / DESIGN_RATE) as usize + 4
 }
 
@@ -507,10 +515,7 @@ impl<const KIND: u8> SweptFlanger<KIND> {
 
     fn hz(&self, tempo: f64) -> f64 {
         if KIND == TEMPO {
-            // The note list goes on in whole quarter notes after "4th x 4".
-            let note = stepped(self.last[tempo_params::SPEED], 5, 29, 11) as usize;
-            let beats = if note < 17 { NOTE_BEATS[note] } else { (note - 13) as f64 };
-            tempo.clamp(20.0, 999.0) / 60.0 / beats
+            note_hz(self.last[tempo_params::SPEED], tempo)
         } else {
             value(self.last[classic_params::SPEED], 0.0, 39.71, 1.09)
         }

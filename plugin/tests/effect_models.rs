@@ -529,7 +529,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 8), (&EQ_SPEC, 5), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 12), (&AMP_SPEC, 10)];
+        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 5), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 16), (&AMP_SPEC, 10)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -1031,6 +1031,7 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
         (&AMP_SPEC, 8, "org.oscairn.amp-chain.oscairn-amp-simulator", "org.oscairn.amp.yamaha-amp-simulator-1"),
         (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-retro"),
         (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-modern"),
+        (&DELAY_SPEC, 5, "org.oscairn.delay.oscairn-control-delay", "org.oscairn.delay.yamaha-control-delay"),
         (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-rev-x-room"),
         (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-r3-room"),
         (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-spx-room"),
@@ -1073,7 +1074,7 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
             let render = |items: &[MockItem]| {
                 let fresh = Draft5EffectHost::new(spec.plugin_id, items.to_vec());
                 assert!(fresh.load(&h.save()));
-                let out = render_draft5(&fresh, 12000);
+                let out = render_draft5(&fresh, 24000);
                 assert!(out.iter().all(|c| c.iter().all(|x| x.is_finite()) && c.iter().any(|x| x.abs() > 1e-3)), "{id}: not a sound");
                 (out, model(&fresh))
             };
@@ -1398,6 +1399,10 @@ fn chorus_types_without_a_mode_select_save_and_stay_allocation_free() {
             ("org.oscairn.chorus.roland-juno-106-chorus", 7, "org.oscairn.chorus.oscairn-synth-chorus"),
             ("org.oscairn.chorus.roland-ce-1", 8, "org.oscairn.chorus.oscairn-pedal-chorus"),
             ("org.oscairn.chorus.roland-sdd-320", 9, "org.oscairn.chorus.oscairn-dimension"),
+            ("org.oscairn.chorus.yamaha-dynamic-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
+            ("org.oscairn.chorus.yamaha-tempo-phaser", 4, "org.oscairn.chorus.oscairn-phaser"),
+            ("org.oscairn.chorus.yamaha-dynamic-phaser", 4, "org.oscairn.chorus.oscairn-phaser"),
+            ("org.oscairn.chorus.yamaha-gs1-ensemble-tremolo", 10, "org.oscairn.chorus.oscairn-ensemble-tremolo"),
         ],
     );
 }
