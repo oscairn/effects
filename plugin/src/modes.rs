@@ -648,7 +648,7 @@ impl Category for Vocoder {
         name: c"Oscairn FX Vocoder",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.1.0",
+        version: c"0.1.1",
         description: c"A vocoder: the carrier speaks what the modulator, on the second input, says",
         features: &[c"audio-effect", c"filter", c"stereo"],
     };

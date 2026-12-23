@@ -162,17 +162,19 @@ fn the_carrier_speaks_the_modulators_formants() {
     }
 }
 
-/// No second port, a second port with no channels or null ones, and a silent one are the same: silence when all is
-/// wet, and the dry carrier at the dry end of Mix.
+/// No second port, a second port with no channels or null ones, and a silent one are the same: dry carrier at the
+/// default 50/50 Mix, silence when all is wet, and the full dry carrier at the dry end of Mix.
 #[test]
 fn a_host_without_a_modulator_gets_silence_or_the_dry_carrier() {
     let silence = |_: usize| 0.0f32;
     for model in MODELS {
         for modulator in [&[][..], &[None, None], &[Some(&silence as &dyn Fn(usize) -> f32), Some(&silence)]] {
-            let wet = render(&vocoder(model, &[]), 480, &saw, modulator);
-            assert!(wet.iter().flatten().all(|x| x.abs() < 1e-6), "{model}: not silent");
-            let dry = render(&vocoder(model, &[(263, -63.0)]), 480, &saw, modulator);
+            let default_mix = render(&vocoder(model, &[]), 480, &saw, modulator);
+            assert!(default_mix[0][24000..48000].iter().any(|x| x.abs() > 0.05), "{model}: default Mix should pass dry carrier");
+            let wet = render(&vocoder(model, &[(263, 63.0)]), 480, &saw, modulator);
             // From half way, when Mix has moved; the plugin is 16 frames late.
+            assert!((24000..48000).all(|i| wet[0][i].abs() < 1e-6 && wet[1][i].abs() < 1e-6), "{model}: not silent");
+            let dry = render(&vocoder(model, &[(263, -63.0)]), 480, &saw, modulator);
             assert!((24000..48000).all(|i| (dry[0][i] - saw(i - 16)).abs() < 1e-5 && dry[0][i] == dry[1][i]), "{model}: not dry");
         }
     }

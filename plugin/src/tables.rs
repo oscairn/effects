@@ -2781,7 +2781,7 @@ pub const VOCODER: &[Param] = &[
     Param::new(260, "Modulator Gate", 0.0, 1.0, 1.0).module("Vocoder").flags(0x21).priority(6),
     Param::new(261, "HPF Cutoff", 450.0, 16000.0, 11000.0).module("Vocoder").flags(0x20).priority(7),
     Param::new(262, "HPF Level", 0.0, 127.0, 64.0).module("Vocoder").flags(0x21).priority(8),
-    Param::new(263, "Mix", -63.0, 63.0, 63.0).module("Vocoder").flags(0x21).priority(9).role(OSCAIRN_ROLE_MIX),
+    Param::new(263, "Mix", -63.0, 63.0, 0.0).module("Vocoder").flags(0x21).priority(9).role(OSCAIRN_ROLE_MIX),
     Param::new(264, "Modulator Level", -63.0, 24.0, 0.0).module("Vocoder").flags(0x20).priority(10),
     Param::new(265, "Carrier Level", 0.0, 127.0, 127.0).module("Vocoder").flags(0x21).priority(11),
     Param::new(266, "Noise Level", 0.0, 127.0, 0.0).module("Vocoder").flags(0x21).priority(12),

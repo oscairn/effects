@@ -302,7 +302,7 @@ impl<V: Voice> Vocoder<V> {
         self.carrier.to(part(CARRIER, 127.0), n, now);
         // As dense at any rate; the random numbers are even, so their peak is the square root of 3 over their level.
         self.noise.to(NOISE_RMS * math::sqrt(3.0 * self.rate / DESIGN_RATE) * part(NOISE, 0.0), n, now);
-        let (dry, wet) = equal_power(value(p[MIX], -63.0, 63.0, 63.0));
+        let (dry, wet) = equal_power(value(p[MIX], -63.0, 63.0, 0.0));
         self.dry.to(dry, n, now);
         self.wet.to(wet, n, now);
         if now {
