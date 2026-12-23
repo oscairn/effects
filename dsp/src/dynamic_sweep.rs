@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! [`TempoPhaser`], a phaser whose LFO runs in note values, and [`DynamicPhaser`] and [`DynamicFlanger`], whose sweep
-//! follows the level of the sound. The laws are fitted to renders of the reference at 44.1 kHz, in
-//! `data/measurements/tempo-dynamic-control/README.md`.
+//! [`TempoPhaser`], a phaser whose LFO runs in note values, and [`DynamicPhaser`], [`DynamicFlanger`] and
+//! [`DynamicFilter`], whose sweep follows the level of the sound. The laws are fitted to renders of the reference at
+//! 44.1 kHz, in `data/measurements/tempo-dynamic-control/README.md` and `data/measurements/filters-wahs/README.md`.
+use crate::control_filter::{self, Voice};
 use crate::cross::{feedback_gain, tempo_balance, Balance};
 use crate::eq::DESIGN_RATE;
 use crate::flanger::{fade_len, line_len, note_hz, triangle};
-use crate::hall::Ramp;
+use crate::hall::{interp, Ramp};
 use crate::math;
 use crate::oscairn_chorus::{input, read_linear, safe_rate, stepped, tenths_to_samples, value, EqLayout, RampedEq};
+use crate::sections::Moving;
 use crate::{Kernel, BLOCK, MAX_PARAMS};
 
 pub mod tempo_phaser_params {
@@ -42,6 +44,24 @@ pub mod dynamic_params {
     pub const HIGH_GAIN: usize = 13;
     pub const MIX: usize = 14;
     pub const COUNT: usize = 15;
+}
+
+pub mod filter_params {
+    pub const TYPE: usize = 0;
+    pub const SENSITIVITY: usize = 1;
+    pub const LEVEL_OFFSET: usize = 2;
+    pub const RESONANCE: usize = 3;
+    pub const ATTACK: usize = 4;
+    pub const RELEASE: usize = 5;
+    pub const CURVE: usize = 6;
+    pub const DIRECTION: usize = 7;
+    pub const THRESHOLD: usize = 8;
+    pub const LOW_FREQ: usize = 9;
+    pub const LOW_GAIN: usize = 10;
+    pub const HIGH_FREQ: usize = 11;
+    pub const HIGH_GAIN: usize = 12;
+    pub const MIX: usize = 13;
+    pub const COUNT: usize = 14;
 }
 
 const TEMPO_EQ: EqLayout = {
@@ -499,6 +519,124 @@ impl Kernel for DynamicFlanger {
     }
     fn at_rest(&self) -> bool {
         self.d.at_rest()
+    }
+}
+
+// ---- Dynamic Filter ----
+
+/// How a model's sweep turns the Control Filter's cutoff knob.
+pub trait Sweep: Voice {
+    /// How far a level moves the sweep: upward, and downward.
+    const REACH: [f64; 2];
+    /// The knob, 0 to 127, at a position of the sweep from 0 to 1.
+    fn knob(position: f64) -> f64;
+}
+impl Sweep for control_filter::Yamaha {
+    const REACH: [f64; 2] = [0.9, 4.32];
+    fn knob(position: f64) -> f64 {
+        const AT: [f64; 17] = [0., 8., 16., 24., 32., 40., 48., 56., 64., 72., 80., 88., 96., 104., 112., 120., 127.];
+        /// The filter's frequency word at those, on nearly a straight line.
+        const WORD: [f64; 17] =
+            [94., 2030.1, 3996.2, 5898.2, 7734.5, 9506.4, 11213., 12855.2, 14431., 15943.1, 17389.5, 18771., 20086.3, 21338.2, 22524.2, 23646.1, 24572.2];
+        control_filter::knob_at(interp(&AT, &WORD, 127.0 * position))
+    }
+}
+impl Sweep for control_filter::Oscairn {
+    const REACH: [f64; 2] = [2.0; 2];
+    fn knob(position: f64) -> f64 {
+        127.0 * position
+    }
+}
+
+pub struct DynamicFilter<V: Sweep> {
+    d: Dynamics,
+    shape: Shape,
+    resonance: Ramp,
+    resonance_to: f64,
+    filter: Moving<2>,
+    level: f64,
+    voice: core::marker::PhantomData<V>,
+}
+pub type YamahaDynamicFilter = DynamicFilter<control_filter::Yamaha>;
+pub type OscairnDynamicFilter = DynamicFilter<control_filter::Oscairn>;
+
+impl<V: Sweep> DynamicFilter<V> {
+    fn update(&mut self, p: &[f32; MAX_PARAMS], now: bool) {
+        use filter_params as F;
+        let mut q = [0.0; MAX_PARAMS];
+        for (to, from) in [
+            (dynamic_params::SENSITIVITY, F::SENSITIVITY),
+            (dynamic_params::LEVEL_OFFSET, F::LEVEL_OFFSET),
+            (dynamic_params::ATTACK, F::ATTACK),
+            (dynamic_params::RELEASE, F::RELEASE),
+            (dynamic_params::CURVE, F::CURVE),
+            (dynamic_params::DIRECTION, F::DIRECTION),
+            (dynamic_params::THRESHOLD, F::THRESHOLD),
+            (dynamic_params::LOW_FREQ, F::LOW_FREQ),
+            (dynamic_params::LOW_GAIN, F::LOW_GAIN),
+            (dynamic_params::HIGH_FREQ, F::HIGH_FREQ),
+            (dynamic_params::HIGH_GAIN, F::HIGH_GAIN),
+            (dynamic_params::MIX, F::MIX),
+        ] {
+            q[to] = p[from];
+        }
+        self.d.update(&q, |s| 6.737 * fourth(s), 0.89122, now);
+        self.shape.set([stepped(p[F::TYPE], 0, control_filter::STOP, 0), 0], self.d.rate, now);
+        let resonance = value(p[F::RESONANCE], 0.0, 127.0, 16.0);
+        if now || self.resonance_to != resonance {
+            self.resonance_to = resonance;
+            self.resonance.to(resonance, fade_len(self.d.rate), now);
+        }
+    }
+    fn aim(&mut self, position: f64, now: bool) {
+        self.resonance.advance(STEP as i32);
+        let [up, down]: [f64; 2] = core::array::from_fn(|i| V::REACH[i] * (position - LAG[i]).max(0.0));
+        let position = self.d.offset.v + up - self.d.direction.v * (up + down);
+        self.filter.aim(V::design(self.shape.now[0], V::knob(position.clamp(0.0, 1.0)), self.resonance.v, self.d.rate), STEP, now);
+    }
+}
+impl<V: Sweep> Kernel for DynamicFilter<V> {
+    const PARAMS: usize = filter_params::COUNT;
+    fn memory(_rate: f64) -> usize {
+        0
+    }
+    fn new(rate: f64) -> Self {
+        DynamicFilter {
+            d: Dynamics::new(safe_rate(rate)),
+            shape: Shape::default(),
+            resonance: Ramp::default(),
+            resonance_to: 0.0,
+            filter: Moving::new(),
+            level: 0.0,
+            voice: core::marker::PhantomData,
+        }
+    }
+    fn initialize(&mut self, params: &[f32; MAX_PARAMS], _memory: &mut [f32]) {
+        *self = Self::new(self.d.rate);
+        self.update(params, true);
+        self.aim(0.0, true);
+    }
+    fn process(&mut self, params: &[f32; MAX_PARAMS], _tempo: f64, _memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) {
+        self.update(params, false);
+        self.level = 0.0;
+        for i in 0..BLOCK {
+            if i % STEP == 0 {
+                let position = self.d.follow(&mut left[i..i + STEP], &mut right[i..i + STEP]);
+                self.aim(position, false);
+            }
+            self.filter.step();
+            let (dry, wet) = (self.d.dry.next(), self.d.wet.next() * self.shape.next());
+            for (ch, side) in [&mut left[i], &mut right[i]].into_iter().enumerate() {
+                let x = input(*side);
+                let y = self.filter.run(ch, x);
+                self.level = self.level.max(x.abs()).max(y.abs());
+                *side = (dry * x + wet * y).clamp(-V::CEILING, V::CEILING) as f32;
+            }
+        }
+    }
+    /// A high resonance rings on after the input has stopped.
+    fn at_rest(&self) -> bool {
+        self.d.at_rest() && self.level < 1e-7
     }
 }
 

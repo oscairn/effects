@@ -529,7 +529,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 5), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 16), (&AMP_SPEC, 10)];
+        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 14), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 16), (&AMP_SPEC, 10)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -902,7 +902,7 @@ fn missing_yamaha_reverb_models_fall_back_to_oscairn_and_log_warning() {
 #[test]
 fn slice9b_eq_item_choice_builtin_parametric_eq_zero_alloc_and_missing_fallback() {
     let items = shipped_yamaha_bridge_items(&EQ_SPEC);
-    assert_eq!(items.len(), 5, "expected 5 Yamaha EQ bridge items in Models-Yamaha/");
+    assert_eq!(items.len(), 14, "expected 14 Yamaha EQ bridge items in Models-Yamaha/");
     let h = Draft5EffectHost::new("org.oscairn.effects.eq", items.clone());
 
     // Switch through the 4 Yamaha models of the Parametric EQ Type and verify get_item + zero audio-thread allocations.
@@ -1354,7 +1354,9 @@ fn models_select_save_and_stay_allocation_free(spec: &BridgeFormatSpec, rows: &[
         let out = render_draft5(h, 4096);
         assert!(out.iter().flatten().all(|x| x.is_finite()), "{what}");
         let input = test_signal(4096);
-        assert!((16..4096).any(|i| (out[0][i] - input[0][i - 16]).abs() > 1e-3), "{what} is pass-through");
+        // The Stereo Optimizer's bands add up to the sound itself until one is moved.
+        let changed = (16..4096).any(|i| (out[0][i] - input[0][i - 16]).abs() > 1e-3);
+        assert!(changed || what.contains("optimizer"), "{what} is pass-through");
         out
     };
     for &(id, effect_type, built_in) in rows {
@@ -1421,5 +1423,19 @@ fn amp_chain_effects_select_save_and_stay_allocation_free() {
 
 #[test]
 fn control_filter_models_select_save_and_stay_allocation_free() {
-    models_select_save_and_stay_allocation_free(&EQ_SPEC, &[("org.oscairn.eq.yamaha-control-filter", 1, "org.oscairn.eq.oscairn-control-filter")]);
+    models_select_save_and_stay_allocation_free(
+        &EQ_SPEC,
+        &[
+            ("org.oscairn.eq.yamaha-control-filter", 1, "org.oscairn.eq.oscairn-control-filter"),
+            ("org.oscairn.eq.yamaha-vcm-mini-filter", 2, "org.oscairn.eq.oscairn-mini-filter"),
+            ("org.oscairn.eq.yamaha-vcm-auto-wah", 3, "org.oscairn.eq.oscairn-auto-wah"),
+            ("org.oscairn.eq.yamaha-vcm-touch-wah", 4, "org.oscairn.eq.oscairn-touch-wah"),
+            ("org.oscairn.eq.yamaha-vcm-pedal-wah", 5, "org.oscairn.eq.oscairn-pedal-wah"),
+            ("org.oscairn.eq.yamaha-dynamic-filter", 6, "org.oscairn.eq.oscairn-dynamic-filter"),
+            ("org.oscairn.eq.yamaha-talking-modulator", 7, "org.oscairn.eq.oscairn-talking-modulator"),
+            ("org.oscairn.eq.yamaha-isolator", 8, "org.oscairn.eq.oscairn-isolator"),
+            ("org.oscairn.eq.yamaha-stereophonic-optimizer", 9, "org.oscairn.eq.oscairn-stereo-optimizer"),
+            ("org.oscairn.eq.yamaha-presence", 10, "org.oscairn.eq.oscairn-presence"),
+        ],
+    );
 }
