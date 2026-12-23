@@ -36,7 +36,7 @@ pub const SPEAKERS: usize = 12;
 /// The measured distortions, fitted to renders with residuals 72 dB down or better at low level; at every drive the
 /// first six stay 80 dB down. The seventh's filters are as close, but its saturator is a likeness: driven hard, the
 /// residual is only 10 to 30 dB down.
-const DIST: [&Dist; DISTORTIONS] = [
+pub(crate) const DIST: [&Dist; DISTORTIONS] = [
     &Dist {
         a: 100.0,
         b: 1.1,
@@ -107,7 +107,7 @@ const DIST: [&Dist; DISTORTIONS] = [
 ];
 
 const OFF: [f64; 5] = [-60.0; 5];
-const PRE_EQ: [&Eq; PRE_EQS] = [
+pub(crate) const PRE_EQ: [&Eq; PRE_EQS] = [
     &EQ_A,
     &Eq {
         fl: [500.0, 1500.0, 1700.0, 3600.0, 7500.0],
@@ -171,7 +171,7 @@ const PRE_EQ: [&Eq; PRE_EQS] = [
 const fn speaker(low: (f64, f64), pole: (f64, f64), zero: (f64, f64), gain: f64, high: (f64, f64), top: f64) -> Speaker {
     Speaker { low, pole, zero, gain, high, top }
 }
-const SPEAKER: [Speaker; SPEAKERS] = [
+pub(crate) const SPEAKER: [Speaker; SPEAKERS] = [
     SPEAKER_B,
     SPEAKER_A,
     speaker((4949.9, 1.67), (1319.37, 0.84973), (1238.78, 1.6077), 1.17, (69.959, 0.89997), 3799.7),
