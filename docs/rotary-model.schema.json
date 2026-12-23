@@ -84,6 +84,13 @@
         { "type": "null" },
         { "$ref": "#/$defs/cabinet" }
       ]
+    },
+    "enclosure": {
+      "description": "Optional enclosure measured as a whole, replacing the entire wet path: motors that ramp at a constant rate, two horn lines feeding each other, a drum line, fixed reflections and tone shelves. A model has a cabinet or an enclosure, not both.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/enclosure" }
+      ]
     }
   },
   "$defs": {
@@ -201,6 +208,36 @@
         "pre_drive_power": { "description": "Preamp drive gain envelope exponent (0 disables the preamp).", "type": "number", "minimum": 0, "maximum": 4 },
         "pre_drive_out_db": { "description": "Preamp output gain, dB.", "type": "number", "minimum": -48, "maximum": 48 },
         "pre_drive_expand": { "description": "Preamp output gain envelope exponent.", "type": "number", "minimum": 0, "maximum": 4 }
+      }
+    },
+    "enclosure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["horn_lp", "horn_bp", "horn_hp", "horn_cut_hz", "drum_peaks", "drum_lps", "drum_cut_hz", "horn_delay_ms", "horn_sweep_ms", "drum_delay_ms", "drum_sweep_ms", "horn_feedback", "drum_feedback", "horn_reflection", "drum_reflection", "drum_gain", "horn_am", "drum_am", "cross", "spread", "low_db", "high_db", "tone_db"],
+      "properties": {
+        "horn_lp": {"description": "Horn low-pass after the crossover: [Hz, Q].", "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "number", "minimum": 20, "maximum": 20000}, {"type": "number", "minimum": 0.05, "maximum": 50}], "items": false},
+        "horn_bp": {"description": "Horn band-pass, 0 dB at its middle: [Hz, Q].", "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "number", "minimum": 20, "maximum": 20000}, {"type": "number", "minimum": 0.05, "maximum": 50}], "items": false},
+        "horn_hp": {"description": "Horn high-pass: [Hz, Q].", "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "number", "minimum": 20, "maximum": 20000}, {"type": "number", "minimum": 0.05, "maximum": 50}], "items": false},
+        "horn_cut_hz": {"description": "Horn first-order low cut, Hz.", "type": "number", "minimum": 1, "maximum": 2000},
+        "drum_peaks": {"description": "Two drum peak filters: [[Hz, Q, dB], [Hz, Q, dB]], from 20 Hz.", "type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/dip"}},
+        "drum_lps": {"description": "Two drum low-passes: [[Hz, Q], [Hz, Q]].", "type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "number", "minimum": 20, "maximum": 20000}, {"type": "number", "minimum": 0.05, "maximum": 50}], "items": false}},
+        "drum_cut_hz": {"description": "Drum first-order low cut, Hz.", "type": "number", "minimum": 1, "maximum": 2000},
+        "horn_delay_ms": {"description": "The horn's moving taps' middle delay, ms.", "type": "number", "minimum": 0, "maximum": 5},
+        "horn_sweep_ms": {"description": "How far they swing from end to end at Doppler 1, ms.", "type": "number", "minimum": 0, "maximum": 5},
+        "drum_delay_ms": {"description": "The drum's moving tap's middle delay, ms.", "type": "number", "minimum": 0, "maximum": 5},
+        "drum_sweep_ms": {"description": "How far it swings from end to end at Doppler 1, ms.", "type": "number", "minimum": 0, "maximum": 5},
+        "horn_feedback": {"description": "How much of each horn tap goes into the other mouth's line.", "type": "number", "minimum": -0.9, "maximum": 0.9},
+        "drum_feedback": {"description": "How much of the drum tap goes back into its line.", "type": "number", "minimum": -0.9, "maximum": 0.9},
+        "horn_reflection": {"description": "Each horn mouth's fixed reflection: [ms, gain].", "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "number", "minimum": 0, "maximum": 5}, {"type": "number", "minimum": -2, "maximum": 2}], "items": false},
+        "drum_reflection": {"description": "The drum's fixed reflection: [ms, gain].", "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "number", "minimum": 0, "maximum": 5}, {"type": "number", "minimum": -2, "maximum": 2}], "items": false},
+        "drum_gain": {"description": "The drum's moving tap in the mix (the horn's is 1).", "type": "number", "minimum": 0, "maximum": 4},
+        "horn_am": {"description": "The horn's amplitude pattern: [middle gain, swing from end to end at AM 1].", "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "number", "minimum": 0, "maximum": 4}, {"type": "number", "minimum": 0, "maximum": 4}], "items": false},
+        "drum_am": {"description": "The drum's amplitude pattern, the same way.", "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": "number", "minimum": 0, "maximum": 4}, {"type": "number", "minimum": 0, "maximum": 4}], "items": false},
+        "cross": {"description": "How much of a mouth crosses to the other side at Mic Angle 0.", "type": "number", "minimum": 0, "maximum": 1},
+        "spread": {"description": "The 11 Mic Angles (degrees, rising from 0) at even steps of the crossing's fall to none.", "type": "array", "minItems": 11, "maxItems": 11, "items": {"type": "number", "minimum": 0, "maximum": 180}},
+        "low_db": {"description": "Low shelf (400 Hz) at Tone 0.5, dB.", "type": "number", "minimum": -15, "maximum": 15},
+        "high_db": {"description": "High shelf (2 kHz) at Tone 0.5, dB.", "type": "number", "minimum": -15, "maximum": 15},
+        "tone_db": {"description": "How far Tone tilts the shelves each way, dB.", "type": "number", "minimum": 0, "maximum": 15}
       }
     },
     "laws": {

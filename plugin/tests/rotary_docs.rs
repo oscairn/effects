@@ -2,8 +2,8 @@
 //! every parameter row (id, name, min, max, default, unit or labels, hidden) against the plugin's list;
 //! the model defaults table against each shipped JSON model; every field of `Model` and `Cabinet` (name and type,
 //! read from dsp/src/rotary.rs) and each model's value; every schema property against `rotary_model` constants;
-//! and each measured model's laws.
-use oscairn_effects::rotary_model::{self, RotaryModel, CABINET_FIELDS, CABINET_OPTIONAL, DEFAULT_FIELDS, FIELDS, LAWS_FIELDS, SHIPPED_IDS};
+//! and each measured model's laws; the `Enclosure` table against the Roland item.
+use oscairn_effects::rotary_model::{self, RotaryModel, CABINET_FIELDS, CABINET_OPTIONAL, DEFAULT_FIELDS, ENCLOSURE_FIELDS, FIELDS, LAWS_FIELDS, SHIPPED_IDS};
 use oscairn_effects::OscairnRotary;
 use oscairn_effects_dsp::rotary::*;
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
@@ -100,6 +100,7 @@ fn model_value(m: &RotaryModel, field: &str) -> String {
             Some("org.oscairn.rotary.yamaha-rotary-speaker-2") => "Some(RS2)".into(),
             Some(other) => panic!("a cabinet the docs test does not know: {other}"),
         },
+        "enclosure" => m.model.enclosure.map_or("None", |_| "Some").into(),
         _ => panic!("Model.{field} has no value here: add it to model_value"),
     }
 }
@@ -190,6 +191,27 @@ fn the_field_tables_are_the_model_structs() {
     }
 }
 
+/// The Roland VK Rotary's enclosure, from its file.
+fn enclosure() -> Value {
+    let text = fs::read_to_string("../Models-Roland/Roland VK Rotary.orotary-model/model.json").unwrap();
+    serde_json::from_str::<Value>(&text).unwrap()["enclosure"].take()
+}
+
+#[test]
+fn the_enclosure_table_is_the_struct_and_the_roland_item() {
+    let (code, item) = (fields("pub struct Enclosure {"), enclosure());
+    let doc = rows(|c| c.starts_with("Enclosure."));
+    assert_eq!(code.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ENCLOSURE_FIELDS, "the reader's fields are the struct's");
+    assert_eq!(doc.len(), code.len());
+    for ((name, ty), c) in code.iter().zip(&doc) {
+        assert_eq!((c[0].as_str(), &c[1]), (format!("Enclosure.{name}").as_str(), ty));
+        // The table shows tuples; the file has arrays.
+        let shown: Value = serde_json::from_str(&c[2].replace('(', "[").replace(')', "]")).unwrap();
+        let numbers = |v: &Value| v.to_string().split([',', '[', ']']).filter(|x| !x.is_empty()).map(|x| x.parse::<f64>().unwrap()).collect::<Vec<_>>();
+        assert_eq!(numbers(&shown), numbers(&item[name]), "Enclosure.{name}: value");
+    }
+}
+
 #[test]
 fn the_schema_covers_every_reader_field() {
     let schema: Value = serde_json::from_str(&fs::read_to_string("../docs/rotary-model.schema.json").unwrap()).unwrap();
@@ -201,6 +223,9 @@ fn the_schema_covers_every_reader_field() {
     assert_eq!(keys(&schema["$defs"]["cabinet"]["properties"]), CABINET_FIELDS.into_iter().collect::<BTreeSet<_>>(), "cabinet schema properties");
     let req = schema["$defs"]["cabinet"]["required"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect::<BTreeSet<_>>();
     assert_eq!(req, CABINET_FIELDS.into_iter().filter(|f| !CABINET_OPTIONAL.contains(f)).collect::<BTreeSet<_>>(), "cabinet schema required");
+    assert_eq!(keys(&schema["$defs"]["enclosure"]["properties"]), ENCLOSURE_FIELDS.into_iter().collect::<BTreeSet<_>>(), "enclosure schema properties");
+    let req = schema["$defs"]["enclosure"]["required"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect::<BTreeSet<_>>();
+    assert_eq!(req, ENCLOSURE_FIELDS.into_iter().collect::<BTreeSet<_>>(), "enclosure schema required");
     assert_eq!(keys(&schema["$defs"]["laws"]["properties"]), LAWS_FIELDS.into_iter().collect::<BTreeSet<_>>(), "laws schema properties");
     // Every `Model` and `Cabinet` struct field is also in the schema.
     for (name, _) in fields("pub struct Model {") {

@@ -168,11 +168,19 @@ const PREV_VCM_OVERDRIVE: Cabinet = Cabinet {
 };
 
 const PREV_MODELS: [Model; 5] = [
-    Model { horn_radius: 0.192, drum_radius: 0.22, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None },
-    Model { horn_radius: 0.20, drum_radius: 0.15, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None },
-    Model { horn_radius: 0.131, drum_radius: 0.1829, horn_squarings: 2, drum_squarings: 0, cabinet_q: 0.7, cabinet: Some(PREV_VCM) },
-    Model { horn_radius: 0.01, drum_radius: 0.0568, horn_squarings: 2, drum_squarings: 0, cabinet_q: 0.7, cabinet: Some(PREV_VCM_CLASSIC) },
-    Model { horn_radius: 0.0095, drum_radius: 0.0193, horn_squarings: 2, drum_squarings: 0, cabinet_q: 0.7, cabinet: Some(PREV_VCM_OVERDRIVE) },
+    Model { horn_radius: 0.192, drum_radius: 0.22, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None, enclosure: None },
+    Model { horn_radius: 0.20, drum_radius: 0.15, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None, enclosure: None },
+    Model { horn_radius: 0.131, drum_radius: 0.1829, horn_squarings: 2, drum_squarings: 0, cabinet_q: 0.7, cabinet: Some(PREV_VCM), enclosure: None },
+    Model { horn_radius: 0.01, drum_radius: 0.0568, horn_squarings: 2, drum_squarings: 0, cabinet_q: 0.7, cabinet: Some(PREV_VCM_CLASSIC), enclosure: None },
+    Model {
+        horn_radius: 0.0095,
+        drum_radius: 0.0193,
+        horn_squarings: 2,
+        drum_squarings: 0,
+        cabinet_q: 0.7,
+        cabinet: Some(PREV_VCM_OVERDRIVE),
+        enclosure: None,
+    },
 ];
 
 fn tempdir(tag: &str) -> PathBuf {
@@ -250,6 +258,12 @@ fn with(extra: &str) -> String {
 #[test]
 fn hostile_json_is_refused() {
     let studio = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha/Yamaha VCM Studio.orotary-model/model.json")).unwrap();
+    let roland = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Roland/Roland VK Rotary.orotary-model/model.json")).unwrap();
+    let vk = |change: fn(&mut serde_json::Value)| {
+        let mut v: serde_json::Value = serde_json::from_str(&roland).unwrap();
+        change(&mut v["enclosure"]);
+        v.to_string()
+    };
     let cases = [
         ("".to_string(), "not valid JSON"),
         ("{".to_string(), "not valid JSON"),
@@ -301,6 +315,22 @@ fn hostile_json_is_refused() {
             "expected [hz, q, db]",
         ),
         (studio.replace(r#""drum_mono": true"#, r#""drum_mono": 1"#), "not a boolean"),
+        (vk(|e| e["horn_feedback"] = 1.0.into()), "-0.9 to 0.9"),
+        (vk(|e| e["horn_lp"] = serde_json::json!([3429.8])), "array of 2 numbers"),
+        (vk(|e| e["drum_lps"] = serde_json::json!([[1987.1, 0.7]])), "array of 2 filters"),
+        (vk(|e| e["drum_peaks"][0][0] = 0.0.into()), "under 20 Hz"),
+        (vk(|e| e["spread"][1] = 0.0.into()), "does not rise"),
+        (vk(|e| e["spread"] = serde_json::json!([0.0])), "array of 11"),
+        (vk(|e| e["extra"] = 1.into()), "unknown field `extra`"),
+        (vk(|e| drop(e.as_object_mut().unwrap().remove("cross"))), "no `cross`"),
+        (
+            {
+                let mut v: serde_json::Value = serde_json::from_str(&studio).unwrap();
+                v["enclosure"] = serde_json::from_str::<serde_json::Value>(&roland).unwrap()["enclosure"].take();
+                v.to_string()
+            },
+            "not both",
+        ),
         (studio.replace(r#""pre_drive_expand": 0.0"#, r#""pre_drive_expand": 0.0, "extra": 1"#), "unknown field `extra`"),
     ];
     for (text, want) in cases {

@@ -542,7 +542,7 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 5.0 | 1.0 | yes | Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha G Chorus (Chorus), 2 Yamaha SPX Chorus (Chorus), 3 Yamaha 2 Modulator (Dual Modulator), 4 Yamaha Symphonic (Chorus), 5 Yamaha Ensemble Detune (Detune). |
-| 2 | Type | 0.0 | 6.0 | 0.0 | yes | Chorus, Dual Modulator, Detune, Flanger, Phaser, Pitch Shifter, Tech Modulation | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter, 6 Tech Modulation. |
+| 2 | Type | 0.0 | 9.0 | 0.0 | yes | Chorus, Dual Modulator, Detune, Flanger, Phaser, Pitch Shifter, Tech Modulation, Synth Chorus, Pedal Chorus, Dimension | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter, 6 Tech Modulation, 7 Synth Chorus, 8 Pedal Chorus, 9 Dimension. |
 | 256 | LFO Speed | 0.0 | 39.709999084472656 | 0.21028518676757812 | no | 0.00 Hz to 39.71 Hz | Yamaha G Chorus | no | no | Yamaha G Chorus LFO Speed control. |
 | 257 | PM Depth | 0.0 | 127.0 | 54.0 | yes | 0 to 127 | Yamaha G Chorus | no | no | Yamaha G Chorus PM Depth control. |
 | 258 | Feedback | -63.0 | 63.0 | 9.0 | yes | -63 to 63 | Yamaha G Chorus | no | no | Yamaha G Chorus Feedback control. |
@@ -681,6 +681,19 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | 3083 | High Damp | 0.10000000149011612 | 1.0 | 0.10000000149011612 | no | 0.1 to 1.0 | Tech Modulation | no | no | Tech Modulation High Damp: the highs in each repeat; lower dies away darker. |
 | 3084 | High Damp Offset R | -0.8999999761581421 | 0.8999999761581421 | 0.0 | no | -0.9 to 0.9 | Tech Modulation | no | no | Tech Modulation High Damp Offset R: what the right side adds to High Damp. |
 | 3085 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Tech Modulation | no | no | Tech Modulation Mix: dry (-63) to effect (63). |
+| 3328 | Chorus Mode | 0.0 | 4.0 | 0.0 | yes | I, II, I+II, III, IV | Synth Chorus | no | no | Synth Chorus Chorus Mode: the chorus button: rate, depth and delay; III and IV are a faster, deeper pair. |
+| 3329 | Noise | 0.0 | 127.0 | 3.0 | yes | 0 to 127 | Synth Chorus | no | no | Synth Chorus Noise: the lines' hiss, swelling with the sweep; 0 is none. |
+| 3330 | Balance | 0.0 | 100.0 | 50.0 | yes | 0 to 100 | Synth Chorus | no | no | Synth Chorus Balance: the dry sound (0) against the effect (100), both full at 50. |
+| 3331 | Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Synth Chorus | no | no | Synth Chorus Level: the output level. |
+| 3584 | Intensity | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Pedal Chorus | no | no | Pedal Chorus Intensity: how fast the sweep runs, its depth and level with it. |
+| 3585 | Low | -15.0 | 15.0 | 0.0 | no | -15.0 dB to 15.0 dB | Pedal Chorus | no | no | Pedal Chorus Low: the low shelf's gain. |
+| 3586 | High | -15.0 | 15.0 | 0.0 | no | -15.0 dB to 15.0 dB | Pedal Chorus | no | no | Pedal Chorus High: the high shelf's gain. |
+| 3587 | Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Pedal Chorus | no | no | Pedal Chorus Level: the output level. |
+| 3840 | Dimension Mode | 0.0 | 6.0 | 0.0 | yes | 1, 2, 3, 4, 1+4, 2+4, 3+4 | Dimension | no | no | Dimension Dimension Mode: the button, or pair of buttons, held down. |
+| 3841 | Low | -15.0 | 15.0 | 0.0 | no | -15.0 dB to 15.0 dB | Dimension | no | no | Dimension Low: the low shelf's gain. |
+| 3842 | High | -15.0 | 15.0 | 0.0 | no | -15.0 dB to 15.0 dB | Dimension | no | no | Dimension High: the high shelf's gain. |
+| 3843 | Effect Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Dimension | no | no | Dimension Effect Level: how much of the two lines is heard. |
+| 3844 | Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Dimension | no | no | Dimension Level: the output level. |
 
 ## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
 
