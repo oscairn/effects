@@ -12,6 +12,7 @@ pub struct Framed<K: Kernel> {
     rate: f64,
     in_l: [f32; BLOCK],
     in_r: [f32; BLOCK],
+    side: [[f32; BLOCK]; 2],
     out_l: [f32; BLOCK],
     out_r: [f32; BLOCK],
     pos: usize,
@@ -33,6 +34,7 @@ impl<K: Kernel> Framed<K> {
             rate,
             in_l: [0.0; BLOCK],
             in_r: [0.0; BLOCK],
+            side: [[0.0; BLOCK]; 2],
             out_l: [0.0; BLOCK],
             out_r: [0.0; BLOCK],
             pos: 0,
@@ -51,6 +53,7 @@ impl<K: Kernel> Framed<K> {
     pub fn clear(&mut self) {
         self.in_l = [0.0; BLOCK];
         self.in_r = [0.0; BLOCK];
+        self.side = [[0.0; BLOCK]; 2];
         self.out_l = [0.0; BLOCK];
         self.out_r = [0.0; BLOCK];
         self.pos = 0;
@@ -66,11 +69,12 @@ impl<K: Kernel> Framed<K> {
     }
     /// Input waits in the block buffer.
     pub fn holds_input(&self) -> bool {
-        sound(&self.in_l[..self.pos], &self.in_r[..self.pos])
+        sound(&self.in_l[..self.pos], &self.in_r[..self.pos]) || sound(&self.side[0][..self.pos], &self.side[1][..self.pos])
     }
     /// Frames through in place: each input frame goes into the block, the frame `BLOCK` earlier comes out. Returns
-    /// whether every input frame was silent.
-    pub fn run(&mut self, tempo: f64, memory: &mut [f32], left: &mut [f32], right: &mut [f32]) -> bool {
+    /// whether every input frame was silent. `side` is the side input, as long as the main one, for a kernel that has
+    /// one ([`Kernel::side`]): what it holds of it shows in [`Kernel::at_rest`].
+    pub fn run(&mut self, tempo: f64, memory: &mut [f32], side: Option<[&[f32]; 2]>, left: &mut [f32], right: &mut [f32]) -> bool {
         let mut silent = true;
         let mut i = 0;
         while i < left.len() {
@@ -81,6 +85,11 @@ impl<K: Kernel> Framed<K> {
             self.in_r[p..p + n].copy_from_slice(r);
             l.copy_from_slice(&self.out_l[p..p + n]);
             r.copy_from_slice(&self.out_r[p..p + n]);
+            if let Some(side) = side {
+                for (held, side) in self.side.iter_mut().zip(side) {
+                    held[p..p + n].copy_from_slice(&side[i..i + n]);
+                }
+            }
             silent = silent && !sound(&self.in_l[p..p + n], &self.in_r[p..p + n]);
             i += n;
             self.pos += n;
@@ -96,6 +105,7 @@ impl<K: Kernel> Framed<K> {
         let input = self.in_l.iter().zip(&self.in_r).fold(false, |any, (a, b)| any | (a.abs() > 0.0) | (b.abs() > 0.0));
         self.out_l = self.in_l;
         self.out_r = self.in_r;
+        self.kernel.side(&self.side[0], &self.side[1]);
         self.kernel.process(&self.params, tempo, memory, &mut self.out_l, &mut self.out_r);
         let output = self.out_l.iter().zip(&self.out_r).fold(false, |any, (a, b)| any | (a.abs() >= 1e-7) | (b.abs() >= 1e-7));
         // Quiet: no input, output below -140 dBFS and the kernel at rest, for the kernel's quiet time.

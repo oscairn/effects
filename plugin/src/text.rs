@@ -19,6 +19,8 @@ pub enum Fmt {
     Percent,
     /// 2^value seconds, with milliseconds below one second and "0s" at the minimum.
     Log2Seconds,
+    /// A name for every value below an edge, another format from there on.
+    Below(f64, &'static str, &'static Fmt),
     /// Not reproduced yet: the SDK's own text.
     Unported,
 }
@@ -68,6 +70,8 @@ impl Fmt {
                 Some(format!("{dval:.2} Hz"))
             }
             Fmt::Labels(names) => names.get((value.round() - min).max(0.0) as usize).map(|s| (*s).to_owned()),
+            Fmt::Below(edge, name, _) if value < *edge => Some((*name).to_owned()),
+            Fmt::Below(_, _, fmt) => fmt.text(min, max, value),
             Fmt::Unported => None,
         }
     }

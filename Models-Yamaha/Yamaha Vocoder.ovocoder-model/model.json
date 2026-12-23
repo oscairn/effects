@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.vocoder-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.vocoder.yamaha-vocoder",
+    "name": "Yamaha Vocoder",
+    "description": "Compiled kernel bridge for the Yamaha Vocoder model.",
+    "tags": [
+      "yamaha",
+      "vocoder"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 0
+    }
+  },
+  "type": "Vocoder",
+  "kernel": "vocoder"
+}

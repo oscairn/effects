@@ -13,7 +13,7 @@ verified by measurement. Unless marked, a table row of "Today" is a fact and a "
 - Every effect type has a built-in neutral model named **Oscairn**, giving built-in Oscairn models full feature parity
   with maker models. Maker emulations (Yamaha SPX Hall, REV-X Hall, ...) are models, as in MAME.
 - Models are library items of type `org.oscairn.effects.<effect>-model` (`reverb-model`, `delay-model`, `eq-model`,
-  `dynamics-model`, `chorus-model`, `tremolo-model`, `amp-model`, `rotary-model`), found by type through the host's
+  `dynamics-model`, `chorus-model`, `tremolo-model`, `amp-model`, `vocoder-model`, `rotary-model`), found by type through the host's
   listing call and chosen with the host's item picker. A picker has its own id and a `fits` filter on a stepped
   parameter's integer value, e.g. `"fits":{"mode":4}`.
 - Maker models ship in separate packages from this repository (`TAG_PREFIX=yamaha-v` for `org.oscairn.effects.yamaha`),
@@ -243,6 +243,13 @@ Yamaha US High Gain (set 18) and Yamaha British Legend (set 7, the Lead Stack's 
 and Tone Shift does nothing) are Lead Stacks (`high_gain_head.rs`), and Yamaha Multi FX Full (set 19, `multi_fx.rs`) is an
 Amp: the whole chain of which Yamaha Multi FX has the settings that were modelled first.
 
+### Vocoder (`org.oscairn.effects.vocoder`, `vocoder-model`)
+
+Made after this design, so it never had a Mode. It is one effect, so it has no Type parameter either: its state and its
+items name Type 0, "Vocoder", and its picker has no filter. The neutral model and Yamaha Vocoder share parameter set 1
+(`dsp/src/vocoder.rs`). It is the only plugin with a second input port: the kernel gets it through `Kernel::side`, one
+block before each `process`, and `Category::AUDIO_INPUTS` names the ports.
+
 ### Oscairn Rotary (`org.oscairn.rotary`, `rotary-model`)
 
 Not a mode plugin: parameter id 1 "Model" (0-255) already picks a model by index (`docs/models.md`).
@@ -393,7 +400,7 @@ unchanged id; once a model's data version lands, its compiled maker kernel can b
 **`org.oscairn.effects`** (today `PACKAGE_ID` in `release/release.conf`, `TAG_PREFIX=v`, version 0.4.1): holds the
 plugins, their layouts, the type declarations in a required `library` part with only `Types/` (RFC 0052: the type is
 known with every model part off), the neutral items that are data (the rotary's Custom), and the compiled Oscairn
-models. It declares the eight types `org.oscairn.effects.<kind>-model` (suffix lengths in RFC 0052, all within the
+models. It declares the nine types `org.oscairn.effects.<kind>-model` (suffix lengths in RFC 0052, all within the
 16-character limit). Layouts gain an `item-picker` element per plugin (`"type"`, `"filter": {"field": "type", "param":
 <Type id>}`, `none` default `Oscairn`).
 
@@ -429,7 +436,7 @@ Each is one pull request, in this order, with tests that fail with the code brok
 2. **Model registry in code.** One `(type, model id, name, parameter set, kernel)` list replaces `Category::MODES`;
    the plugin plays through it; the choice is kept in the plugin and in a state body. Done when: same as 1, plus a
    test that a state body round-trips and that an old state and its migrated body render the same.
-3. **Types package part.** The `library` part with `Types/` for the eight types; `manifest.py`, `release.yml` and
+3. **Types package part.** The `library` part with `Types/` for the nine types; `manifest.py`, `release.yml` and
    `release/check_deps.py` handle it; the PR's release dry run builds it. Done when: the dry-run manifest lists the
    part and the types' IDs and suffixes pass the length rule.
 4. **The Yamaha package, with the rotary models only.** Second release config, a manifest run for it, tag `yamaha-v...`,

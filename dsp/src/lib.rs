@@ -87,6 +87,7 @@ pub mod tech_modulation;
 pub mod tremolo_rotary;
 pub mod turntable;
 pub mod two_channel_combo;
+pub mod vocoder;
 pub mod wah;
 pub mod wave_folder;
 mod wave_folder_patterns;
@@ -107,6 +108,8 @@ pub trait Kernel {
     fn new(rate: f64) -> Self;
     /// As constructed: memory cleared, filters and ramps at rest, the parameters taken at once.
     fn initialize(&mut self, params: &[f32; MAX_PARAMS], memory: &mut [f32]);
+    /// The side input's next block (a vocoder's modulator), before `process`; for the kernels that have one.
+    fn side(&mut self, _left: &[f32; BLOCK], _right: &[f32; BLOCK]) {}
     /// One block in place; `tempo` in BPM.
     fn process(&mut self, params: &[f32; MAX_PARAMS], tempo: f64, memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]);
     /// How long the output may stay silent while it still holds sound (the longest gap between echoes).

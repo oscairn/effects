@@ -19,6 +19,7 @@ const PLUGINS: &[&str] = &[
     "org.oscairn.effects.tremolo-rotary",
     "org.oscairn.effects.chorus",
     "org.oscairn.effects.amp-chain",
+    "org.oscairn.effects.vocoder",
 ];
 
 fn params_ext(h: &Harness) -> &clap_plugin_params {
@@ -88,8 +89,8 @@ fn registry_is_single_source_of_truth_for_all_plugins() {
         assert!(!reg.is_empty(), "{plugin_id} registry is empty");
 
         let h = Harness::new(&clap_entry, &CString::new(plugin_id).unwrap(), 48000.0, 4096).unwrap();
-        let type_info = param_info_by_id(&h, TYPE_PARAM_ID);
-        let max_type = type_info.max_value as u32;
+        // The vocoder is one Type and has no parameter for it.
+        let max_type = if plugin_id == "org.oscairn.effects.vocoder" { 0 } else { param_info_by_id(&h, TYPE_PARAM_ID).max_value as u32 };
 
         // Every Type value 0..=max_type has a default model in the registry.
         for t in 0..=max_type {
@@ -119,7 +120,7 @@ fn registry_is_single_source_of_truth_for_all_plugins() {
             total += 1;
         }
     }
-    assert_eq!(total, 168, "34 models that were Modes, 9 neutral ones for their Types, and 125 that never were Modes");
+    assert_eq!(total, 170, "34 models that were Modes, 9 neutral ones for their Types, and 127 that never were Modes");
     assert!(models("org.oscairn.unknown").is_none());
 }
 
@@ -167,7 +168,7 @@ fn state_body_round_trips_and_renders_identically_to_legacy_state() {
 fn writing_type_param_switches_cleanly_and_preserves_model_within_same_type() {
     // 1. Across every plugin and every Type value, writing id 2 selects the default model for that Type,
     //    updates Mode (id 1) and the saved MDL2 body, and renders identically to a fresh instance on that model.
-    for &plugin_id in PLUGINS {
+    for &plugin_id in PLUGINS.iter().filter(|p| **p != "org.oscairn.effects.vocoder") {
         let h_info = Harness::new(&clap_entry, &CString::new(plugin_id).unwrap(), 48000.0, 4096).unwrap();
         let max_type = param_info_by_id(&h_info, TYPE_PARAM_ID).max_value as u32;
         if max_type == 0 {

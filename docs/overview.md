@@ -1,6 +1,6 @@
 # Oscairn Effects
 
-Oscairn Effects (`org.oscairn.effects`) is the official suite of nine CLAP audio effects for Oscairn, covering reverb, delay, EQ, dynamics, modulation, rotary speakers, and guitar/keyboard amp chains.
+Oscairn Effects (`org.oscairn.effects`) is the official suite of ten CLAP audio effects for Oscairn, covering reverb, delay, EQ, dynamics, modulation, vocoding, rotary speakers, and guitar/keyboard amp chains.
 
 ## What it does
 
@@ -13,12 +13,13 @@ The Effects package provides the everyday mixing tools and character processors 
 - **Oscairn FX Chorus** (`org.oscairn.effects.chorus`) — chorus, symphonic, dual-modulator, and ensemble detune modes, plus dedicated Flanger, Phaser, Pitch Shifter, Tech Modulation, Synth Chorus, Pedal Chorus, Dimension and Ensemble Tremolo types.
 - **Oscairn FX Tremolo & Rotary** (`org.oscairn.effects.tremolo-rotary`) — tremolo, stereo auto-pan, and rotary speaker modulation, plus Ring Modulator, Dynamic Ring Modulator, Envelope Ring Modulator, Auto Synth, Spiral Phaser and Spiral Flanger types.
 - **Oscairn FX Amp Chain** (`org.oscairn.effects.amp-chain`) — multi-effects, combo, lead and simulated amplifiers for electric pianos, organs, clavs, and guitars, plus Lo-Fi, Harmonic Enhancer, Comp Distortion Delay, Comp Distortion, Bit Crusher, Wave Folder, Modulated Drive, Turntable and Booster types.
+- **Oscairn FX Vocoder** (`org.oscairn.effects.vocoder`) — a filter-bank vocoder with a second stereo input for the modulator: formant shift, ten band gains, consonants passed beside the bands, and noise for whispering.
 - **Oscairn Delay** (`org.oscairn.delay`) — lightweight, clean stereo feedback delay.
 - **Oscairn Rotary** (`org.oscairn.rotary`) — dedicated dual-rotor rotary speaker cabinet built specifically for organ and electric piano chains.
 
 ## How it works
 
-All nine plugins are shipped together in a single, zero-allocation real-time audio bundle designed for low-latency live performance:
+All ten plugins are shipped together in a single, zero-allocation real-time audio bundle designed for low-latency live performance:
 
 - **Type & Mode selection** — each multi-mode effect lets you choose a processing **Type** or **Mode** (such as Hall vs. Plate reverb, or Chorus vs. Flanger vs. Phaser) and exposes the controls tailored to that processor.
 - **Dedicated Rotary Speaker (`org.oscairn.rotary`)** — splits the incoming signal at an adjustable crossover into a high-frequency horn rotor and a low-frequency drum rotor, each with independent slow/fast speeds, acceleration and braking inertia, Doppler pitch shift, amplitude modulation, dual-microphone placement (distance and angle), cabinet tone, and per-rotor amplifier drive.
