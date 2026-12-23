@@ -55,7 +55,19 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.eq",
-        types: &["Parametric EQ", "Control Filter"], // Q4: unified Parametric EQ Type across all 4 modes
+        types: &[
+            "Parametric EQ",
+            "Control Filter",
+            "Mini Filter",
+            "Auto Wah",
+            "Touch Wah",
+            "Pedal Wah",
+            "Dynamic Filter",
+            "Talking Modulator",
+            "Isolator",
+            "Stereo Optimizer",
+            "Presence",
+        ], // Q4: unified Parametric EQ Type across all 4 modes
         default_mode: 1,
         default_type: 0,
         modes: &[

@@ -5,11 +5,10 @@
 //! The Yamaha model is a digital state-variable filter, its cutoff scale, resonance and extra poles read off the
 //! reference's own responses (`data/measurements/filter-mod-distortion/README.md`).
 use crate::cross::tempo_balance;
-use crate::eq::DESIGN_RATE;
 use crate::hall::{interp, Ramp};
 use crate::math::{self, PI};
 use crate::oscairn_chorus::{safe_rate, stepped, value};
-use crate::sections::{bilinear, scaled, second_order, Cascade, Section, UNITY};
+use crate::sections::{bilinear, scaled, second_order, tuned, Cascade, Section, UNITY};
 use crate::{Kernel, BLOCK, MAX_PARAMS};
 
 /// The parameters, in order.
@@ -27,6 +26,9 @@ const LOW_12: i64 = 0;
 const LOW_18: i64 = 1;
 const LOW_24: i64 = 2;
 const HIGH: i64 = 3;
+pub(crate) const BAND: i64 = 4;
+/// The Dynamic Filter's alone.
+pub(crate) const STOP: i64 = 5;
 
 const FADE_SECONDS: f64 = 0.005;
 const BUTTERWORTH: f64 = 0.5 * math::SQRT_2;
@@ -35,7 +37,7 @@ const BUTTERWORTH: f64 = 0.5 * math::SQRT_2;
 pub trait Voice {
     /// The output is held within this.
     const CEILING: f64;
-    /// The filter for a type and its cutoff and resonance, 0 to 127 each.
+    /// The filter for a type (0 to 5) and its cutoff and resonance, 0 to 127 each.
     fn design(kind: i64, cutoff: f64, resonance: f64, rate: f64) -> [Section; 2];
 }
 
@@ -62,15 +64,9 @@ const EXTRA: [f64; 23] = [
     0.93656,
 ];
 
-/// A section at 44.1 kHz moved to `rate`, matched at its own poles' frequency, so a resonance stays in tune.
-fn tuned(s: Section, rate: f64) -> Section {
-    if rate == DESIGN_RATE {
-        return s;
-    }
-    let t = math::sqrt((1.0 + s[3] + s[4]) / (1.0 - s[3] + s[4]));
-    let k = t / math::tan(math::atan(t) * DESIGN_RATE / rate);
-    let analog = |p0: f64, p1: f64, p2: f64| [p0 + p1 + p2, 2.0 * (p0 - p2) * k, (p0 - p1 + p2) * k * k];
-    bilinear(analog(s[0], s[1], s[2]), analog(1.0, s[3], s[4]))
+/// The cutoff knob that sets a frequency word.
+pub(crate) fn knob_at(word: f64) -> f64 {
+    interp(&WORD.map(math::sqrt)[..36], &CUTOFF[..36], math::sqrt(word))
 }
 
 impl Voice for Yamaha {
@@ -79,7 +75,7 @@ impl Voice for Yamaha {
         let root = interp(&CUTOFF, &WORD.map(math::sqrt), cutoff);
         let f0 = root * root / 32768.0;
         let damping = math::powf(2.0, (16.0 - resonance) / 16.0);
-        let widened = if kind == HIGH {
+        let widened = if kind == HIGH || kind == STOP {
             damping
         } else {
             let more = math::powf(0.012 + 0.003429 * cutoff, 2.0).max(0.0004);
@@ -101,7 +97,8 @@ impl Voice for Yamaha {
             LOW_18 => [low, [extra, 0.0, 0.0, -pole, 0.0]],
             LOW_24 => [low, [extra * extra * (1.0 - dull), extra * extra * dull, 0.0, -2.0 * pole, pole * pole]],
             HIGH => [core([1.0, -2.0, 1.0], unity), [0.0, 1.0 - dull, dull, 0.0, 0.0]],
-            _ => [core([0.0, 1.0, -1.0], 2.0 * f * unity), [1.0 - dull, dull, 0.0, 0.0, 0.0]],
+            BAND => [core([0.0, 1.0, -1.0], 2.0 * f * unity), [1.0 - dull, dull, 0.0, 0.0, 0.0]],
+            _ => [core([1.0, f * f - 2.0, 1.0], unity), [0.0, 1.0 - dull, dull, 0.0, 0.0]],
         };
         pair.map(|s| tuned(s, rate))
     }
@@ -120,10 +117,14 @@ impl Voice for Oscairn {
             LOW_18 => [low(peak), [k / (1.0 + k), k / (1.0 + k), 0.0, (k - 1.0) / (k + 1.0), 0.0]],
             LOW_24 => [low(1.3066 * peak), low(0.5412)],
             HIGH => [second_order(hz, BUTTERWORTH * peak, true, rate), UNITY],
-            _ => {
+            BAND => {
                 let q = BUTTERWORTH * peak;
                 // Unity at the centre at resonance 0, and louder by only half of what the resonance adds.
                 [scaled(bilinear([0.0, k / q, 0.0], [k * k, k / q, 1.0]), math::sqrt(peak)), UNITY]
+            }
+            _ => {
+                let q = BUTTERWORTH * peak;
+                [bilinear([k * k, 0.0, 1.0], [k * k, k / q, 1.0]), UNITY]
             }
         }
     }

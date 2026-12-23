@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.eq-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.eq.yamaha-presence",
+    "name": "Yamaha Presence",
+    "description": "Compiled kernel bridge for the Yamaha Presence model.",
+    "tags": [
+      "yamaha",
+      "eq"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 10
+    }
+  },
+  "type": "Presence",
+  "kernel": "presence"
+}
