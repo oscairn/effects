@@ -21,7 +21,8 @@ the schema, the shipped files in `Models/` and `Models-Yamaha/` and the code dis
 `plugin/tests/docs.rs` fails when the shipped models or the fields below disagree with `Models/*.json` and `Models-Yamaha/*.json`,
 `SHIPPED_IDS`, `ROTOR_FIRST` and `ROTOR_COUNT`.
 
-Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates.
+Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates. Roland and VK are trademarks of Roland Corporation, which
+is not affiliated with Oscairn and does not endorse it either.
 
 ## Shipped models
 
@@ -39,6 +40,10 @@ in its file (`cabinet.laws` holds the tone, drive and horn speed-up laws), so th
 | 4 | Yamaha VCM Overdrive | `org.oscairn.rotary.yamaha-vcm-overdrive` | `Models-Yamaha/Yamaha VCM Overdrive.orotary-model/model.json` | the same reference, type Overdrive (`data/measurements/vcm-rotary-gaps`) |
 | 5 | Yamaha Rotary Speaker 1 | `org.oscairn.rotary.yamaha-rotary-speaker-1` | `Models-Yamaha/Yamaha Rotary Speaker 1.orotary-model/model.json` | measured from renders of Yamaha's Rotary Speaker 1 (type `06 20`) |
 | 6 | Yamaha Rotary Speaker 2 | `org.oscairn.rotary.yamaha-rotary-speaker-2` | `Models-Yamaha/Yamaha Rotary Speaker 2.orotary-model/model.json` | measured from renders of Yamaha's Rotary Speaker 2 (type `06 30`) |
+
+The package `org.oscairn.effects.roland` adds the models in `Models-Roland/`: the Roland VK Rotary
+(`org.oscairn.rotary.roland-vk-rotary`, `data/measurements/roland-rotary`) and the items of three compiled chorus kernels
+(`data/measurements/bbd-chorus`). The rotary lists its one after the shipped models.
 
 ## The fields
 

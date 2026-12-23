@@ -14,7 +14,7 @@ tests/     states/: the saved states of every published Effects version (from os
 release/   the release manifest and its RFC 0043 claims
 ```
 
-Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates.
+Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation; Roland, JUNO, VK, CE-1, SDD-320 and Dimension D are trademarks of Roland Corporation. Oscairn is not affiliated with or endorsed by either; the names only say which instrument's effect a mode emulates.
 
 ## Plugins
 
@@ -25,9 +25,12 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 | Oscairn FX EQ | `org.oscairn.effects.eq` | modes 1-4: Yamaha VCM EQ 501, Two-band, Three-band, Master EQ; and the Type Control Filter: Oscairn, Yamaha Control Filter |
 | Oscairn FX Dynamics | `org.oscairn.effects.dynamics` | modes 1-2: Yamaha VCM Compressor 376, Yamaha Classic Compressor; and the Type Multiband Compressor: Oscairn, Yamaha Multi Band Comp |
 | Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo |
-| Oscairn FX Chorus | `org.oscairn.effects.chorus` | modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune; and the Types Flanger: Oscairn, Yamaha VCM Flanger, Yamaha Classic Flanger, Yamaha Tempo Flanger, Phaser: Oscairn, Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono, Pitch Shifter: Oscairn, Yamaha Pitch Change, and Tech Modulation: Oscairn, Yamaha Tech Modulation |
+| Oscairn FX Chorus | `org.oscairn.effects.chorus` | modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune; and the Types Flanger: Oscairn, Yamaha VCM Flanger, Yamaha Classic Flanger, Yamaha Tempo Flanger, Phaser: Oscairn, Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono, Pitch Shifter: Oscairn, Yamaha Pitch Change, Tech Modulation: Oscairn, Yamaha Tech Modulation, Synth Chorus: Oscairn, Roland Juno-106 Chorus, Pedal Chorus: Oscairn, Roland CE-1, and Dimension: Oscairn, Roland SDD-320 |
 | Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | mode 1: Yamaha Multi FX; and the Types Clean Combo: Oscairn, Yamaha Jazz Combo, Lo-Fi: Oscairn, Yamaha Lo-Fi, Harmonic Enhancer: Oscairn, Yamaha Harmonic Enhancer, Scooped Combo: Oscairn, Yamaha US Combo, Two-Channel Combo: Oscairn, Yamaha British Combo, Lead Stack: Oscairn, Yamaha British Lead, Stereo Preamp: Oscairn, Yamaha Small Stereo, Amp Simulator: Oscairn, Yamaha Amp Simulator 1, and Comp Distortion Delay: Oscairn, Yamaha Comp Distortion Delay |
 | Oscairn Delay | `org.oscairn.delay` | moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441 |
+
+Maker models are packages of their own: `Models-Yamaha/` is `org.oscairn.effects.yamaha`, `Models-Roland/` is
+`org.oscairn.effects.roland`.
 
 Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and models are documented in
 [docs/rotary.md](docs/rotary.md), which a test keeps in step with the code.

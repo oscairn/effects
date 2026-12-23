@@ -166,9 +166,10 @@ Neutral Oscairn (decision 3): every type (`Chorus`, `Dual Modulator`, `Detune`) 
 so built-in Oscairn models have full feature parity with maker models — no maker-only types.
 
 Types without a legacy mode, each with a built-in `Oscairn` model: Flanger (Yamaha VCM Flanger, Yamaha Classic Flanger,
-Yamaha Tempo Flanger), Phaser (Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono), Pitch Shifter (Yamaha Pitch Change)
-and Tech Modulation (Yamaha Tech Modulation, set 12). The built-in flanger uses the Classic model's parameters, the
-built-in phaser the Stereo model's, and the models of the other two types share theirs.
+Yamaha Tempo Flanger), Phaser (Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono), Pitch Shifter (Yamaha Pitch Change),
+Tech Modulation (Yamaha Tech Modulation, set 12), Synth Chorus (Roland Juno-106 Chorus, set 13), Pedal Chorus (Roland
+CE-1, set 14) and Dimension (Roland SDD-320, set 15). The built-in flanger uses the Classic model's parameters, the
+built-in phaser the Stereo model's, and the models of each other type share theirs.
 
 ### Amp Chain (`org.oscairn.effects.amp-chain`, `amp-model`, 1 mode)
 
@@ -355,6 +356,9 @@ models. It declares the eight types `org.oscairn.effects.<kind>-model` (suffix l
 reverb, delay, EQ, dynamics, chorus, tremolo and amp models as they are made). `TAG_PREFIX=yamaha-v` (decision 8, e.g.
 `yamaha-v0.1.0`), `modelsFor` `org.oscairn.effects`, no build parts, no plugin check, its items validated by the types'
 schemas. Released from this repository.
+
+**`org.oscairn.effects.roland`**: the same for the Roland models (`Models-Roland/`, `release/models/roland.conf`,
+`TAG_PREFIX=roland-`, tags `roland-v...`).
 
 What the repository needs (facts about today's setup):
 

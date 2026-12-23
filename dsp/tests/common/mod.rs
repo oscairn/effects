@@ -105,5 +105,6 @@ pub fn shipped(index: usize) -> Model {
         drum_squarings: v["drum_squarings"].as_u64().unwrap() as u32,
         cabinet_q: f(&v, "cabinet_q"),
         cabinet,
+        enclosure: None,
     }
 }

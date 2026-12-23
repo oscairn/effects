@@ -370,7 +370,11 @@ impl Drop for Draft5EffectHost {
 }
 
 fn shipped_yamaha_bridge_items(spec: &BridgeFormatSpec) -> Vec<MockItem> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Yamaha");
+    shipped_bridge_items("Models-Yamaha", spec)
+}
+
+fn shipped_bridge_items(folder: &str, spec: &BridgeFormatSpec) -> Vec<MockItem> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(folder);
     let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir)
         .unwrap()
         .map(|e| e.unwrap().path())
@@ -544,6 +548,28 @@ fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     // Rotary Speaker 1 is also present in Models-Yamaha/ for Tremolo & Rotary.
     let rotary_items = shipped_yamaha_rotary_items();
     assert!(rotary_items.iter().any(|i| i.id == "org.oscairn.rotary.yamaha-rotary-speaker-1"));
+}
+
+#[test]
+fn all_shipped_roland_items_parse_and_match_registry() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Roland");
+    let mut seen = 0;
+    for spec in ALL_BRIDGE_SPECS {
+        for item in shipped_bridge_items("Models-Roland", spec) {
+            let parsed = effect_model::read(spec, Path::new(&item.path)).unwrap();
+            let entry = model_by_id(spec.plugin_id, parsed.registry_model_id).unwrap();
+            assert_eq!((parsed.id.as_str(), parsed.name.as_str(), parsed.effect_type), (entry.model_id, entry.display_name, entry.effect_type));
+            assert!(!entry.built_in);
+            seen += 1;
+        }
+    }
+    assert_eq!(seen, 3);
+    let mut refused = Vec::new();
+    let rotaries = rotary_model::list(std::slice::from_ref(&dir), &mut refused);
+    assert!(refused.is_empty(), "{refused:?}");
+    assert_eq!(rotaries.iter().skip(1).map(|m| m.id.as_str()).collect::<Vec<_>>(), ["org.oscairn.rotary.roland-vk-rotary"]);
+    // Nothing in the folder is left out by both.
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 4);
 }
 
 #[test]
@@ -1310,7 +1336,8 @@ fn slice10_chorus_builtin_models_select_without_yamaha_and_stay_allocation_free(
 /// and neither allocates on the audio thread.
 fn models_select_save_and_stay_allocation_free(spec: &BridgeFormatSpec, rows: &[(&str, u32, &str)]) {
     let plugin = spec.plugin_id;
-    let items = shipped_yamaha_bridge_items(spec);
+    let mut items = shipped_yamaha_bridge_items(spec);
+    items.extend(shipped_bridge_items("Models-Roland", spec));
     let no_alloc = |h: &Draft5EffectHost, what: &str| {
         let (mut il, mut ir, mut ol, mut or) = ([0.1f32; 64], [-0.1f32; 64], [0.0f32; 64], [0.0f32; 64]);
         THREAD_ALLOCS.with(|c| c.set(0));
@@ -1368,6 +1395,9 @@ fn chorus_types_without_a_mode_select_save_and_stay_allocation_free() {
             ("org.oscairn.chorus.yamaha-vcm-phaser-mono", 4, "org.oscairn.chorus.oscairn-phaser"),
             ("org.oscairn.chorus.yamaha-pitch-change", 5, "org.oscairn.chorus.oscairn-pitch-shifter"),
             ("org.oscairn.chorus.yamaha-tech-modulation", 6, "org.oscairn.chorus.oscairn-tech-modulation"),
+            ("org.oscairn.chorus.roland-juno-106-chorus", 7, "org.oscairn.chorus.oscairn-synth-chorus"),
+            ("org.oscairn.chorus.roland-ce-1", 8, "org.oscairn.chorus.oscairn-pedal-chorus"),
+            ("org.oscairn.chorus.roland-sdd-320", 9, "org.oscairn.chorus.oscairn-dimension"),
         ],
     );
 }

@@ -8,7 +8,8 @@ two microphones, a cabinet, and a dry/wet mix. The kernel is `dsp/src/rotary.rs`
 default, unit or labels, hidden), the model defaults table, every field of `Model` and `Cabinet` with its type and
 each model's value, and each measured model's tone, drive and horn speed-up laws.
 
-Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates.
+Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn is not affiliated with or endorsed by Yamaha; the names only say which instrument's effect a mode emulates. Roland and VK are trademarks of Roland Corporation, which
+is not affiliated with Oscairn and does not endorse it either.
 
 ## Parameters
 
@@ -20,18 +21,18 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 | 4 | Drum Level | 0 | 1 | 0.8 | | no | The drum's gain into the mix. |
 | 5 | Horn Slow | 0.2 | 4 | 0.672 | Hz | no | The horn's slow speed, in revolutions per second. |
 | 6 | Horn Fast | 2 | 14 | 7.056 | Hz | no | The horn's fast speed. |
-| 7 | Horn Accel | 0.05 | 40 | 0.161 | s | no | The time constant of the horn's lag when it speeds up. |
+| 7 | Horn Accel | 0.05 | 40 | 0.161 | s | no | The time constant of the horn's lag when it speeds up. Roland VK: here and in ids 8, 11 and 12, the time from Slow to Fast or back, at a constant rate. |
 | 8 | Horn Brake | 0.05 | 40 | 0.321 | s | no | The time constant when it slows down (and at Stop). |
 | 9 | Drum Slow | 0.1 | 2 | 0.6 | Hz | no | The drum's slow speed. |
 | 10 | Drum Fast | 0.5 | 13 | 5.955 | Hz | no | The drum's fast speed. |
 | 11 | Drum Accel | 0.05 | 40 | 4.127 | s | no | The drum's time constant speeding up. |
 | 12 | Drum Brake | 0.05 | 40 | 1.371 | s | no | The drum's time constant slowing down. |
-| 13 | Crossover | 200 | 2000 | 800 | Hz | no | The band split. Neutral and Custom: a second-order low-pass and high-pass at it. Yamaha VCM: the corners of its crossover filters, scaled from it. |
+| 13 | Crossover | 200 | 2000 | 800 | Hz | no | The band split. Neutral and Custom: a second-order low-pass and high-pass at it. Yamaha VCM: the corners of its crossover filters, scaled from it. Roland VK: a first-order split. |
 | 14 | Doppler | 0 | 1 | 0.7 | | no | The rotors' radii's scale, so the Doppler's depth. |
 | 15 | AM | 0 | 1 | 0.7 | | no | The amplitude pattern's depth (times a model's per-rotor AM scale). |
-| 16 | Mic Distance | 0.1 | 3 | 0.42 | m | no | The microphones' distance from the rotors (a fixed delay). |
-| 17 | Mic Angle | 0 | 180 | 90 | deg | no | The angle between the two microphones. Yamaha VCM: the horn's alone; the drum is alike at both. |
-| 18 | Tone | 0 | 1 | 0.5 | | no | Neutral and Custom: the cabinet low-pass, 1.5 kHz at 0 to 8 kHz at 1. Yamaha VCM: its tone law ([below](#laws)). |
+| 16 | Mic Distance | 0.1 | 3 | 0.42 | m | no | The microphones' distance from the rotors (a fixed delay). Roland VK: nothing. |
+| 17 | Mic Angle | 0 | 180 | 90 | deg | no | The angle between the two microphones. Yamaha VCM: the horn's alone; the drum is alike at both. Roland VK: its Spread, 180 the widest. |
+| 18 | Tone | 0 | 1 | 0.5 | | no | Neutral and Custom: the cabinet low-pass, 1.5 kHz at 0 to 8 kHz at 1. Yamaha VCM: its tone law ([below](#laws)). Roland VK: tilts its low and high shelves. |
 | 19 | Mix | 0 | 1 | 1 | | no | Dry/wet. |
 | 20 | Output | -60 | 12 | 0 | dB | no | The wet signal's gain. |
 | 21 | Drive | 0 | 1 | 0 | | no | The cabinet amplifier's drive, per rotor after the split. Neutral and Custom: off at 0, the curve faded in up to 1. Yamaha VCM: its drive law, between each band's crossover and speaker filters. |
@@ -67,6 +68,10 @@ installed or left out. A model is pure data: every number and law a model has is
 - **Yamaha Rotary Speaker 2**: Yamaha's Rotary Speaker 2 (type `06 30`), measured the same way: a 600 Hz crossover with
   broad warm drum bleed and rolled-off dual-mouth horn, mono drum at 90 degrees, high-shelf tone law, and even-harmonic
   asymmetric drive.
+- **Roland VK Rotary** (package `org.oscairn.effects.roland`, `Models-Roland/`): Roland's VK Rotary, measured from renders
+  of the reference ([data/measurements/roland-rotary](../data/measurements/roland-rotary/README.md)): motors that ramp at a
+  constant rate, two crossed horn lines, triangle amplitude patterns. Its values are under [`Enclosure`](#enclosure-fields);
+  it sets ids 5-13 to 0.7, 7, 1.8382, 1.8382, 0.6, 6, 3.7168, 1.5756 and 760.9.
 
 ### What a model sets (ids 5-13)
 
@@ -92,6 +97,7 @@ installed or left out. A model is pure data: every number and law a model has is
 | Model.drum_squarings | u32 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | The drum's pattern. |
 | Model.cabinet_q | f64 | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 | The Q of the cabinet low-pass (not used with a measured cabinet). |
 | Model.cabinet | Option<Cabinet> | None | None | Some(VCM) | Some(VCM_CLASSIC) | Some(VCM_OVERDRIVE) | Some(RS1) | Some(RS2) | A measured cabinet: replaces the band split, the cabinet low-pass, the tone and the drive laws (its `laws`), and adds the second horn mouth and the noise. |
+| Model.enclosure | Option<Enclosure> | None | None | None | None | None | None | None | An enclosure measured as a whole in place of all the above ([`Enclosure`](#enclosure-fields)); the Roland VK Rotary has one. |
 
 ### `Cabinet` fields
 
@@ -174,3 +180,43 @@ from renders, not read); the horn's pattern is the measured one's statistics (it
 frequency), not its shape at each frequency, and Classic's and Overdrive's 2nd-5th AM harmonics are a third under; the
 drive's THD is within a factor of 2.1 of the reference's (Overdrive's preamp at Drive 0 within a factor of 1.25);
 Classic's and Overdrive's band levels are within 3 dB, Studio's within 2.5.
+
+### `Enclosure` fields
+
+A rotary speaker measured as one enclosure, in the model file's `enclosure` object. It replaces the whole wet path; a
+model has a cabinet or an enclosure, not both. The band split is first order: what is under the Crossover goes to the drum,
+the rest to the horn. The horn has a delay line for each of its two mouths, each fed with some of the other's moving tap;
+the drum has one, fed with its own. A tap's delay eases at both ends of its swing, and an amplitude pattern is a triangle.
+Horn and Drum Accel are the time from Slow to Fast and Brake the time back; the speed changes at that constant rate from
+wherever it is. Mic Distance and Noise do nothing. Drive is the plugin's own, as Neutral's.
+
+| Field | Type | Roland VK Rotary | What it does |
+| --- | --- | --- | --- |
+| Enclosure.horn_lp | (f64, f64) | (3429.8, 0.7) | The horn's low-pass after the crossover, (Hz, Q). |
+| Enclosure.horn_bp | (f64, f64) | (1986.9, 0.2983) | Its band-pass, 0 dB at the middle, (Hz, Q). |
+| Enclosure.horn_hp | (f64, f64) | (799.66, 0.7) | Its high-pass, (Hz, Q). |
+| Enclosure.horn_cut_hz | f64 | 202.94 | Its first-order low cut, Hz. |
+| Enclosure.drum_peaks | [(f64, f64, f64); 2] | [(122.68, 7.9, -2.98), (500.55, 7.09, 6.02)] | The drum's two peak filters after the crossover, (Hz, Q, dB). |
+| Enclosure.drum_lps | [(f64, f64); 2] | [(1987.1, 0.7), (1197.0, 0.7)] | Its two low-passes, (Hz, Q). |
+| Enclosure.drum_cut_hz | f64 | 50.3 | Its first-order low cut, Hz. |
+| Enclosure.horn_delay_ms | f64 | 2.01172 | The horn's moving taps: their middle delay, ms ... |
+| Enclosure.horn_sweep_ms | f64 | 1.34301 | ... and how far they swing from end to end at Doppler 1, ms. |
+| Enclosure.drum_delay_ms | f64 | 0.8125 | The drum's moving tap, the same way ... |
+| Enclosure.drum_sweep_ms | f64 | 1.84524 | ... and its swing, ms. |
+| Enclosure.horn_feedback | f64 | 0.29688 | How much of each horn mouth's tap goes into the other mouth's line. |
+| Enclosure.drum_feedback | f64 | 0.5 | How much of the drum's tap goes back into its line. |
+| Enclosure.horn_reflection | (f64, f64) | (2.4375, 0.20313) | A fixed reflection beside each horn tap, turning with its mouth's pattern: (ms, gain). |
+| Enclosure.drum_reflection | (f64, f64) | (0.60417, 0.48) | The drum's, which does not turn. |
+| Enclosure.drum_gain | f64 | 0.8 | The drum's moving tap in the mix; the horn's is 1. |
+| Enclosure.horn_am | (f64, f64) | (0.675, 0.85714) | The horn's amplitude pattern, a triangle: its middle gain and its swing from end to end at AM 1. |
+| Enclosure.drum_am | (f64, f64) | (0.35, 0.28571) | The drum's. |
+| Enclosure.cross | f64 | 0.9 | How much of a horn mouth crosses to the other side at Mic Angle 0 (its own side keeps 2 less this). |
+| Enclosure.spread | [f64; 11] | [0.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 180.0] | The Mic Angles, in degrees, at even steps of that crossing's fall to none. |
+| Enclosure.low_db | f64 | 5 | The low shelf (400 Hz) at Tone 0.5, dB. |
+| Enclosure.high_db | f64 | 3 | The high shelf (2 kHz) at Tone 0.5, dB. |
+| Enclosure.tone_db | f64 | 12 | How far Tone tilts the two shelves each way, dB (this plugin's own law: the instrument has two knobs, -15 to 15 dB). |
+
+At Doppler 0.7 and AM 0.7, the panel's defaults, the depths are the reference's. Its Spread is Mic Angle: Spread 0 to 10
+are the angles of `spread`, and the reference's own default is 10, 180 degrees (the panel's 90 is Spread 5). Its levels at
+their top are Horn Level 1 and Drum Level 1. What was measured, and how close the model comes, is in
+[data/measurements/roland-rotary](../data/measurements/roland-rotary/README.md).

@@ -10,9 +10,10 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, amp_simulator, analog_delay, burst, chorus, clean_combo, comb_room, comp, control_filter, cross, damper, delays, distortion_delay, dynamics,
-    enhancer, eqs, flanger, hall, lead_stack, lofi, monotank, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, phaser, pitch_shift,
-    plate, rev_x_room, reverb1, reverb2, scooped_combo, shimmer, stereo_preamp, tank, tech_modulation, tremolo_rotary, two_channel_combo, Kernel, MAX_PARAMS,
+    amp_chain, amp_simulator, analog_delay, bbd_chorus, burst, chorus, clean_combo, comb_room, comp, control_filter, cross, damper, delays, distortion_delay,
+    dynamics, enhancer, eqs, flanger, hall, lead_stack, lofi, monotank, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, phaser,
+    pitch_shift, plate, rev_x_room, reverb1, reverb2, scooped_combo, shimmer, stereo_preamp, tank, tech_modulation, tremolo_rotary, two_channel_combo, Kernel,
+    MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -453,7 +454,8 @@ impl Category for Chorus {
     };
     const PARAMS: &'static [Param] = tables::CHORUS;
     const TEXT: &'static [Fmt] = tables::CHORUS_TEXT;
-    // Types: 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter, 6 Tech Modulation.
+    // Types: 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter, 6 Tech Modulation,
+    // 7 Synth Chorus, 8 Pedal Chorus, 9 Dimension.
     const MODELS: &'static [ModelEntry] = &[
         model::<chorus::ChorusA>(0, "org.oscairn.chorus.yamaha-g-chorus", "Yamaha G Chorus", 1, false),
         model::<chorus::ChorusB>(0, "org.oscairn.chorus.yamaha-spx-chorus", "Yamaha SPX Chorus", 2, false),
@@ -474,6 +476,12 @@ impl Category for Chorus {
         model_param_set::<pitch_shift::YamahaPitchChange>(5, "org.oscairn.chorus.yamaha-pitch-change", "Yamaha Pitch Change", 11, false),
         built_in_model_param_set::<tech_modulation::OscairnTechModulation>(6, "org.oscairn.chorus.oscairn-tech-modulation", "Oscairn", 12, false),
         model_param_set::<tech_modulation::YamahaTechModulation>(6, "org.oscairn.chorus.yamaha-tech-modulation", "Yamaha Tech Modulation", 12, false),
+        built_in_model_param_set::<bbd_chorus::OscairnSynthChorus>(7, "org.oscairn.chorus.oscairn-synth-chorus", "Oscairn", 13, false),
+        model_param_set::<bbd_chorus::RolandJuno106Chorus>(7, "org.oscairn.chorus.roland-juno-106-chorus", "Roland Juno-106 Chorus", 13, false),
+        built_in_model_param_set::<bbd_chorus::OscairnPedalChorus>(8, "org.oscairn.chorus.oscairn-pedal-chorus", "Oscairn", 14, false),
+        model_param_set::<bbd_chorus::RolandCe1>(8, "org.oscairn.chorus.roland-ce-1", "Roland CE-1", 14, false),
+        built_in_model_param_set::<bbd_chorus::OscairnDimensionChorus>(9, "org.oscairn.chorus.oscairn-dimension", "Oscairn", 15, false),
+        model_param_set::<bbd_chorus::RolandSdd320>(9, "org.oscairn.chorus.roland-sdd-320", "Roland SDD-320", 15, false),
     ];
 }
 
