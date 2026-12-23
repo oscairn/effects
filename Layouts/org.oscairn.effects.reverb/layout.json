@@ -1007,8 +1007,8 @@
       ]
     },
     {
-      "id": "gated-reverb",
-      "title": "Gated Reverb",
+      "id": "gated-reverse-reverb",
+      "title": "Gated and Reverse Reverb",
       "elements": [
         {
           "element": "list",
@@ -1020,74 +1020,161 @@
           "element": "list",
           "parameter": {
             "id": 3584
-          }
+          },
+          "label": "Gate Pattern"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3585
-          }
+          },
+          "label": "Gate Room Size"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3586
-          }
+          },
+          "label": "Gate Diffusion"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3587
-          }
+          },
+          "label": "Gate Initial Delay"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3588
-          }
+          },
+          "label": "Gate Feedback"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3589
-          }
+          },
+          "label": "Gate HPF Cutoff"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3590
-          }
+          },
+          "label": "Gate LPF Cutoff"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3591
-          }
+          },
+          "label": "Gate Liveness"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3592
-          }
+          },
+          "label": "Gate Density"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3593
           },
-          "label": "Hi Damp"
+          "label": "Gate Hi Damp"
         },
         {
           "element": "slider",
           "parameter": {
             "id": 3594
-          }
+          },
+          "label": "Gate Mix"
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3840
+          },
+          "label": "Rev Pattern"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3841
+          },
+          "label": "Rev Room Size"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3842
+          },
+          "label": "Rev Diffusion"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3843
+          },
+          "label": "Rev Initial Delay"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3844
+          },
+          "label": "Rev Feedback"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3845
+          },
+          "label": "Rev HPF Cutoff"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3846
+          },
+          "label": "Rev LPF Cutoff"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3847
+          },
+          "label": "Rev Liveness"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3848
+          },
+          "label": "Rev Density"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3849
+          },
+          "label": "Rev Hi Damp"
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3850
+          },
+          "label": "Rev Mix"
         }
       ]
     },
     {
-      "id": "reverse-reverb",
-      "title": "Reverse Reverb",
+      "id": "early-reflection",
+      "title": "Early Reflection",
       "elements": [
         {
           "element": "list",
@@ -1098,68 +1185,68 @@
         {
           "element": "list",
           "parameter": {
-            "id": 3840
+            "id": 4608
           }
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3841
+            "id": 4609
           }
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3842
+            "id": 4610
           }
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3843
+            "id": 4611
           }
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3844
+            "id": 4612
           }
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3845
+            "id": 4613
           }
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3846
+            "id": 4614
           }
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3847
+            "id": 4615
           }
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3848
+            "id": 4616
           }
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3849
+            "id": 4617
           },
           "label": "Hi Damp"
         },
         {
           "element": "slider",
           "parameter": {
-            "id": 3850
+            "id": 4618
           }
         }
       ]

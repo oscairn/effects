@@ -105,6 +105,7 @@ pub const REVERB_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         (5, "Shimmer Reverb"),
         (6, "Space Simulator"),
         (7, "Damper Resonance"),
+        (8, "Early Reflection"),
     ],
     kernels: &[
         ("hall-a", "org.oscairn.reverb.yamaha-rev-x-hall"),
@@ -123,6 +124,7 @@ pub const REVERB_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("shimmer-reverb", "org.oscairn.reverb.yamaha-shimmer-reverb"),
         ("space-simulator", "org.oscairn.reverb.yamaha-space-simulator"),
         ("damper-resonance", "org.oscairn.reverb.yamaha-damper-resonance"),
+        ("early-reflection", "org.oscairn.reverb.yamaha-early-reflection"),
     ],
 };
 
@@ -186,11 +188,24 @@ pub const DYNAMICS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: DYNAMICS_MODEL_FORMAT,
     folder_suffix: ".odynamics-model",
     log_label: "dynamics",
-    types: &[(0, "Compressor"), (1, "Multiband Compressor")],
+    types: &[
+        (0, "Compressor"),
+        (1, "Multiband Compressor"),
+        (2, "Downward Compressor"),
+        (3, "Upward Compressor"),
+        (4, "Parallel Compressor"),
+        (5, "Mid/Side Compressor"),
+        (6, "Channel Strip"),
+    ],
     kernels: &[
         ("circuit-compressor", "org.oscairn.dynamics.yamaha-vcm-compressor-376"),
         ("compressor-a", "org.oscairn.dynamics.yamaha-classic-compressor"),
         ("multi-band-comp", "org.oscairn.dynamics.yamaha-multi-band-comp"),
+        ("uni-comp-down", "org.oscairn.dynamics.yamaha-uni-comp-down"),
+        ("uni-comp-up", "org.oscairn.dynamics.yamaha-uni-comp-up"),
+        ("parallel-comp", "org.oscairn.dynamics.yamaha-parallel-comp"),
+        ("ms-eq-compressor", "org.oscairn.dynamics.yamaha-ms-eq-compressor"),
+        ("noise-gate-comp-eq", "org.oscairn.dynamics.yamaha-noise-gate-comp-eq"),
     ],
 };
 

@@ -345,6 +345,22 @@ impl CompChannel {
     }
 }
 
+/// The gain smoother of an attack: `y = k (x + x1) + b y1`, from 16-bit coefficients at 44.1 kHz.
+pub(crate) fn attack_smoother(ms: f64, rate: f64) -> [f64; 2] {
+    const W: f64 = 32768.0;
+    let wc = 1.0 / (2.0 * DESIGN_RATE * 1e-3 * ms);
+    let k44 = math::round(W * wc / (1.0 + wc)) / W;
+    let b44 = math::floor(W * (1.0 - wc) / (1.0 + wc)) / W;
+    let b = math::powf(b44, DESIGN_RATE / rate);
+    [k44 * (1.0 - b) / (1.0 - b44), b]
+}
+
+/// The level's decay per sample for a release, likewise.
+pub(crate) fn release_decay(ms: f64, rate: f64) -> f64 {
+    const W: f64 = 32768.0;
+    math::powf(math::round(W * math::exp(-RELEASE_K / (44.1 * ms))) / W, DESIGN_RATE / rate)
+}
+
 /// Peak compressor (C++: `CompressorA`, Dynamics mode 2).
 pub struct CompressorA {
     rate: f64,
@@ -397,12 +413,8 @@ impl CompressorA {
         let p44 = 2.0 * 16337.0 / W;
         let p = self.at_rate(p44);
         self.hp = CompHighPass { b0: 16361.0 / W * (1.0 + p) / (1.0 + p44), b1: -16361.0 / W * (1.0 + p) / (1.0 + p44), a1: p / 2.0 };
-        let wc = 1.0 / (2.0 * DESIGN_RATE * 1e-3 * self.last[0] as f64);
-        let k44 = math::round(W * wc / (1.0 + wc)) / W;
-        let b44 = math::floor(W * (1.0 - wc) / (1.0 + wc)) / W;
-        self.b = self.at_rate(b44);
-        self.k = k44 * (1.0 - self.b) / (1.0 - b44);
-        self.d = self.at_rate(math::round(W * math::exp(-RELEASE_K / (44.1 * self.last[1] as f64))) / W);
+        [self.k, self.b] = attack_smoother(self.last[0] as f64, self.rate);
+        self.d = release_decay(self.last[1] as f64, self.rate);
         self.thr_target = math::floor(W * math::powf(10.0, (-54.0 - self.last[2] as f64) / 20.0)) / W;
         self.out_target = if self.last[4] < -89.5 { 0.0 } else { math::floor(8192.0 * math::powf(10.0, self.last[4] as f64 / 20.0)) / W };
         self.glide_k = 1.0 - math::powf(1.0 - 1.0 / 512.0, BLOCK as f64 * DESIGN_RATE / self.rate);

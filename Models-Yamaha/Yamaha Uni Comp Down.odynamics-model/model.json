@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.dynamics-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.dynamics.yamaha-uni-comp-down",
+    "name": "Yamaha Uni Comp Down",
+    "description": "Compiled kernel bridge for the Yamaha Uni Comp Down model.",
+    "tags": [
+      "yamaha",
+      "dynamics",
+      "compressor"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 2
+    }
+  },
+  "type": "Downward Compressor",
+  "kernel": "uni-comp-down"
+}

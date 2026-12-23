@@ -529,7 +529,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 16usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 14), (&DYNAMICS_SPEC, 3), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 16), (&AMP_SPEC, 10)];
+        [(&REVERB_SPEC, 17usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 14), (&DYNAMICS_SPEC, 8), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 16), (&AMP_SPEC, 10)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -1041,6 +1041,12 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
         (&REVERB_SPEC, 5, "org.oscairn.reverb.oscairn-shimmer-reverb", "org.oscairn.reverb.yamaha-shimmer-reverb"),
         (&REVERB_SPEC, 6, "org.oscairn.reverb.oscairn-space-simulator", "org.oscairn.reverb.yamaha-space-simulator"),
         (&REVERB_SPEC, 7, "org.oscairn.reverb.oscairn-damper-resonance", "org.oscairn.reverb.yamaha-damper-resonance"),
+        (&REVERB_SPEC, 8, "org.oscairn.reverb.oscairn-early-reflection", "org.oscairn.reverb.yamaha-early-reflection"),
+        (&DYNAMICS_SPEC, 2, "org.oscairn.dynamics.oscairn-downward", "org.oscairn.dynamics.yamaha-uni-comp-down"),
+        (&DYNAMICS_SPEC, 3, "org.oscairn.dynamics.oscairn-upward", "org.oscairn.dynamics.yamaha-uni-comp-up"),
+        (&DYNAMICS_SPEC, 4, "org.oscairn.dynamics.oscairn-parallel", "org.oscairn.dynamics.yamaha-parallel-comp"),
+        (&DYNAMICS_SPEC, 5, "org.oscairn.dynamics.oscairn-mid-side", "org.oscairn.dynamics.yamaha-ms-eq-compressor"),
+        (&DYNAMICS_SPEC, 6, "org.oscairn.dynamics.oscairn-channel-strip", "org.oscairn.dynamics.yamaha-noise-gate-comp-eq"),
     ];
     for (spec, effect_type, built_in, yamaha) in cases {
         let items = shipped_yamaha_bridge_items(spec);
@@ -1092,7 +1098,7 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
 #[test]
 fn slice10_dynamics_builtin_compressor_selects_compresses_and_stays_allocation_free() {
     let items = shipped_yamaha_bridge_items(&DYNAMICS_SPEC);
-    assert_eq!(items.len(), 3, "expected the three shipped Dynamics bridge items");
+    assert_eq!(items.len(), 8, "expected the eight shipped Dynamics bridge items");
     let configure = |ratio: f64| {
         let h = Draft5EffectHost::new("org.oscairn.effects.dynamics", items.clone());
         let state = format!("oscairn-effects-1 org.oscairn.effects.dynamics\n1=2\n512=1\n513=10\n514=-12\n515={ratio}\n516=0\n517=123\n");

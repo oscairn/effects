@@ -112,6 +112,16 @@ pub(crate) fn tone_circuit([r1, r2, r3, r4]: [f64; 4], [c1, c2, c3]: [f64; 3], t
     [bilinear([0.0, 1.0, 0.0], [1.0, q, 0.0]), bilinear([b1, b2, b3], [1.0, d1, d2])]
 }
 
+/// The gain of a cascade at `hz`, in decibels.
+pub(crate) fn response_db(s: &[Section], hz: f64, rate: f64) -> f64 {
+    let w = 2.0 * PI * hz / rate;
+    let square = |a: f64, b: f64, c: f64| {
+        let (re, im) = (a + b * math::cos(w) + c * math::cos(2.0 * w), b * math::sin(w) + c * math::sin(2.0 * w));
+        re * re + im * im
+    };
+    s.iter().map(|s| 10.0 * math::log10(square(s[0], s[1], s[2]) / square(1.0, s[3], s[4]))).sum()
+}
+
 /// One design with its two channels' states (transposed direct form II).
 #[derive(Clone, Copy)]
 pub(crate) struct Bank<const N: usize> {
@@ -224,24 +234,15 @@ impl<const N: usize> Cascade<N> {
 mod tests {
     use super::*;
 
-    fn gain_db(s: &[Section], hz: f64, rate: f64) -> f64 {
-        let w = 2.0 * PI * hz / rate;
-        let square = |a: f64, b: f64, c: f64| {
-            let (re, im) = (a + b * math::cos(w) + c * math::cos(2.0 * w), b * math::sin(w) + c * math::sin(2.0 * w));
-            re * re + im * im
-        };
-        s.iter().map(|s| 10.0 * math::log10(square(s[0], s[1], s[2]) / square(1.0, s[3], s[4]))).sum()
-    }
-
     #[test]
     fn designs_have_their_corners_at_every_rate() {
         for rate in [44100.0, 48000.0, 96000.0] {
             for hz in [100.0, 1000.0, 8000.0] {
                 for high in [false, true] {
                     let s = second_order(hz, 0.5f64.sqrt(), high, rate);
-                    assert!((gain_db(&[s], hz, rate) + 3.01).abs() < 0.01);
+                    assert!((response_db(&[s], hz, rate) + 3.01).abs() < 0.01);
                 }
-                assert!((gain_db(&[high_pass1(hz, rate)], hz, rate) + 3.01).abs() < 0.01);
+                assert!((response_db(&[high_pass1(hz, rate)], hz, rate) + 3.01).abs() < 0.01);
             }
         }
     }
@@ -250,11 +251,11 @@ mod tests {
     fn joined_sections_are_both() {
         let (a, b) = (first_order(300.0, 90.0), first_order(0.0, 20.0));
         for hz in [30.0, 500.0, 9000.0] {
-            assert!((gain_db(&[joined(a, b)], hz, DESIGN_RATE) - gain_db(&[a, b], hz, DESIGN_RATE)).abs() < 1e-6);
+            assert!((response_db(&[joined(a, b)], hz, DESIGN_RATE) - response_db(&[a, b], hz, DESIGN_RATE)).abs() < 1e-6);
         }
-        assert!((gain_db(&[a], 5000.0, DESIGN_RATE) - 20.0 * math::log10(90.0 / 300.0)).abs() < 0.1);
+        assert!((response_db(&[a], 5000.0, DESIGN_RATE) - 20.0 * math::log10(90.0 / 300.0)).abs() < 0.1);
         let peak = bilinear([0.0, pair(500.0, 4.0)[1], 0.0], pair(500.0, 4.0));
-        assert!(gain_db(&[peak], 500.0, DESIGN_RATE).abs() < 0.01);
+        assert!(response_db(&[peak], 500.0, DESIGN_RATE).abs() < 0.01);
     }
 
     #[test]
@@ -262,7 +263,7 @@ mod tests {
         let s = [second_order(2500.0, 2.0, false, DESIGN_RATE), second_order(90.0, 0.7, true, DESIGN_RATE)];
         for rate in [48000.0, 96000.0] {
             for hz in [50.0, 400.0, 2500.0, 6000.0] {
-                let d = gain_db(&s.map(|s| moved(s, rate)), hz, rate) - gain_db(&s, hz, DESIGN_RATE);
+                let d = response_db(&s.map(|s| moved(s, rate)), hz, rate) - response_db(&s, hz, DESIGN_RATE);
                 assert!(d.abs() < 0.7, "{rate} {hz}: {d}");
             }
         }

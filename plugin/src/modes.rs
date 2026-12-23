@@ -10,10 +10,11 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, amp_simulator, analog_delay, bbd_chorus, burst, chorus, clean_combo, comb_room, comp, control_delay, control_filter, cross, damper, delays,
-    distortion_delay, dynamic_sweep, dynamics, enhancer, ensemble, eqs, flanger, hall, isolator, lead_stack, lofi, mini_filter, monotank, multiband,
-    oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, phaser, pitch_shift, plate, presence, rev_x_room, reverb1, reverb2, scooped_combo, shimmer,
-    stereo_optimizer, stereo_preamp, talking, tank, tech_modulation, tremolo_rotary, two_channel_combo, wah, Kernel, MAX_PARAMS,
+    amp_chain, amp_simulator, analog_delay, bbd_chorus, burst, channel_strip, chorus, clean_combo, comb_room, comp, control_delay, control_filter, cross,
+    damper, delays, distortion_delay, dynamic_sweep, dynamics, enhancer, ensemble, eqs, flanger, hall, isolator, lead_stack, level_comp, lofi, mid_side,
+    mini_filter, monotank, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate, presence, rev_x_room,
+    reverb1, reverb2, scooped_combo, shimmer, stereo_optimizer, stereo_preamp, talking, tank, tech_modulation, tremolo_rotary, two_channel_combo, wah, Kernel,
+    MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -309,7 +310,7 @@ impl Category for Reverb {
     const PARAMS: &'static [Param] = tables::REVERB;
     const TEXT: &'static [Fmt] = tables::REVERB_TEXT;
     // Types: 0 Hall, 1 Room, 2 Plate, 3 Gated Reverb, 4 Reverse Reverb, 5 Shimmer Reverb, 6 Space Simulator, 7 Damper
-    // Resonance (Yamaha SPX Stage maps to Hall; no separate Stage Type).
+    // Resonance, 8 Early Reflection (Yamaha SPX Stage maps to Hall; no separate Stage Type).
     const MODELS: &'static [ModelEntry] = &[
         built_in_model::<reverb1::Reverb1>(1, "org.oscairn.reverb.oscairn-room", "Oscairn", 1, true),
         built_in_model::<reverb2::Reverb2>(0, "org.oscairn.reverb.oscairn-hall", "Oscairn", 2, false),
@@ -335,6 +336,8 @@ impl Category for Reverb {
         model_param_set::<comb_room::SpaceSimulator>(6, "org.oscairn.reverb.yamaha-space-simulator", "Yamaha Space Simulator", 13, true),
         built_in_model_param_set::<damper::OscairnDamper>(7, "org.oscairn.reverb.oscairn-damper-resonance", "Oscairn", 17, true),
         model_param_set::<damper::DamperResonance>(7, "org.oscairn.reverb.yamaha-damper-resonance", "Yamaha Damper Resonance", 17, true),
+        built_in_model_param_set::<burst::OscairnEarly>(8, "org.oscairn.reverb.oscairn-early-reflection", "Oscairn", 18, true),
+        model_param_set::<burst::EarlyReflection>(8, "org.oscairn.reverb.yamaha-early-reflection", "Yamaha Early Reflection", 18, true),
     ];
 }
 
@@ -435,13 +438,24 @@ impl Category for Dynamics {
     };
     const PARAMS: &'static [Param] = tables::DYNAMICS;
     const TEXT: &'static [Fmt] = tables::DYNAMICS_TEXT;
-    // Types: 0 Compressor, 1 Multiband Compressor.
+    // Types: 0 Compressor, 1 Multiband Compressor, 2 Downward Compressor, 3 Upward Compressor, 4 Parallel Compressor,
+    // 5 Mid/Side Compressor, 6 Channel Strip.
     const MODELS: &'static [ModelEntry] = &[
         model::<dynamics::CircuitCompressor>(0, "org.oscairn.dynamics.yamaha-vcm-compressor-376", "Yamaha VCM Compressor 376", 1, true),
         model::<dynamics::CompressorA>(0, "org.oscairn.dynamics.yamaha-classic-compressor", "Yamaha Classic Compressor", 2, true),
         built_in_model_param_set::<comp::OscairnCompressor>(0, "org.oscairn.dynamics.oscairn-comp", "Oscairn", 2, true),
         built_in_model_param_set::<multiband::OscairnMultiband>(1, "org.oscairn.dynamics.oscairn-multiband", "Oscairn", 3, true),
         model_param_set::<multiband::YamahaMultiband>(1, "org.oscairn.dynamics.yamaha-multi-band-comp", "Yamaha Multi Band Comp", 3, true),
+        built_in_model_param_set::<level_comp::OscairnDownward>(2, "org.oscairn.dynamics.oscairn-downward", "Oscairn", 4, true),
+        model_param_set::<level_comp::YamahaUniCompDown>(2, "org.oscairn.dynamics.yamaha-uni-comp-down", "Yamaha Uni Comp Down", 4, true),
+        built_in_model_param_set::<level_comp::OscairnUpward>(3, "org.oscairn.dynamics.oscairn-upward", "Oscairn", 5, true),
+        model_param_set::<level_comp::YamahaUniCompUp>(3, "org.oscairn.dynamics.yamaha-uni-comp-up", "Yamaha Uni Comp Up", 5, true),
+        built_in_model_param_set::<parallel::OscairnParallel>(4, "org.oscairn.dynamics.oscairn-parallel", "Oscairn", 6, true),
+        model_param_set::<parallel::YamahaParallel>(4, "org.oscairn.dynamics.yamaha-parallel-comp", "Yamaha Parallel Comp", 6, true),
+        built_in_model_param_set::<mid_side::OscairnMidSide>(5, "org.oscairn.dynamics.oscairn-mid-side", "Oscairn", 7, true),
+        model_param_set::<mid_side::YamahaMsEqCompressor>(5, "org.oscairn.dynamics.yamaha-ms-eq-compressor", "Yamaha MS EQ Compressor", 7, true),
+        built_in_model_param_set::<channel_strip::OscairnStrip>(6, "org.oscairn.dynamics.oscairn-channel-strip", "Oscairn", 8, true),
+        model_param_set::<channel_strip::YamahaNoiseGateCompEq>(6, "org.oscairn.dynamics.yamaha-noise-gate-comp-eq", "Yamaha Noise Gate Comp EQ", 8, true),
     ];
 }
 

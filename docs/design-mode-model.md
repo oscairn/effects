@@ -56,6 +56,7 @@ Type names below are a guess unless the owner already named them (Hall, Plate, R
 | none (`burst`) | Reverse Reverb | Oscairn (built in), Yamaha Reverse Reverb | 3840-3850 |
 | none (`shimmer`) | Shimmer Reverb | Oscairn (built in), Yamaha Shimmer Reverb | 4096-4119 |
 | none (`damper`) | Damper Resonance | Oscairn (built in), Yamaha Damper Resonance | 4352-4353 |
+| none (`burst`) | Early Reflection | Oscairn (built in), Yamaha Early Reflection | 4608-4618 |
 
 Neutral models per type (decision 2): **Room** uses `Reverb 1` (`reverb1`) as its neutral `Oscairn` model; **Hall**
 uses `Reverb 2` (`reverb2`) as its neutral `Oscairn` model; **Plate** gets a new neutral `Oscairn` model (a dense tank
@@ -63,13 +64,14 @@ without pre-echo, built from `Reverb 2`'s building blocks). `Yamaha SPX Stage` (
 `TankReverb` kernel as `HallB`/`HallC` (differing only in `Fit` constants: mono spread, early-reflection offsets, and a
 tighter 133.6 Hz low shelf), so there is **no separate Stage Type** — `Yamaha SPX Stage` is a model under **Hall**.
 
-The models without a Mode have the parameter sets 10-17. The neutral models of the five new Types are the Yamaha models'
+The models without a Mode have the parameter sets 10-18. The neutral models of the six new Types are the Yamaha models'
 kernels with constants of our own: other delays, gains and echo patterns. The Yamaha models are the instrument's reverb
-as it plays on the reverb bus, except Damper Resonance, which the reverb bus does not offer and which was measured as an
-insertion effect. As an insertion effect, SPX Room sounds different (one summed input, fewer combs, the same signal on
+as it plays on the reverb bus, except Damper Resonance and Early Reflection, which the reverb bus does not offer and which
+were measured as insertion effects. As an insertion effect, SPX Room sounds different (one summed input, fewer combs, the same signal on
 both outputs), and that version is not built. How the Shimmer Reverb's late tail is built is not
 known, so that part is a feedback network of our own at the measured level and decay. With these the reverb's layout has
-all 16 pages a layout may have, so Damper Resonance's two controls share the Space Simulator's page.
+all 16 pages a layout may have, so Damper Resonance's two controls share the Space Simulator's page, and Gated Reverb and
+Reverse Reverb share one.
 
 Damper Resonance is the ringing of a piano's strings while the dampers are up. On the instrument its Damper Control and the
 sustain pedal add up, to 127 at most. These plugins take no MIDI, so the model has that sum as one parameter, Damper, and a
@@ -142,11 +144,25 @@ widget, zero idle CPU). Live audio spectrum overlay (RTA) is tracked as a follow
 | 1 Yamaha VCM Compressor 376 (`CircuitCompressor`) | Compressor | Yamaha VCM Compressor 376 |
 | 2 Yamaha Classic Compressor (`CompressorA`) | Compressor | Yamaha Classic Compressor |
 | none | Multiband Compressor | Yamaha Multi Band Comp |
+| none | Downward Compressor | Yamaha Uni Comp Down |
+| none | Upward Compressor | Yamaha Uni Comp Up |
+| none | Parallel Compressor | Yamaha Parallel Comp |
+| none | Mid/Side Compressor | Yamaha MS EQ Compressor |
+| none | Channel Strip | Yamaha Noise Gate Comp EQ |
 
 Neutral Oscairn (decision 3): a built-in soft-knee feed-forward compressor with an RMS-free peak detector.
 Multiband Compressor (parameter set 3, no Mode) has its own: Linkwitz-Riley bands that add up flat, each with that knee
 (`dsp/src/multiband.rs`). The instrument's effect also has a Side Chain Input Level; it changed nothing in a render of
 the insertion effect without a side chain, so it is not a parameter here.
+
+Five more Types have no Mode either, each with a neutral model of its own and a set of its own:
+- Downward Compressor (set 4) and Upward Compressor (set 5) are one kernel (`dsp/src/level_comp.rs`): a detector with an EQ
+  only it hears, a threshold with a knee, a blend, a high-pass and a clipper. The instrument's two effects have a Side Chain
+  Input Level as well, which is not a parameter here: these plugins have no side-chain input.
+- Parallel Compressor (set 6) blends a fixed compressor of one of five characters with its input (`dsp/src/parallel.rs`).
+- Mid/Side Compressor (set 7) compresses and equalizes the middle and the sides apart (`dsp/src/mid_side.rs`).
+- Channel Strip (set 8) is a gate, a compressor and a three-band EQ in a row (`dsp/src/channel_strip.rs`). Its Yamaha model
+  has the Classic Compressor (`dynamics.rs`) inside.
 
 ### Tremolo & Rotary (`org.oscairn.effects.tremolo-rotary`, `tremolo-model` and `rotary-model`, 3 modes)
 
