@@ -120,7 +120,7 @@ fn registry_is_single_source_of_truth_for_all_plugins() {
             total += 1;
         }
     }
-    assert_eq!(total, 170, "34 models that were Modes, 9 neutral ones for their Types, and 127 that never were Modes");
+    assert_eq!(total, 176, "34 models that were Modes, 9 neutral ones for their Types, and 133 that never were Modes");
     assert!(models("org.oscairn.unknown").is_none());
 }
 

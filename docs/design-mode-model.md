@@ -96,6 +96,8 @@ mode 1 is ported, which is stale and not changed here).
 | 6 Yamaha Tempo Delay Mono | Mono Delay | Yamaha Tempo Delay Mono |
 | none | Analog Delay | Yamaha Analog Delay Retro, Yamaha Analog Delay Modern |
 | none | Control Delay | Yamaha Control Delay |
+| none | Beat Repeat | Yamaha Beat Repeat |
+| none | Vinyl Break | Yamaha Vinyl Break |
 
 Neutral Oscairn model (decision 3): every Delay type gets a built-in `Oscairn` neutral model. The separate plugin
 `org.oscairn.delay` (tempo-synced stereo ping-pong, 3 parameters) is the nearest starting point for Stereo Delay; the
@@ -108,6 +110,11 @@ loop (`dsp/src/analog_delay.rs`).
 
 Control Delay (parameter set 8, no Mode) is an echo whose time glides to a new value. Its neutral model reads the line
 between samples; Yamaha Control Delay steps in whole samples (`dsp/src/control_delay.rs`).
+
+Beat Repeat (parameter set 9, no Mode) loops the start of each beat (`dsp/src/beat_repeat.rs`). The instrument has four
+types of it (Even, Triplet, Even+Triplet, Free) that differ only in which lengths they offer; Length has all of Free's,
+which hold the others', so they are one model. Vinyl Break (set 10, no Mode) slows the sound down to a stop
+(`dsp/src/vinyl_break.rs`).
 
 ### EQ (`org.oscairn.effects.eq`, `eq-model`, 4 modes)
 
@@ -171,6 +178,7 @@ Five more Types have no Mode either, each with a neutral model of its own and a 
 | 1 Yamaha Rotary Speaker 1 (`RotarySpeaker`) | Rotary | Yamaha Rotary Speaker 1 |
 | 2 Yamaha Auto Pan (`AutoPan`) | Auto Pan | Yamaha Auto Pan |
 | 3 Yamaha Tremolo (`Tremolo`) | Tremolo | Yamaha Tremolo |
+| none | Slice | Yamaha Slice |
 
 Neutral Oscairn and rotary sharing (decisions 3 and 5): **Option A** — one shared `org.oscairn.effects.rotary-model`
 item type backed by `org.oscairn.rotary`'s engine (`dsp/src/rotary.rs`), shared between `org.oscairn.rotary` and the
@@ -182,6 +190,8 @@ Modulator (Yamaha Dynamic Ring Modulator, set 5) in `ring_modulator.rs`, Envelop
 Modulator, set 6, `envelope_ring.rs`), Auto Synth (Yamaha Auto Synth, set 7, `auto_synth.rs`), and Spiral Phaser and Spiral
 Flanger (`spiral.rs`). The spirals share their sets: 8 for the neutral models, Yamaha Spiralizer P and Yamaha Spiralizer
 F, and 9 for Yamaha Tempo Spiralizer P and Yamaha Tempo Spiralizer F, whose speed is a note.
+
+Slice (Yamaha Slice, set 10) has one too: a gate, a fade and a pan pattern on the beat (`dsp/src/slice.rs`).
 
 ### Chorus (`org.oscairn.effects.chorus`, `chorus-model`, 5 modes)
 

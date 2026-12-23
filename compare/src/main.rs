@@ -182,7 +182,7 @@ fn reference_text(text: Option<String>) -> Option<String> {
 }
 
 /// The parameter sets the C++ build never had: the built-in 8-band EQ's and those of the models without a legacy Mode.
-const PORT_ONLY: [&str; 67] = [
+const PORT_ONLY: [&str; 70] = [
     "Parametric EQ",
     "Multiband Compressor",
     "Clean Combo",
@@ -218,6 +218,9 @@ const PORT_ONLY: [&str; 67] = [
     "Dynamic Flanger and Phaser",
     "Ensemble Tremolo",
     "Control Delay",
+    "Beat Repeat",
+    "Vinyl Break",
+    "Slice",
     "Mini Filter",
     "Auto Wah",
     "Touch Wah",

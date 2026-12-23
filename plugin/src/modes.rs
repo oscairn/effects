@@ -10,12 +10,12 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, amp_simulator, amp_simulator_2, analog_delay, auto_synth, bbd_chorus, bit_crusher, booster, burst, channel_strip, chorus, clean_combo,
-    comb_room, comp, comp_distortion, control_delay, control_filter, control_sweep, cross, damper, delays, distortion_delay, dynamic_sweep, dynamics, enhancer,
-    ensemble, envelope_ring, eqs, flanger, hall, high_gain_head, isolator, lead_stack, level_comp, lofi, mid_side, mini_filter, modulated_drive, monotank,
-    multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate, presence, rev_x_room, reverb1,
-    reverb2, ring_modulator, scooped_combo, shimmer, spiral, stereo_optimizer, stereo_preamp, talking, tank, tech_modulation, tremolo_rotary, turntable,
-    two_channel_combo, vocoder, wah, wave_folder, Kernel, MAX_PARAMS,
+    amp_chain, amp_simulator, amp_simulator_2, analog_delay, auto_synth, bbd_chorus, beat_repeat, bit_crusher, booster, burst, channel_strip, chorus,
+    clean_combo, comb_room, comp, comp_distortion, control_delay, control_filter, control_sweep, cross, damper, delays, distortion_delay, dynamic_sweep,
+    dynamics, enhancer, ensemble, envelope_ring, eqs, flanger, hall, high_gain_head, isolator, lead_stack, level_comp, lofi, mid_side, mini_filter,
+    modulated_drive, monotank, multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate,
+    presence, rev_x_room, reverb1, reverb2, ring_modulator, scooped_combo, shimmer, slice, spiral, stereo_optimizer, stereo_preamp, talking, tank,
+    tech_modulation, tremolo_rotary, turntable, two_channel_combo, vinyl_break, vocoder, wah, wave_folder, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -377,6 +377,10 @@ impl Category for Delay {
         model_param_set::<analog_delay::YamahaAnalogDelayModern>(4, "org.oscairn.delay.yamaha-analog-delay-modern", "Yamaha Analog Delay Modern", 7, true),
         built_in_model_param_set::<control_delay::OscairnControlDelay>(5, "org.oscairn.delay.oscairn-control-delay", "Oscairn", 8, true),
         model_param_set::<control_delay::YamahaControlDelay>(5, "org.oscairn.delay.yamaha-control-delay", "Yamaha Control Delay", 8, true),
+        built_in_model_param_set::<beat_repeat::OscairnBeatRepeat>(6, "org.oscairn.delay.oscairn-beat-repeat", "Oscairn", 9, false),
+        model_param_set::<beat_repeat::YamahaBeatRepeat>(6, "org.oscairn.delay.yamaha-beat-repeat", "Yamaha Beat Repeat", 9, false),
+        built_in_model_param_set::<vinyl_break::OscairnVinylBreak>(7, "org.oscairn.delay.oscairn-vinyl-break", "Oscairn", 10, true),
+        model_param_set::<vinyl_break::YamahaVinylBreak>(7, "org.oscairn.delay.yamaha-vinyl-break", "Yamaha Vinyl Break", 10, true),
     ];
 }
 
@@ -479,7 +483,7 @@ impl Category for TremoloRotary {
     const PARAMS: &'static [Param] = tables::TREMOLO_ROTARY;
     const TEXT: &'static [Fmt] = tables::TREMOLO_ROTARY_TEXT;
     // Types: 0 Rotary, 1 Auto Pan, 2 Tremolo, 3 Ring Modulator, 4 Dynamic Ring Modulator, 5 Envelope Ring Modulator,
-    // 6 Auto Synth, 7 Spiral Phaser, 8 Spiral Flanger.
+    // 6 Auto Synth, 7 Spiral Phaser, 8 Spiral Flanger, 9 Slice.
     const MODELS: &'static [ModelEntry] = &[
         model::<tremolo_rotary::RotarySpeaker>(0, "org.oscairn.rotary.yamaha-rotary-speaker-1", "Yamaha Rotary Speaker 1", 1, false),
         model::<tremolo_rotary::AutoPan>(1, "org.oscairn.tremolo.yamaha-auto-pan", "Yamaha Auto Pan", 2, false),
@@ -512,6 +516,8 @@ impl Category for TremoloRotary {
         built_in_model_param_set::<spiral::OscairnSpiralFlanger>(8, "org.oscairn.tremolo-rotary.oscairn-spiral-flanger", "Oscairn", 8, false),
         model_param_set::<spiral::YamahaSpiralFlanger>(8, "org.oscairn.tremolo.yamaha-spiralizer-f", "Yamaha Spiralizer F", 8, false),
         model_param_set::<spiral::YamahaTempoSpiralFlanger>(8, "org.oscairn.tremolo.yamaha-tempo-spiralizer-f", "Yamaha Tempo Spiralizer F", 9, false),
+        built_in_model_param_set::<slice::OscairnSlice>(9, "org.oscairn.tremolo-rotary.oscairn-slice", "Oscairn", 10, false),
+        model_param_set::<slice::YamahaSlice>(9, "org.oscairn.tremolo.yamaha-slice", "Yamaha Slice", 10, false),
     ];
 }
 

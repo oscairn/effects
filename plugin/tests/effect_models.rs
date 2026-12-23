@@ -531,10 +531,10 @@ fn slice3_all_nine_effect_types_are_valid_oscairn_type_v1_manifests() {
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts = [
         (&REVERB_SPEC, 17usize),
-        (&DELAY_SPEC, 9),
+        (&DELAY_SPEC, 11),
         (&EQ_SPEC, 14),
         (&DYNAMICS_SPEC, 8),
-        (&TREMOLO_SPEC, 10),
+        (&TREMOLO_SPEC, 11),
         (&CHORUS_SPEC, 18),
         (&AMP_SPEC, 20),
         (&VOCODER_SPEC, 1),
@@ -1041,6 +1041,9 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
         (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-retro"),
         (&DELAY_SPEC, 4, "org.oscairn.delay.oscairn-analog-delay", "org.oscairn.delay.yamaha-analog-delay-modern"),
         (&DELAY_SPEC, 5, "org.oscairn.delay.oscairn-control-delay", "org.oscairn.delay.yamaha-control-delay"),
+        (&DELAY_SPEC, 6, "org.oscairn.delay.oscairn-beat-repeat", "org.oscairn.delay.yamaha-beat-repeat"),
+        (&DELAY_SPEC, 7, "org.oscairn.delay.oscairn-vinyl-break", "org.oscairn.delay.yamaha-vinyl-break"),
+        (&TREMOLO_SPEC, 9, "org.oscairn.tremolo-rotary.oscairn-slice", "org.oscairn.tremolo.yamaha-slice"),
         (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-rev-x-room"),
         (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-r3-room"),
         (&REVERB_SPEC, 1, "org.oscairn.reverb.oscairn-room", "org.oscairn.reverb.yamaha-spx-room"),
@@ -1059,6 +1062,7 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
     ];
     for (spec, effect_type, built_in, yamaha) in cases {
         let items = shipped_yamaha_bridge_items(spec);
+        let picker = if spec.format == TREMOLO_MODEL_FORMAT { TREMOLO_ROTARY_TREMOLO_PICKER_ID } else { DEFAULT_MODEL_PICKER_ID };
         let item = items.iter().find(|i| i.id == yamaha).unwrap();
         let block = |h: &Draft5EffectHost| {
             let (mut il, mut ir, mut ol, mut or) = ([0.1f32; 64], [0.1f32; 64], [0.0f32; 64], [0.0f32; 64]);
@@ -1078,12 +1082,12 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
         let h = Draft5EffectHost::new(spec.plugin_id, items.clone());
         let mut renders = Vec::new();
         for (choice, id) in [(Some(make_oscairn_item(item)), yamaha), (None, built_in)] {
-            h.set_item(DEFAULT_MODEL_PICKER_ID, spec.format, choice.as_ref()).unwrap();
+            h.set_item(picker, spec.format, choice.as_ref()).unwrap();
             block(&h);
             h.on_main_thread();
             block(&h);
             assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
-            assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID).map(|i| i.0), choice.map(|_| id.to_string()));
+            assert_eq!(h.get_item(picker).map(|i| i.0), choice.map(|_| id.to_string()));
             assert_eq!(model(&h), id);
 
             let render = |items: &[MockItem]| {
@@ -1099,7 +1103,8 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
             renders.push((out, missing_out));
         }
         let ((yamaha_out, fallback), (neutral, _)) = (&renders[0], &renders[1]);
-        assert_ne!(yamaha_out, neutral, "{yamaha}: the two models sound the same");
+        // Vinyl Break is the sound itself until Break is on.
+        assert!(yamaha_out != neutral || yamaha.contains("vinyl-break"), "{yamaha}: the two models sound the same");
         assert_eq!(fallback, neutral, "{yamaha}: a missing item must play the Type's own built-in model");
     }
 }

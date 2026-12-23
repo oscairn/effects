@@ -241,7 +241,7 @@ implements all six modes. Ids are `mode << 8 | index`
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 6.0 | 1.0 | yes | Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha Tempo Cross Delay (Cross Delay), 2 Yamaha Cross Delay (Cross Delay), 3 Yamaha Tempo Delay Stereo (Stereo Delay), 4 Yamaha Delay LR (Stereo Delay), 5 Yamaha Delay LCR (LCR Delay), 6 Yamaha Tempo Delay Mono (Mono Delay). |
-| 2 | Type | 0.0 | 5.0 | 0.0 | yes | Cross Delay, Stereo Delay, LCR Delay, Mono Delay, Analog Delay, Control Delay | none | no | no | Effect type (`fits` filter target for delay models): 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay, 4 Analog Delay, 5 Control Delay. |
+| 2 | Type | 0.0 | 7.0 | 0.0 | yes | Cross Delay, Stereo Delay, LCR Delay, Mono Delay, Analog Delay, Control Delay, Beat Repeat, Vinyl Break | none | no | no | Effect type (`fits` filter target for delay models): 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay, 4 Analog Delay, 5 Control Delay, 6 Beat Repeat, 7 Vinyl Break. |
 | 256 | Time L>R | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time L>R: the left-to-right line's length, one of 20 note values (`NOTE_BEATS`, `dsp/src/cross.rs`). |
 | 257 | Time R>L | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time R>L: the right-to-left line's length, one of 20 note values (`NOTE_BEATS`). |
 | 258 | Feedback | -63.0 | 63.0 | 16.0 | yes | -63 to 63 | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Feedback: the feedback gain per crossing, v x 516 / 32768 (`feedback_gain`). |
@@ -320,6 +320,32 @@ implements all six modes. Ids are `mode << 8 | index`
 | 2054 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Control Delay | no | no | Control Delay Low Shelf Gain: the low shelf's gain. |
 | 2055 | High Shelf Frequency | 500.0 | 16000.0 | 4000.0 | no | 500.00 Hz to 16000.00 Hz | Control Delay | no | no | Control Delay High Shelf Frequency: the high shelf's frequency. |
 | 2056 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Control Delay | no | no | Control Delay High Shelf Gain: the high shelf's gain. |
+| 2304 | Repeat | 0.0 | 1.0 | 1.0 | yes | Off, On | Beat Repeat | no | no | Beat Repeat Repeat: starts a cycle of repeats; off is the live sound. |
+| 2305 | Length | 0.0 | 127.0 | 84.0 | yes | 1/256.00 to 1/1.00 | Beat Repeat | no | no | Beat Repeat Length: how long each repeat is, as a part of a beat. |
+| 2306 | Length Change Quantize | 0.0 | 4.0 | 4.0 | yes | 1 Beat, 1/2 Beat, 1/4 Beat, 1/8 Beat, Off | Beat Repeat | no | no | Beat Repeat Length Change Quantize: the grid a change of Length waits for. |
+| 2307 | Gate Time | 0.0 | 100.0 | 100.0 | yes | 0 to 100 | Beat Repeat | no | no | Beat Repeat Gate Time: how much of each repeat is heard, in percent. |
+| 2308 | Attack Time | 0.0 | 100.0 | 0.0 | yes | 0 to 100 | Beat Repeat | no | no | Beat Repeat Attack Time: how long each repeat fades in, in percent of it. |
+| 2309 | Release Time | 0.0 | 100.0 | 0.0 | yes | 0 to 100 | Beat Repeat | no | no | Beat Repeat Release Time: how long each repeat fades out after its Gate Time, in percent of it. |
+| 2310 | Play Speed | -1.0 | 1.0 | 1.0 | no | -1.00 to 1.00 | Beat Repeat | no | no | Beat Repeat Play Speed: the speed of the repeats; negative values play backwards. |
+| 2311 | Pitch Sweep | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Beat Repeat | no | no | Beat Repeat Pitch Sweep: how much faster (or slower) each repeat plays than the one before. |
+| 2312 | Time Sweep | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Beat Repeat | no | no | Beat Repeat Time Sweep: how much shorter (or longer) each repeat is than the one before. |
+| 2313 | Random | 0.0 | 1.0 | 0.0 | yes | Off, On | Beat Repeat | no | no | Beat Repeat Random: each repeat starts at a random place of the last half beat. |
+| 2314 | Freeze | 0.0 | 1.0 | 0.0 | yes | Off, On | Beat Repeat | no | no | Beat Repeat Freeze: keeps repeating the same sound from the next cycle on. |
+| 2315 | Retrigger Cycle | 0.0 | 2.0 | 0.0 | yes | 1 Beat, 1/2 Beat, 1/4 Beat | Beat Repeat | no | no | Beat Repeat Retrigger Cycle: how often new sound is taken in. |
+| 2316 | Retrigger Quantize | 0.0 | 1.0 | 0.0 | yes | Off, On | Beat Repeat | no | no | Beat Repeat Retrigger Quantize: Repeat's switch waits for the beat (counted from the reset). |
+| 2317 | Retrigger Gate Time | 0.0 | 100.0 | 100.0 | yes | 0 to 100 | Beat Repeat | no | no | Beat Repeat Retrigger Gate Time: how much of each cycle is heard, in percent. |
+| 2318 | Retrigger Attack Time | 0.0 | 100.0 | 0.0 | yes | 0 to 100 | Beat Repeat | no | no | Beat Repeat Retrigger Attack Time: how long each cycle fades in, in percent of it. |
+| 2319 | Retrigger Release Time | 0.0 | 100.0 | 0.0 | yes | 0 to 100 | Beat Repeat | no | no | Beat Repeat Retrigger Release Time: how long each cycle fades out after its gate, in percent of it. |
+| 2320 | Filter Type | 0.0 | 2.0 | 0.0 | yes | Thru, LPF, HPF | Beat Repeat | no | no | Beat Repeat Filter Type: the filter over the repeats. |
+| 2321 | Cutoff Frequency | 14.100000381469727 | 21100.0 | 1000.0 | no | 14.1 Hz to 21100.0 Hz | Beat Repeat | no | no | Beat Repeat Cutoff Frequency: the filter's corner. |
+| 2322 | Resonance | 0.0 | 12.699999809265137 | 0.0 | no | 0.0 to 12.7 | Beat Repeat | no | no | Beat Repeat Resonance: the peak at the filter's corner. |
+| 2323 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Beat Repeat | no | no | Beat Repeat Mix: the balance of the dry signal and the repeats, linear. |
+| 2324 | Output Level | -19.5 | 12.0 | 0.0 | no | -19.5 dB to 12.0 dB | Beat Repeat | no | no | Beat Repeat Output Level: the level of the whole mix while Repeat is on. |
+| 2560 | Break | 0.0 | 1.0 | 0.0 | yes | Off, On | Vinyl Break | no | no | Vinyl Break Break: slows the sound down to a stop; off is the live sound. |
+| 2561 | Speed | 0.0 | 4.0 | 1.0 | yes | Fast, Middle, Slow, Vinyl Stop, Power Off | Vinyl Break | no | no | Vinyl Break Speed: which of five stops, from quick to long; it counts from the next break. |
+| 2562 | Speed Adjust | -30.0 | 30.0 | 0.0 | no | -30.0 % to 30.0 % | Vinyl Break | no | no | Vinyl Break Speed Adjust: how much quicker the stop is; it counts from the next break. |
+| 2563 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Vinyl Break | no | no | Vinyl Break Mix: the balance of the dry signal and the slowed sound while Break is on, linear. |
+| 2564 | Output Level | -19.5 | 12.0 | 0.0 | no | -19.5 dB to 12.0 dB | Vinyl Break | no | no | Vinyl Break Output Level: the level of the whole mix while Break is on. |
 
 ## Oscairn Delay (`org.oscairn.delay`)
 
@@ -666,7 +692,7 @@ that have no Mode, Ring Modulator to the spirals; Spiral Phaser and Spiral Flang
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 3.0 | 1.0 | yes | Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha Rotary Speaker 1 (Rotary), 2 Yamaha Auto Pan (Auto Pan), 3 Yamaha Tremolo (Tremolo). |
-| 2 | Type | 0.0 | 8.0 | 0.0 | yes | Rotary, Auto Pan, Tremolo, Ring Modulator, Dynamic Ring Modulator, Envelope Ring Modulator, Auto Synth, Spiral Phaser, Spiral Flanger | none | no | no | Effect type (`fits` filter target for tremolo and rotary models): 0 Rotary, 1 Auto Pan, 2 Tremolo, 3 Ring Modulator, 4 Dynamic Ring Modulator, 5 Envelope Ring Modulator, 6 Auto Synth, 7 Spiral Phaser, 8 Spiral Flanger. |
+| 2 | Type | 0.0 | 9.0 | 0.0 | yes | Rotary, Auto Pan, Tremolo, Ring Modulator, Dynamic Ring Modulator, Envelope Ring Modulator, Auto Synth, Spiral Phaser, Spiral Flanger, Slice | none | no | no | Effect type (`fits` filter target for tremolo and rotary models): 0 Rotary, 1 Auto Pan, 2 Tremolo, 3 Ring Modulator, 4 Dynamic Ring Modulator, 5 Envelope Ring Modulator, 6 Auto Synth, 7 Spiral Phaser, 8 Spiral Flanger, 9 Slice. |
 | 256 | Speed | 0.0 | 1.0 | 0.0 | yes | Slow, Fast | Yamaha Rotary Speaker 1 | no | no | Yamaha Rotary Speaker 1 Speed control. |
 | 257 | Rotor Slow Speed | 0.0 | 2.6500000953674316 | 0.7990000247955322 | no | 0.000 Hz to 2.650 Hz | Yamaha Rotary Speaker 1 | no | no | Yamaha Rotary Speaker 1 Rotor Slow Speed control. |
 | 258 | Horn Slow Speed | 0.0 | 2.6500000953674316 | 1.093000054359436 | no | 0.000 Hz to 2.650 Hz | Yamaha Rotary Speaker 1 | no | no | Yamaha Rotary Speaker 1 Horn Slow Speed control. |
@@ -781,6 +807,20 @@ that have no Mode, Ring Modulator to the spirals; Spiral Phaser and Spiral Flang
 | 2312 | Step Glide | 0.0 | 14.0 | 0.0 | yes | 1/48, 3/128, 1/32, 1/24, 3/64, 1/16, 1/12, 3/32, 1/8, 1/6, 3/16, 1/4, 1/3, 3/8, 1/2 | Tempo Spiral | no | no | Tempo Spiral Step Glide: the share of a step the way to it takes. |
 | 2313 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Tempo Spiral | no | no | Tempo Spiral Mix: dry (-63) to the effect alone (63). |
 | 2314 | Direction | 0.0 | 1.0 | 0.0 | yes | Up, Down | Tempo Spiral | no | no | Tempo Spiral Direction: which way the spiral goes. |
+| 2560 | Divide | 5.0 | 11.0 | 8.0 | yes | 16th, 8th/3, 16th., 8th, 4th/3, 8th., 4th | Slice | no | no | Slice Divide: the length of a slice at the host's tempo. |
+| 2561 | Gate Time | 0.0 | 100.0 | 50.0 | yes | 0 to 100 | Slice | no | no | Slice Gate Time: how much of each slice is open, in percent. |
+| 2562 | Divide Min Level | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Slice | no | no | Slice Divide Min Level: the level of the closed part. |
+| 2563 | Fade Type | 0.0 | 4.0 | 0.0 | yes | Down 1 Beat, Down 2 Beats, Down 4 Beats, Up-Down 4 Beats, Down-Up 4 Beats | Slice | no | no | Slice Fade Type: the fade that runs over the slices. |
+| 2564 | Fade Min Level | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Slice | no | no | Slice Fade Min Level: where the fade ends. |
+| 2565 | Fade Phase | 0.0 | 15.0 | 0.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 | Slice | no | no | Slice Fade Phase: how many half beats late the fade runs. |
+| 2566 | Pan Type | 0.0 | 9.0 | 0.0 | yes | A, B, C, D, E, F, G, H, I, J | Slice | no | no | Slice Pan Type: which pattern of left and right the 16ths follow. |
+| 2567 | Pan Depth | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Slice | no | no | Slice Pan Depth: how far the pattern goes to the sides; negative values swap them. |
+| 2568 | Drive | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Slice | no | no | Slice Drive: how early the sound is clipped. |
+| 2569 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Slice | no | no | Slice Low Shelf Frequency: the low shelf's frequency. |
+| 2570 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Slice | no | no | Slice Low Shelf Gain: the low shelf's gain. |
+| 2571 | High Shelf Frequency | 500.0 | 16000.0 | 4000.0 | no | 500.00 Hz to 16000.00 Hz | Slice | no | no | Slice High Shelf Frequency: the high shelf's frequency. |
+| 2572 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Slice | no | no | Slice High Shelf Gain: the high shelf's gain. |
+| 2573 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Slice | no | no | Slice Mix: the balance of the dry signal and the slices, equal-power. |
 
 ## Oscairn FX Chorus (`org.oscairn.effects.chorus`)
 

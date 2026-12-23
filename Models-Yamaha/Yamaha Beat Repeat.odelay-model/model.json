@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.delay-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.delay.yamaha-beat-repeat",
+    "name": "Yamaha Beat Repeat",
+    "description": "Compiled kernel bridge for the Yamaha Beat Repeat model.",
+    "tags": [
+      "yamaha",
+      "delay",
+      "repeat"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 6
+    }
+  },
+  "type": "Beat Repeat",
+  "kernel": "beat-repeat"
+}
