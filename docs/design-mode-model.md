@@ -225,6 +225,16 @@ and one mono frame (`dsp/src/mono_amp.rs`):
 Comp Distortion Delay (set 10, no Mode) is a compressor, a drive and an echo in one: its neutral model runs the neutral
 Amp Simulator's drive, and Yamaha Comp Distortion Delay its own (`dsp/src/distortion_delay.rs`).
 
+Six more Types without a Mode have a neutral and a Yamaha model each, on the parameter sets 11 to 16: Comp Distortion
+(`comp_distortion.rs`), Bit Crusher (`bit_crusher.rs`), Wave Folder (`wave_folder.rs`), Modulated Drive (Yamaha Noisy,
+`modulated_drive.rs`), Turntable (`turntable.rs`) and Booster (Yamaha VCM Mini Booster, `booster.rs`). They share one frame
+(`insert.rs`).
+
+Four Yamaha models join Types that were there. Yamaha Amp Simulator 2 (set 17, `amp_simulator_2.rs`) is an Amp Simulator,
+Yamaha US High Gain (set 18) and Yamaha British Legend (set 7, the Lead Stack's own; Character 0 is its low sensitivity,
+and Tone Shift does nothing) are Lead Stacks (`high_gain_head.rs`), and Yamaha Multi FX Full (set 19, `multi_fx.rs`) is an
+Amp: the whole chain of which Yamaha Multi FX has the settings that were modelled first.
+
 ### Oscairn Rotary (`org.oscairn.rotary`, `rotary-model`)
 
 Not a mode plugin: parameter id 1 "Model" (0-255) already picks a model by index (`docs/models.md`).

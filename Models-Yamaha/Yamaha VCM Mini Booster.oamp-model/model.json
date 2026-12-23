@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.amp-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.amp.yamaha-vcm-mini-booster",
+    "name": "Yamaha VCM Mini Booster",
+    "description": "Compiled kernel bridge for the Yamaha VCM Mini Booster model.",
+    "tags": [
+      "yamaha",
+      "booster",
+      "filter"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 15
+    }
+  },
+  "type": "Booster",
+  "kernel": "mini-booster"
+}

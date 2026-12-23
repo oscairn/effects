@@ -902,12 +902,12 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 
 ## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
 
-Set 1 is the Amp Type's; sets 2 to 10, Clean Combo to Comp Distortion Delay, belong to Types that have no Mode. Ids are `set << 8 | index`.
+Set 1 is the Amp Type's; the other sets, 2 to 19, belong to Types or models that have no Mode. Ids are `set << 8 | index`.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 1.0 | 1.0 | yes | Yamaha Multi FX | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Amp) and model (Yamaha Multi FX). |
-| 2 | Type | 0.0 | 9.0 | 0.0 | yes | Amp, Clean Combo, Lo-Fi, Harmonic Enhancer, Scooped Combo, Two-Channel Combo, Lead Stack, Stereo Preamp, Amp Simulator, Comp Distortion Delay | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer, 4 Scooped Combo, 5 Two-Channel Combo, 6 Lead Stack, 7 Stereo Preamp, 8 Amp Simulator, 9 Comp Distortion Delay. |
+| 2 | Type | 0.0 | 15.0 | 0.0 | yes | Amp, Clean Combo, Lo-Fi, Harmonic Enhancer, Scooped Combo, Two-Channel Combo, Lead Stack, Stereo Preamp, Amp Simulator, Comp Distortion Delay, Comp Distortion, Bit Crusher, Wave Folder, Modulated Drive, Turntable, Booster | none | no | no | Effect type (`fits` filter target for amp models): 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer, 4 Scooped Combo, 5 Two-Channel Combo, 6 Lead Stack, 7 Stereo Preamp, 8 Amp Simulator, 9 Comp Distortion Delay, 10 Comp Distortion, 11 Bit Crusher, 12 Wave Folder, 13 Modulated Drive, 14 Turntable, 15 Booster. |
 | 256 | Compressor Sustain | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Compressor Sustain control. |
 | 257 | Distortion | 0.0 | 2.0 | 1.0 | yes | Off, Clean 1, Crunch 1 | Yamaha Multi FX | no | no | Yamaha Multi FX Distortion control. |
 | 258 | Drive | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Yamaha Multi FX | no | no | Yamaha Multi FX Drive control. |
@@ -1010,6 +1010,105 @@ Set 1 is the Amp Type's; sets 2 to 10, Clean Combo to Comp Distortion Delay, bel
 | 2570 | High Damp | 0.10000000149011612 | 1.0 | 0.800000011920929 | no | 0.1 to 1.0 | Comp Distortion Delay | no | no | Comp Distortion Delay High Damp: the highs in each repeat; lower dies away darker. |
 | 2571 | Delay Mix | 0.0 | 127.0 | 40.0 | yes | 0 to 127 | Comp Distortion Delay | no | no | Comp Distortion Delay Delay Mix: the echoes' level beside the distorted sound. |
 | 2572 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Comp Distortion Delay | no | no | Comp Distortion Delay Mix: dry (-63) to effect (63). |
+| 2816 | Overdrive | 0.0 | 100.0 | 24.0 | no | 0 % to 100 % | Comp Distortion | no | no | Comp Distortion Overdrive: how hard the clipper is driven. |
+| 2817 | Edge | 0.0 | 127.0 | 112.0 | yes | 0 to 127 | Comp Distortion | no | no | Comp Distortion Edge: how sharply it clips, from soft to hard. |
+| 2818 | Threshold | -48.0 | -6.0 | -34.0 | no | -48 dB to -6 dB | Comp Distortion | no | no | Comp Distortion Threshold: the level the compressor ahead of the drive acts from. |
+| 2819 | Ratio | 1.0 | 20.0 | 1.0 | no | 1.0 to 20.0 | Comp Distortion | no | no | Comp Distortion Ratio: how much it compresses above that; 1 leaves the level alone. |
+| 2820 | Attack | 1.0 | 40.0 | 8.0 | no | 1 ms to 40 ms | Comp Distortion | no | no | Comp Distortion Attack: how fast it takes hold. |
+| 2821 | Release | 10.0 | 680.0 | 85.0 | no | 10 ms to 680 ms | Comp Distortion | no | no | Comp Distortion Release: how fast it lets go. |
+| 2822 | EQ Low Freq | 32.0 | 2000.0 | 160.0 | no | 32 Hz to 2000 Hz | Comp Distortion | no | no | Comp Distortion EQ Low Freq: the low shelf's frequency. |
+| 2823 | EQ Low Gain | -12.0 | 12.0 | 4.0 | no | -12.0 dB to 12.0 dB | Comp Distortion | no | no | Comp Distortion EQ Low Gain: the low shelf's gain. |
+| 2824 | EQ Mid Freq | 100.0 | 10000.0 | 2000.0 | no | 100 Hz to 10000 Hz | Comp Distortion | no | no | Comp Distortion EQ Mid Freq: the mid band's frequency. |
+| 2825 | EQ Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Comp Distortion | no | no | Comp Distortion EQ Mid Gain: the mid band's gain. |
+| 2826 | EQ Mid Q | 0.10000000149011612 | 12.0 | 0.699999988079071 | no | 0.1 to 12.0 | Comp Distortion | no | no | Comp Distortion EQ Mid Q: how narrow the mid band is. |
+| 2827 | Low-pass Cutoff | 1000.0 | 20000.0 | 5000.0 | no | 1000 Hz to 20000 Hz | Comp Distortion | no | no | Comp Distortion Low-pass Cutoff: the highs left after the drive. |
+| 2828 | Output Level | 0.0 | 100.0 | 63.0 | no | 0 % to 100 % | Comp Distortion | no | no | Comp Distortion Output Level: the distorted sound's level. |
+| 2829 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Comp Distortion | no | no | Comp Distortion Mix: dry (-63) to effect (63). |
+| 3072 | Sample Rate | 758.2999877929688 | 44100.0 | 38905.8984375 | no | 758 Hz to 44100 Hz | Bit Crusher | no | no | Bit Crusher Sample Rate: how often the sound is sampled; with Mid/Side, its middle. |
+| 3073 | Bits | 1.0 | 16.0 | 14.0 | yes | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | Bit Crusher | no | no | Bit Crusher Bits: how finely each sample is measured; with Mid/Side, the middle's. |
+| 3074 | Crush Type | 0.0 | 1.0 | 0.0 | yes | Soft, Hard | Bit Crusher | no | no | Bit Crusher Crush Type: how the levels are rounded: Soft towards silence, Hard to the nearest. |
+| 3075 | Input Level | -19.5 | 12.0 | 0.0 | no | -19.5 dB to 12.0 dB | Bit Crusher | no | no | Bit Crusher Input Level: the level into the crusher. |
+| 3076 | Mid/Side | 0.0 | 1.0 | 0.0 | yes | Off, On | Bit Crusher | no | no | Bit Crusher Mid/Side: crushes the middle and the sides apart, not left and right. |
+| 3077 | Side Sample Rate | 758.2999877929688 | 44100.0 | 3626.60009765625 | no | 758 Hz to 44100 Hz | Bit Crusher | no | no | Bit Crusher Side Sample Rate: the sides' own sample rate. |
+| 3078 | Side Bits | 1.0 | 16.0 | 7.0 | yes | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | Bit Crusher | no | no | Bit Crusher Side Bits: the sides' own bits. |
+| 3079 | Rate Link | -1.0 | 1.0 | 0.9599999785423279 | no | -1.00 to 1.00 | Bit Crusher | no | no | Bit Crusher Rate Link: how far the sides' sample rate follows the middle's; below 0 it goes the other way. |
+| 3080 | Bits Link | -1.0 | 1.0 | 0.9599999785423279 | no | -1.00 to 1.00 | Bit Crusher | no | no | Bit Crusher Bits Link: how far the sides' bits follow the middle's; below 0 they go the other way. |
+| 3081 | Output Level | -19.5 | 12.0 | 0.0 | no | -19.5 dB to 12.0 dB | Bit Crusher | no | no | Bit Crusher Output Level: the crushed sound's level. |
+| 3082 | Mix | -63.0 | 63.0 | -27.0 | yes | -63 to 63 | Bit Crusher | no | no | Bit Crusher Mix: dry (-63) to effect (63). |
+| 3328 | Fold | 0.0 | 100.0 | 39.5 | no | 0.0 % to 100.0 % | Wave Folder | no | no | Wave Folder Fold: how many times a loud wave is folded back. |
+| 3329 | Curve | 0.0 | 1.0 | 1.0 | yes | Soft, Hard | Wave Folder | no | no | Wave Folder Curve: how sharp the folds are. |
+| 3330 | LFO Speed | 0.009999999776482582 | 1400.0 | 286.3999938964844 | no | 0.01 Hz to 1400.00 Hz | Wave Folder | no | no | Wave Folder LFO Speed: how fast the LFO moves Fold; it reaches audio rates. |
+| 3331 | LFO Depth | 0.0 | 100.0 | 0.0 | no | 0 % to 100 % | Wave Folder | no | no | Wave Folder LFO Depth: how far the LFO moves Fold. |
+| 3332 | LFO Shape | -50.0 | 50.0 | 27.0 | yes | -50 to 50 | Wave Folder | no | no | Wave Folder LFO Shape: the LFO's wave: 0 a triangle, towards either end a saw. |
+| 3333 | Sequencer Depth | 0.0 | 100.0 | 0.0 | no | 0 % to 100 % | Wave Folder | no | no | Wave Folder Sequencer Depth: how far the step sequencer moves Fold. |
+| 3334 | Sequencer Clock | 0.0 | 15.0 | 11.0 | yes | 1/8, 3/32, 1/12, 1/16, 3/64, 1/24, 1/32, 3/128, 1/48, 1/64, 1/80, 1/96, 1/112, 1/128, 1/144, 1/160 | Wave Folder | no | no | Wave Folder Sequencer Clock: the length of a step, in parts of a whole note at the host's tempo. |
+| 3335 | Sequencer Pattern | 0.0 | 9.0 | 9.0 | yes | A, B, C, D, E, F, G, H, I, J | Wave Folder | no | no | Wave Folder Sequencer Pattern: which steps move it. |
+| 3336 | Pattern Variation | 0.0 | 100.0 | 34.0 | no | 0 % to 100 % | Wave Folder | no | no | Wave Folder Pattern Variation: how far the pattern moves from its first form to its last. |
+| 3337 | Input Level | -40.0 | 20.0 | -0.5 | no | -40.0 dB to 20.0 dB | Wave Folder | no | no | Wave Folder Input Level: the level into the folder. |
+| 3338 | Output Level | -40.0 | 20.0 | 0.0 | no | -40.0 dB to 20.0 dB | Wave Folder | no | no | Wave Folder Output Level: the folded sound's level. |
+| 3339 | Mix | 0.0 | 100.0 | 100.0 | no | 0 % to 100 % | Wave Folder | no | no | Wave Folder Mix: dry (0) to folded (100). |
+| 3584 | Drive | 0.0 | 100.0 | 15.0 | no | 0 % to 100 % | Modulated Drive | no | no | Modulated Drive Drive: how hard the sound is driven into coarse levels. |
+| 3585 | EQ Freq | 100.0 | 10000.0 | 4000.0 | no | 100 Hz to 10000 Hz | Modulated Drive | no | no | Modulated Drive EQ Freq: the frequency of the peak before the drive. |
+| 3586 | EQ Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Modulated Drive | no | no | Modulated Drive EQ Gain: the peak's gain. |
+| 3587 | EQ Q | 1.0 | 12.0 | 1.0 | no | 1.0 to 12.0 | Modulated Drive | no | no | Modulated Drive EQ Q: how narrow the peak is. |
+| 3588 | Low-pass Cutoff | 1000.0 | 20000.0 | 20000.0 | no | 1000 Hz to 20000 Hz | Modulated Drive | no | no | Modulated Drive Low-pass Cutoff: the highs left after the drive. |
+| 3589 | Resonance | 1.0 | 12.0 | 1.0 | no | 1.0 to 12.0 | Modulated Drive | no | no | Modulated Drive Resonance: the peak at that cutoff. |
+| 3590 | Mod Speed | 0.0 | 317.6199951171875 | 0.07999999821186066 | no | 0.00 Hz to 317.62 Hz | Modulated Drive | no | no | Modulated Drive Mod Speed: how often the short delay is swept; it reaches audio rates. |
+| 3591 | Mod Depth | 0.0 | 10.0 | 10.0 | no | 0.0 to 10.0 | Modulated Drive | no | no | Modulated Drive Mod Depth: how far the delay is swept. |
+| 3592 | Feedback | -63.0 | 63.0 | -10.0 | yes | -63 to 63 | Modulated Drive | no | no | Modulated Drive Feedback: how much of the delayed sound goes round again; negative turns it over. |
+| 3593 | Mod Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Modulated Drive | no | no | Modulated Drive Mod Mix: the driven sound at -63, the delayed one at 63. |
+| 3594 | Tremolo Speed | 0.0 | 39.70249938964844 | 0.6299999952316284 | no | 0.00 Hz to 39.70 Hz | Modulated Drive | no | no | Modulated Drive Tremolo Speed: how fast the delayed sound's level moves. |
+| 3595 | Tremolo Depth | 0.0 | 100.0 | 19.0 | no | 0 % to 100 % | Modulated Drive | no | no | Modulated Drive Tremolo Depth: how far it moves. |
+| 3596 | Mix | -63.0 | 63.0 | -50.0 | yes | -63 to 63 | Modulated Drive | no | no | Modulated Drive Mix: dry (-63) to effect (63). |
+| 3840 | Click Density | 0.0 | 5.0 | 0.0 | yes | 0, 1, 2, 3, 4, 5 | Turntable | no | no | Turntable Click Density: how often a click comes. |
+| 3841 | Click Level | 0.0 | 100.0 | 0.0 | no | 0 % to 100 % | Turntable | no | no | Turntable Click Level: the clicks' level. |
+| 3842 | Noise Tone | 0.0 | 6.0 | 3.0 | yes | 0, 1, 2, 3, 4, 5, 6 | Turntable | no | no | Turntable Noise Tone: the surface noise, from mostly hiss to mostly crackle; it gets louder. |
+| 3843 | Noise Mod Speed | 0.0 | 39.70249938964844 | 0.20000000298023224 | no | 0.00 Hz to 39.70 Hz | Turntable | no | no | Turntable Noise Mod Speed: how fast the crackle comes and goes. |
+| 3844 | Noise Mod Depth | 0.0 | 100.0 | 57.0 | no | 0 % to 100 % | Turntable | no | no | Turntable Noise Mod Depth: how far it does. |
+| 3845 | Send to Noise | 0.0 | 100.0 | 3.0 | no | 0 % to 100 % | Turntable | no | no | Turntable Send to Noise: how much the sound itself makes the noise crackle. |
+| 3846 | Noise Low-pass | 1000.0 | 20000.0 | 8000.0 | no | 1000 Hz to 20000 Hz | Turntable | no | no | Turntable Noise Low-pass: the highs left in the noise. |
+| 3847 | Noise Resonance | 1.0 | 12.0 | 1.5 | no | 1.0 to 12.0 | Turntable | no | no | Turntable Noise Resonance: the peak at that cutoff. |
+| 3848 | Noise Level | 0.0 | 100.0 | 16.0 | no | 0 % to 100 % | Turntable | no | no | Turntable Noise Level: the surface noise's level; it is heard without any sound too. |
+| 3849 | Dry Level | 0.0 | 100.0 | 100.0 | no | 0 % to 100 % | Turntable | no | no | Turntable Dry Level: the sound's own level. |
+| 3850 | Dry Low-pass | 1000.0 | 20000.0 | 5600.0 | no | 1000 Hz to 20000 Hz | Turntable | no | no | Turntable Dry Low-pass: the highs left in the sound. |
+| 4096 | Frequency | 20.0 | 20000.0 | 10100.0 | no | 20 Hz to 20000 Hz | Booster | no | no | Booster Frequency: where the boosted band ends or begins. |
+| 4097 | Resonance | 0.0 | 100.0 | 16.0 | no | 0 % to 100 % | Booster | no | no | Booster Resonance: the peak at that frequency. |
+| 4098 | Boost | 0.0 | 20.0 | 5.0 | no | 0.0 dB to 20.0 dB | Booster | no | no | Booster Boost: how much of the band is added. |
+| 4099 | Band | 0.0 | 1.0 | 0.0 | yes | Low, High | Booster | no | no | Booster Band: which side of the frequency is boosted. |
+| 4100 | Texture | 0.0 | 2.0 | 0.0 | yes | Retro, Standard, Modern | Booster | no | no | Booster Texture: the filter's character. |
+| 4101 | Input Level | -36.0 | 24.0 | 4.5 | no | -36.0 dB to 24.0 dB | Booster | no | no | Booster Input Level: the level before it. |
+| 4102 | Output Level | -40.0 | 20.0 | -10.0 | no | -40.0 dB to 20.0 dB | Booster | no | no | Booster Output Level: the level after it. |
+| 4352 | Overdrive | 0.0 | 100.0 | 9.0 | no | 0 % to 100 % | Amp Simulator 2 | no | no | Amp Simulator 2 Overdrive: how hard the amplifier is driven. |
+| 4353 | Voice | 0.0 | 6.0 | 3.0 | yes | Off, Stack, Combo, Tube, Crunch, High Gain, British | Amp Simulator 2 | no | no | Amp Simulator 2 Voice: which amplifier. |
+| 4354 | Low-pass Cutoff | 1000.0 | 20000.0 | 14000.0 | no | 1000 Hz to 20000 Hz | Amp Simulator 2 | no | no | Amp Simulator 2 Low-pass Cutoff: the highs left after it. |
+| 4355 | Output Level | 0.0 | 100.0 | 100.0 | no | 0 % to 100 % | Amp Simulator 2 | no | no | Amp Simulator 2 Output Level: the amplifier's level. |
+| 4356 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Amp Simulator 2 | no | no | Amp Simulator 2 Mix: the dry sound at -63, the amplifier at 63, both alike at 0. |
+| 4608 | Channel | 0.0 | 5.0 | 4.0 | yes | 1 Raw, 1 Vintage, 1 Modern, 2 Raw, 2 Vintage, 2 Modern | High-Gain Head | no | no | High-Gain Head Channel: the preamp: two channels, each in three modes. |
+| 4609 | Gain | 0.0 | 10.0 | 1.899999976158142 | no | 0.0 to 10.0 | High-Gain Head | no | no | High-Gain Head Gain: how hard the preamp is driven. |
+| 4610 | Bass | 0.0 | 10.0 | 2.5999999046325684 | no | 0.0 to 10.0 | High-Gain Head | no | no | High-Gain Head Bass: the lows. |
+| 4611 | Middle | 0.0 | 10.0 | 5.199999809265137 | no | 0.0 to 10.0 | High-Gain Head | no | no | High-Gain Head Middle: the middle. |
+| 4612 | Treble | 0.0 | 10.0 | 2.0 | no | 0.0 to 10.0 | High-Gain Head | no | no | High-Gain Head Treble: the highs. |
+| 4613 | Presence | 0.0 | 10.0 | 0.6000000238418579 | no | 0.0 to 10.0 | High-Gain Head | no | no | High-Gain Head Presence: the highs in the power stage. |
+| 4614 | Master | 0.0 | 10.0 | 4.0 | no | 0.0 to 10.0 | High-Gain Head | no | no | High-Gain Head Master: how hard the power stage is driven. |
+| 4615 | Speaker | 0.0 | 10.0 | 7.0 | yes | Off, 4x12 A, 2x12 A, 1x12, 4x10, 2x12 B, 4x12 B, 4x12 C, 2x12 C, 2x12 D, 1x8 | High-Gain Head | no | no | High-Gain Head Speaker: the cabinet. |
+| 4616 | Speaker Air | 0.0 | 2.0 | 0.0 | yes | 0, 1, 2 | High-Gain Head | no | no | High-Gain Head Speaker Air: the reflections around the cabinet. |
+| 4617 | Mic Position | 0.0 | 1.0 | 0.0 | yes | Center, Edge | High-Gain Head | no | no | High-Gain Head Mic Position: where the microphone stands before the speaker. |
+| 4618 | Output Level | 0.0 | 127.0 | 77.0 | yes | 0 to 127 | High-Gain Head | no | no | High-Gain Head Output Level: the level after the amplifier, with the square of the value. |
+| 4864 | Compressor Sustain | 0.0 | 10.0 | 1.7999999523162842 | no | 0.0 to 10.0 | Multi-Effect Chain | no | no | Multi-Effect Chain Compressor Sustain: how much the compressor holds; 0 is off. |
+| 4865 | Wah | 0.0 | 1.0 | 0.0 | yes | Off, On | Multi-Effect Chain | no | no | Multi-Effect Chain Wah: the pedal wah. |
+| 4866 | Wah Pedal | 0.0 | 100.0 | 0.0 | no | 0 % to 100 % | Multi-Effect Chain | no | no | Multi-Effect Chain Wah Pedal: the pedal's position. |
+| 4867 | Phaser | 0.0 | 2.0 | 0.0 | yes | Off, Standard, Wide | Multi-Effect Chain | no | no | Multi-Effect Chain Phaser: the phaser. |
+| 4868 | Phaser Speed | 0.05000000074505806 | 20.0 | 0.10000000149011612 | no | 0.05 Hz to 20.00 Hz | Multi-Effect Chain | no | no | Multi-Effect Chain Phaser Speed: the phaser's speed. |
+| 4869 | Distortion | 0.0 | 7.0 | 5.0 | yes | Off, Overdrive, Distortion 1, Distortion 2, Clean, Crunch, Hi-Gain, Modern | Multi-Effect Chain | no | no | Multi-Effect Chain Distortion: what distorts. |
+| 4870 | Drive | 0.0 | 10.0 | 0.4000000059604645 | no | 0.0 to 10.0 | Multi-Effect Chain | no | no | Multi-Effect Chain Drive: how hard it is driven. |
+| 4871 | Pre-EQ | 0.0 | 8.0 | 0.0 | yes | High Boost, Mid Boost, Mid Cut 1, Mid Cut 2, Mid Cut 3, Low Cut 1, Low Cut 2, High Cut, High/Low | Multi-Effect Chain | no | no | Multi-Effect Chain Pre-EQ: the tone ahead of it. |
+| 4872 | Tone | 0.0 | 10.0 | 1.5 | no | 0.0 to 10.0 | Multi-Effect Chain | no | no | Multi-Effect Chain Tone: the tone after it. |
+| 4873 | Presence | 0.0 | 10.0 | 5.0 | no | 0.0 to 10.0 | Multi-Effect Chain | no | no | Multi-Effect Chain Presence: the highs. |
+| 4874 | Speaker | 0.0 | 12.0 | 2.0 | yes | Off, Stack, Twin, Tweed, Oldies, Modern, Mean, Soft, Small, Dip 1, Dip 2, Metal, Light | Multi-Effect Chain | no | no | Multi-Effect Chain Speaker: the speaker. |
+| 4875 | Delay | 0.0 | 10.0 | 7.0 | yes | Off, Delay, Echo 1, Echo 2, Chorus, Delay Chorus, Stereo Delay, Stereo Echo 1, Stereo Echo 2, Stereo Chorus, Stereo Delay Chorus | Multi-Effect Chain | no | no | Multi-Effect Chain Delay: the echo or chorus at the end. |
+| 4876 | Delay Control | 0.0 | 127.0 | 40.0 | yes | 0 to 127 | Multi-Effect Chain | no | no | Multi-Effect Chain Delay Control: how much of it. |
+| 4877 | Delay Time | 0.0 | 127.0 | 48.0 | yes | 0 to 127 | Multi-Effect Chain | no | no | Multi-Effect Chain Delay Time: the echo's time; the chorus's speed. |
+| 4878 | Output Level | 0.0 | 127.0 | 93.0 | yes | 0 to 127 | Multi-Effect Chain | no | no | Multi-Effect Chain Output Level: the level after it all. |
 
 ## Overdrive (no plugin yet)
 

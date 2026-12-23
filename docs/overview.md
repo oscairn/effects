@@ -12,7 +12,7 @@ The Effects package provides the everyday mixing tools and character processors 
 - **Oscairn FX Dynamics** (`org.oscairn.effects.dynamics`) — classic and vintage FET-style compressors, plus multiband, downward, upward, parallel, and mid/side compressors and a channel strip (gate, compressor, EQ).
 - **Oscairn FX Chorus** (`org.oscairn.effects.chorus`) — chorus, symphonic, dual-modulator, and ensemble detune modes, plus dedicated Flanger, Phaser, Pitch Shifter, Tech Modulation, Synth Chorus, Pedal Chorus, Dimension and Ensemble Tremolo types.
 - **Oscairn FX Tremolo & Rotary** (`org.oscairn.effects.tremolo-rotary`) — tremolo, stereo auto-pan, and rotary speaker modulation.
-- **Oscairn FX Amp Chain** (`org.oscairn.effects.amp-chain`) — multi-effects, combo, lead and simulated amplifiers for electric pianos, organs, clavs, and guitars, plus Lo-Fi, Harmonic Enhancer and Comp Distortion Delay types.
+- **Oscairn FX Amp Chain** (`org.oscairn.effects.amp-chain`) — multi-effects, combo, lead and simulated amplifiers for electric pianos, organs, clavs, and guitars, plus Lo-Fi, Harmonic Enhancer, Comp Distortion Delay, Comp Distortion, Bit Crusher, Wave Folder, Modulated Drive, Turntable and Booster types.
 - **Oscairn Delay** (`org.oscairn.delay`) — lightweight, clean stereo feedback delay.
 - **Oscairn Rotary** (`org.oscairn.rotary`) — dedicated dual-rotor rotary speaker cabinet built specifically for organ and electric piano chains.
 

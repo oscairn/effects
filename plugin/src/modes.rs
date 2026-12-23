@@ -10,11 +10,11 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, amp_simulator, analog_delay, bbd_chorus, burst, channel_strip, chorus, clean_combo, comb_room, comp, control_delay, control_filter, cross,
-    damper, delays, distortion_delay, dynamic_sweep, dynamics, enhancer, ensemble, eqs, flanger, hall, isolator, lead_stack, level_comp, lofi, mid_side,
-    mini_filter, monotank, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate, presence, rev_x_room,
-    reverb1, reverb2, scooped_combo, shimmer, stereo_optimizer, stereo_preamp, talking, tank, tech_modulation, tremolo_rotary, two_channel_combo, wah, Kernel,
-    MAX_PARAMS,
+    amp_chain, amp_simulator, amp_simulator_2, analog_delay, bbd_chorus, bit_crusher, booster, burst, channel_strip, chorus, clean_combo, comb_room, comp,
+    comp_distortion, control_delay, control_filter, cross, damper, delays, distortion_delay, dynamic_sweep, dynamics, enhancer, ensemble, eqs, flanger, hall,
+    high_gain_head, isolator, lead_stack, level_comp, lofi, mid_side, mini_filter, modulated_drive, monotank, multi_fx, multiband, oscairn_amp, oscairn_chorus,
+    oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate, presence, rev_x_room, reverb1, reverb2, scooped_combo, shimmer, stereo_optimizer,
+    stereo_preamp, talking, tank, tech_modulation, tremolo_rotary, turntable, two_channel_combo, wah, wave_folder, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -545,10 +545,12 @@ impl Category for AmpChain {
     const PARAMS: &'static [Param] = tables::AMP_CHAIN;
     const TEXT: &'static [Fmt] = tables::AMP_CHAIN_TEXT;
     // Types: 0 Amp, 1 Clean Combo, 2 Lo-Fi, 3 Harmonic Enhancer, 4 Scooped Combo, 5 Two-Channel Combo, 6 Lead Stack,
-    // 7 Stereo Preamp, 8 Amp Simulator, 9 Comp Distortion Delay.
+    // 7 Stereo Preamp, 8 Amp Simulator, 9 Comp Distortion Delay, 10 Comp Distortion, 11 Bit Crusher, 12 Wave Folder,
+    // 13 Modulated Drive, 14 Turntable, 15 Booster.
     const MODELS: &'static [ModelEntry] = &[
         model::<amp_chain::AmpChain>(0, "org.oscairn.amp.yamaha-multi-fx", "Yamaha Multi FX", 1, false),
         built_in_model_param_set::<oscairn_amp::OscairnAmp>(0, "org.oscairn.amp-chain.oscairn-amp", "Oscairn", 1, true),
+        model_param_set::<multi_fx::YamahaMultiFx>(0, "org.oscairn.amp.yamaha-multi-fx-full", "Yamaha Multi FX Full", 19, false),
         built_in_model_param_set::<clean_combo::OscairnCleanCombo>(1, "org.oscairn.amp-chain.oscairn-clean-combo", "Oscairn", 2, false),
         model_param_set::<clean_combo::YamahaJazzCombo>(1, "org.oscairn.amp.yamaha-jazz-combo", "Yamaha Jazz Combo", 2, false),
         built_in_model_param_set::<lofi::OscairnLoFi>(2, "org.oscairn.amp-chain.oscairn-lo-fi", "Oscairn", 3, false),
@@ -561,10 +563,13 @@ impl Category for AmpChain {
         model_param_set::<two_channel_combo::YamahaBritishCombo>(5, "org.oscairn.amp.yamaha-british-combo", "Yamaha British Combo", 6, false),
         built_in_model_param_set::<lead_stack::OscairnLeadStack>(6, "org.oscairn.amp-chain.oscairn-lead-stack", "Oscairn", 7, false),
         model_param_set::<lead_stack::YamahaBritishLead>(6, "org.oscairn.amp.yamaha-british-lead", "Yamaha British Lead", 7, false),
+        model_param_set::<high_gain_head::YamahaUsHighGain>(6, "org.oscairn.amp.yamaha-us-high-gain", "Yamaha US High Gain", 18, false),
+        model_param_set::<high_gain_head::YamahaBritishLegend>(6, "org.oscairn.amp.yamaha-british-legend", "Yamaha British Legend", 7, false),
         built_in_model_param_set::<stereo_preamp::OscairnStereoPreamp>(7, "org.oscairn.amp-chain.oscairn-stereo-preamp", "Oscairn", 8, false),
         model_param_set::<stereo_preamp::YamahaSmallStereo>(7, "org.oscairn.amp.yamaha-small-stereo", "Yamaha Small Stereo", 8, false),
         built_in_model_param_set::<amp_simulator::OscairnAmpSimulator>(8, "org.oscairn.amp-chain.oscairn-amp-simulator", "Oscairn", 9, false),
         model_param_set::<amp_simulator::YamahaAmpSimulator1>(8, "org.oscairn.amp.yamaha-amp-simulator-1", "Yamaha Amp Simulator 1", 9, false),
+        model_param_set::<amp_simulator_2::YamahaAmpSimulator2>(8, "org.oscairn.amp.yamaha-amp-simulator-2", "Yamaha Amp Simulator 2", 17, false),
         built_in_model_param_set::<distortion_delay::OscairnCompDistortionDelay>(
             9,
             "org.oscairn.amp-chain.oscairn-comp-distortion-delay",
@@ -579,6 +584,18 @@ impl Category for AmpChain {
             10,
             false,
         ),
+        built_in_model_param_set::<comp_distortion::OscairnCompDistortion>(10, "org.oscairn.amp-chain.oscairn-comp-distortion", "Oscairn", 11, false),
+        model_param_set::<comp_distortion::YamahaCompDistortion>(10, "org.oscairn.amp.yamaha-comp-distortion", "Yamaha Comp Distortion", 11, false),
+        built_in_model_param_set::<bit_crusher::OscairnBitCrusher>(11, "org.oscairn.amp-chain.oscairn-bit-crusher", "Oscairn", 12, false),
+        model_param_set::<bit_crusher::YamahaBitCrusher>(11, "org.oscairn.amp.yamaha-bit-crusher", "Yamaha Bit Crusher", 12, false),
+        built_in_model_param_set::<wave_folder::OscairnWaveFolder>(12, "org.oscairn.amp-chain.oscairn-wave-folder", "Oscairn", 13, false),
+        model_param_set::<wave_folder::YamahaWaveFolder>(12, "org.oscairn.amp.yamaha-wave-folder", "Yamaha Wave Folder", 13, false),
+        built_in_model_param_set::<modulated_drive::OscairnModulatedDrive>(13, "org.oscairn.amp-chain.oscairn-modulated-drive", "Oscairn", 14, false),
+        model_param_set::<modulated_drive::YamahaNoisy>(13, "org.oscairn.amp.yamaha-noisy", "Yamaha Noisy", 14, false),
+        built_in_model_param_set::<turntable::OscairnTurntable>(14, "org.oscairn.amp-chain.oscairn-turntable", "Oscairn", 15, false),
+        model_param_set::<turntable::YamahaDigitalTurntable>(14, "org.oscairn.amp.yamaha-digital-turntable", "Yamaha Digital Turntable", 15, false),
+        built_in_model_param_set::<booster::OscairnBooster>(15, "org.oscairn.amp-chain.oscairn-booster", "Oscairn", 16, false),
+        model_param_set::<booster::YamahaMiniBooster>(15, "org.oscairn.amp.yamaha-vcm-mini-booster", "Yamaha VCM Mini Booster", 16, false),
     ];
 }
 

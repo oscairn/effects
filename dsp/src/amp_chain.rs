@@ -187,7 +187,7 @@ fn level05(mut n: i32) -> f64 {
     d * (math::powf(10.0, n as f64 / 40.0) as f32 as f64)
 }
 
-fn volume(x: f64) -> f64 {
+pub(crate) fn volume(x: f64) -> f64 {
     let mut v = x * f64::from_bits(0x3ffc_3fc9_3aee_4001) + f64::from_bits(0xbff6_fe98_f123_edfe);
     v = v * x + f64::from_bits(0x3fe4_c527_4a60_2e00);
     v = v * x + f64::from_bits(0xbf55_5735_141b_c800);
@@ -196,7 +196,7 @@ fn volume(x: f64) -> f64 {
     v.clamp(0.0, 1.0)
 }
 
-fn cos_level(x: f64) -> f64 {
+pub(crate) fn cos_level(x: f64) -> f64 {
     let mut v = x * f64::from_bits(0x3fc6_604f_78a5_2480) + f64::from_bits(0x3fb6_fceb_667e_4980);
     v = v * x + f64::from_bits(0xbff4_4e04_40fe_6e71);
     v = v * x + f64::from_bits(0x3f72_2b9b_81e5_4c03);
