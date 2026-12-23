@@ -1,14 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The host layout files in Layouts/ (oscairn/effects#29): each is a version 1 layout that fits the FANTOM's Part
-//! Edit area, names only parameters its plugin declares, and shows every parameter that is not hidden. The host
-//! applies a file in Layouts/<plugin id>/ to that plugin only, so each folder is named by a real plugin id.
+//! The host layout files in Layouts/ (oscairn/effects#29): each is a version 1 or 2 layout that fits the FANTOM's Part
+//! Edit area, places only parameters its plugin declares and does not hide (the host refuses a file that places a hidden
+//! one, #82), and shows every parameter that is not hidden. Every widget compiles. The host applies a file in
+//! Layouts/<plugin id>/ to that plugin only, so each folder is named by a real plugin id.
 
+use i_slint_compiler::diagnostics::BuildDiagnostics;
+use i_slint_compiler::generator::OutputFormat;
+use i_slint_compiler::parser::parse_file;
+use i_slint_compiler::{compile_syntax_node, CompilerConfiguration};
 use oscairn_effects::{AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx, OscairnDelay, OscairnRotary, ReverbFx, TremoloRotaryFx};
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
 use oscairn_plugin::{Param, Plugin};
 use serde_json::Value;
 use std::collections::BTreeSet;
+use std::future::Future;
 use std::path::Path;
+use std::pin::pin;
+use std::task::{Context, Poll, Waker};
 
 /// The folder of each plugin's layout (its plugin id), with the plugin's parameters.
 fn plugins() -> [(&'static str, &'static [Param]); 9] {
@@ -130,11 +138,12 @@ fn layouts_are_version_1_files_that_fit_the_fantom() {
 }
 
 #[test]
-fn every_id_exists_and_every_visible_parameter_is_on_a_page() {
+fn every_id_exists_and_is_not_hidden_and_every_visible_parameter_is_on_a_page() {
     for (name, params) in plugins() {
         let named = ids(&read(name));
         for id in &named {
-            assert!(params.iter().any(|p| p.id as u64 == *id), "{name}: parameter {id} is not the plugin's");
+            let p = params.iter().find(|p| p.id as u64 == *id).unwrap_or_else(|| panic!("{name}: parameter {id} is not the plugin's"));
+            assert_eq!(p.flags & CLAP_PARAM_IS_HIDDEN, 0, "{name}: parameter {id} ({}) is hidden, so the host refuses the layout", p.name);
         }
         for p in params.iter().filter(|p| p.flags & CLAP_PARAM_IS_HIDDEN == 0) {
             assert!(named.contains(&(p.id as u64)), "{name}: parameter {} ({}) is on no page", p.id, p.name);
@@ -166,7 +175,7 @@ fn no_page_shows_a_parameter_twice() {
 }
 
 #[test]
-fn every_folder_is_a_plugin_id_and_holds_only_json_files() {
+fn every_folder_is_a_plugin_id_and_holds_only_its_layout_and_widgets() {
     let ids = [
         <ReverbFx as Plugin>::DESCRIPTOR.id,
         <EqFx as Plugin>::DESCRIPTOR.id,
@@ -191,8 +200,34 @@ fn every_folder_is_a_plugin_id_and_holds_only_json_files() {
                     assert_eq!(w.extension().and_then(|x| x.to_str()), Some("slint"), "{w:?}");
                 }
             } else {
-                assert_eq!(f.extension().and_then(|x| x.to_str()), Some("json"), "{f:?}");
+                assert_eq!(f.file_name().and_then(|x| x.to_str()), Some("layout.json"), "{f:?}: the tests here read layout.json only");
             }
         }
     }
+}
+
+/// Every widget a layout names compiles as the host compiles it (`@oscairn/` is the host's library, copied in
+/// tests/slint) and exports the component the layout names.
+#[test]
+fn every_widget_compiles() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut compiled = 0;
+    for (name, _) in plugins() {
+        let layout = read(name);
+        for (_, e) in elements(&layout).into_iter().filter(|(_, e)| e["element"] == "widget") {
+            let path = root.join("../Layouts").join(name).join(e["source"].as_str().unwrap());
+            let mut config = CompilerConfiguration::new(OutputFormat::Interpreter);
+            config.library_paths.insert("oscairn".into(), root.join("tests/slint"));
+            let mut diagnostics = BuildDiagnostics::default();
+            let node = parse_file(&path, &mut diagnostics).unwrap_or_else(|| panic!("{}: not read", path.display()));
+            // Every import is a file read at once, so the compiler's future never waits.
+            let mut compile = pin!(compile_syntax_node(node, diagnostics, config));
+            let Poll::Ready((doc, diagnostics, _)) = compile.as_mut().poll(&mut Context::from_waker(Waker::noop())) else { panic!("the compiler waited") };
+            assert!(diagnostics.is_empty(), "{}: {:#?}", path.display(), diagnostics.to_string_vec());
+            let component = e["component"].as_str().unwrap();
+            assert!(doc.exported_roots().any(|c| c.id == component), "{}: exports no component {component}", path.display());
+            compiled += 1;
+        }
+    }
+    assert!(compiled > 0, "no layout names a widget");
 }

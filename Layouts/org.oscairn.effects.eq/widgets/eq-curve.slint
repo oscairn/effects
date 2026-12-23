@@ -6,6 +6,27 @@
 // Bound, 40 parameters in this order: band b (0 to 7) at 5*b + {Enabled, Type, Frequency, Gain, Q}.
 import { OscairnWidget, Theme, Stop } from "@oscairn/widget-1.slint";
 
+// One band's approximate response. Type: low shelf, bell, high shelf, low pass, high pass.
+component Band {
+    in property <bool> on;
+    in property <float> ty;
+    in property <float> fx; // the frequency's place on the log axis, 0 to 1
+    in property <float> gain; // dB
+    in property <float> q;
+    // 0 flat, 1 bell, 2 shelf, 3 pass; k: its slope, negative where it falls to the other side.
+    property <int> shape: !on || (gain == 0 && ty < 0.625) ? 0 : ty >= 0.125 && ty < 0.375 ? 1 : ty < 0.625 ? 2 : 3;
+    property <float> k: shape == 1 ? 4 + (0.1 + q * 11.9) * 2.5 : shape == 2 ? (ty < 0.125 ? 16 : -16) : (ty < 0.875 ? 60 : -60);
+
+    // Its dB at log-frequency position xn in 0 to 1.
+    pure public function db(xn: float) -> float {
+        if (shape == 0) {
+            return 0;
+        }
+        let t = (xn - fx) * k;
+        return shape == 1 ? gain / (1 + t * t) : shape == 2 ? gain / (1 + Math.exp(t)) : -max(0, min(18, t));
+    }
+}
+
 export component EqCurve inherits OscairnWidget {
     in property <[float]> values;
     in property <[string]> texts;
@@ -54,33 +75,18 @@ export component EqCurve inherits OscairnWidget {
         return max(0, min(1, (20 * Math.exp(max(0, min(1, xn)) * 6.907755) - 20) / 19980));
     }
 
-    // Approximate dB contribution of band b at log-frequency position xn in [0..1].
-    pure function band-db(en: float, ty: float, fnorm: float, gnorm: float, qnorm: float, xn: float) -> float {
-        if (en < 0.5) {
-            return 0;
-        }
-        return ty < 0.125
-            ? ((gnorm - 0.5) * 36) / (1 + Math.exp((xn - freq-to-x(fnorm)) * 16))
-            : ty < 0.375
-                ? ((gnorm - 0.5) * 36) / (1 + Math.pow((xn - freq-to-x(fnorm)) * (4 + (0.1 + qnorm * 11.9) * 2.5), 2))
-                : ty < 0.625
-                    ? ((gnorm - 0.5) * 36) / (1 + Math.exp(-(xn - freq-to-x(fnorm)) * 16))
-                    : ty < 0.875
-                        ? (xn > freq-to-x(fnorm) ? -min(18, (xn - freq-to-x(fnorm)) * 60) : 0)
-                        : (xn < freq-to-x(fnorm) ? -min(18, (freq-to-x(fnorm) - xn) * 60) : 0);
-    }
+    // Every band's curve, its settings read once a change: 24 columns of 8 bands then cost little to evaluate.
+    b0 := Band { on: root.values[0] >= 0.5; ty: root.values[1]; fx: root.freq-to-x(root.values[2]); gain: root.values[3] * 36 - 18; q: root.values[4]; }
+    b1 := Band { on: root.values[5] >= 0.5; ty: root.values[6]; fx: root.freq-to-x(root.values[7]); gain: root.values[8] * 36 - 18; q: root.values[9]; }
+    b2 := Band { on: root.values[10] >= 0.5; ty: root.values[11]; fx: root.freq-to-x(root.values[12]); gain: root.values[13] * 36 - 18; q: root.values[14]; }
+    b3 := Band { on: root.values[15] >= 0.5; ty: root.values[16]; fx: root.freq-to-x(root.values[17]); gain: root.values[18] * 36 - 18; q: root.values[19]; }
+    b4 := Band { on: root.values[20] >= 0.5; ty: root.values[21]; fx: root.freq-to-x(root.values[22]); gain: root.values[23] * 36 - 18; q: root.values[24]; }
+    b5 := Band { on: root.values[25] >= 0.5; ty: root.values[26]; fx: root.freq-to-x(root.values[27]); gain: root.values[28] * 36 - 18; q: root.values[29]; }
+    b6 := Band { on: root.values[30] >= 0.5; ty: root.values[31]; fx: root.freq-to-x(root.values[32]); gain: root.values[33] * 36 - 18; q: root.values[34]; }
+    b7 := Band { on: root.values[35] >= 0.5; ty: root.values[36]; fx: root.freq-to-x(root.values[37]); gain: root.values[38] * 36 - 18; q: root.values[39]; }
 
     pure function total-db(xn: float) -> float {
-        return max(-18, min(18,
-            band-db(root.values[0], root.values[1], root.values[2], root.values[3], root.values[4], xn)
-            + band-db(root.values[5], root.values[6], root.values[7], root.values[8], root.values[9], xn)
-            + band-db(root.values[10], root.values[11], root.values[12], root.values[13], root.values[14], xn)
-            + band-db(root.values[15], root.values[16], root.values[17], root.values[18], root.values[19], xn)
-            + band-db(root.values[20], root.values[21], root.values[22], root.values[23], root.values[24], xn)
-            + band-db(root.values[25], root.values[26], root.values[27], root.values[28], root.values[29], xn)
-            + band-db(root.values[30], root.values[31], root.values[32], root.values[33], root.values[34], xn)
-            + band-db(root.values[35], root.values[36], root.values[37], root.values[38], root.values[39], xn)
-        ));
+        return max(-18, min(18, b0.db(xn) + b1.db(xn) + b2.db(xn) + b3.db(xn) + b4.db(xn) + b5.db(xn) + b6.db(xn) + b7.db(xn)));
     }
 
     property <length> pad: 4px;
@@ -184,7 +190,7 @@ export component EqCurve inherits OscairnWidget {
     }
 
     // Selected-band summary strip at the bottom (5 cells matching stops 0..4).
-    Rectangle {
+    bar := Rectangle {
         x: root.pad;
         y: root.height - root.striph;
         width: root.pw;
@@ -206,8 +212,8 @@ export component EqCurve inherits OscairnWidget {
                 width: parent.width; height: parent.height;
                 horizontal-alignment: center; vertical-alignment: center;
                 font-size: Theme.small; font-weight: 700;
-                color: parent.parent.on ? Theme.ink : Theme.muted;
-                text: "B" + (root.sel + 1) + " " + root.texts[parent.parent.base];
+                color: bar.on ? Theme.ink : Theme.muted;
+                text: "B" + (root.sel + 1) + " " + root.texts[bar.base];
             }
             TouchArea {
                 clicked => {

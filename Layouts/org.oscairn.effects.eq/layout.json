@@ -117,18 +117,6 @@
           }
         },
         {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
           "element": "slider",
           "parameter": {
             "id": 256
@@ -317,18 +305,6 @@
         {
           "element": "list",
           "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "list",
-          "parameter": {
             "id": 512
           },
           "place": {
@@ -453,18 +429,6 @@
           }
         },
         {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
           "element": "slider",
           "parameter": {
             "id": 768
@@ -561,18 +525,6 @@
           },
           "place": {
             "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
             "y": 0,
             "w": 1,
             "h": 1
@@ -801,18 +753,6 @@
           },
           "place": {
             "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
             "y": 0,
             "w": 1,
             "h": 1

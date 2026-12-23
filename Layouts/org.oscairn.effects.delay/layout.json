@@ -48,18 +48,6 @@
           }
         },
         {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 2,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
           "element": "slider",
           "parameter": {
             "id": 256
@@ -215,18 +203,6 @@
           }
         },
         {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
           "element": "slider",
           "parameter": {
             "id": 512
@@ -370,18 +346,6 @@
           }
         },
         {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
           "element": "slider",
           "parameter": {
             "id": 768
@@ -519,18 +483,6 @@
           },
           "place": {
             "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
             "y": 0,
             "w": 1,
             "h": 1
@@ -688,18 +640,6 @@
           },
           "place": {
             "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
             "y": 0,
             "w": 1,
             "h": 1
@@ -874,18 +814,6 @@
           }
         },
         {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
           "element": "slider",
           "parameter": {
             "id": 1536
@@ -1023,18 +951,6 @@
           },
           "place": {
             "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "list",
-          "parameter": {
-            "id": 1
-          },
-          "place": {
-            "x": 1,
             "y": 0,
             "w": 1,
             "h": 1
