@@ -24,7 +24,7 @@ struct ExpectedPlugin {
 const EXPECTED: &[ExpectedPlugin] = &[
     ExpectedPlugin {
         id: "org.oscairn.effects.reverb",
-        types: &["Hall", "Room", "Plate", "Gated Reverb", "Reverse Reverb", "Shimmer Reverb", "Space Simulator", "Damper Resonance"],
+        types: &["Hall", "Room", "Plate", "Gated Reverb", "Reverse Reverb", "Shimmer Reverb", "Space Simulator", "Damper Resonance", "Early Reflection"],
         default_mode: 2,
         default_type: 0,
         modes: &[
@@ -79,7 +79,15 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.dynamics",
-        types: &["Compressor", "Multiband Compressor"],
+        types: &[
+            "Compressor",
+            "Multiband Compressor",
+            "Downward Compressor",
+            "Upward Compressor",
+            "Parallel Compressor",
+            "Mid/Side Compressor",
+            "Channel Strip",
+        ],
         default_mode: 1,
         default_type: 0,
         modes: &[(1, 0, "org.oscairn.dynamics.yamaha-vcm-compressor-376"), (2, 0, "org.oscairn.dynamics.yamaha-classic-compressor")],
