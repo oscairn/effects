@@ -102,6 +102,17 @@ fn either_input_alone_is_silence() {
     needs_both::<YamahaVocoder>();
 }
 
+#[test]
+fn default_mix_passes_dry_carrier_without_modulator() {
+    let (sound, nothing) = (noise(0.3), |_: usize| 0.0);
+    for out in
+        [vocode::<OscairnVocoder>(48000.0, 0.5, &params(USUAL), &sound, &nothing), vocode::<YamahaVocoder>(48000.0, 0.5, &params(USUAL), &sound, &nothing)]
+    {
+        // Equal-power 50/50 (Mix = 0) passes the dry carrier at -3 dB even before a modulator is wired.
+        assert!(rms_db(&out) > -25.0, "expected audible dry carrier, got {} dB", rms_db(&out));
+    }
+}
+
 /// One band of Formant Shift, and Offset up to where one band lies.
 #[test]
 fn formants_move_by_the_measured_ratios() {

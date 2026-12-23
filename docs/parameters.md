@@ -1256,7 +1256,7 @@ stereo. Without a modulator the vocoded sound is silent.
 | 260 | Modulator Gate | 0.0 | 1.0 | 1.0 | yes | Off, On | Vocoder | no | no | Vocoder Modulator Gate: On passes the highs of HPF Cutoff only while the carrier sounds (`GATE_LEVEL`). |
 | 261 | HPF Cutoff | 450.0 | 16000.0 | 11000.0 | no | Thru to 16000 Hz | Vocoder | no | no | Vocoder HPF Cutoff: the modulator's sound above this passes beside the bands, so consonants stay clear; Thru passes all of it (`THRU`). |
 | 262 | HPF Level | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Vocoder | no | no | Vocoder HPF Level: the level of that sound, squared; Output Level does not change it. |
-| 263 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Vocoder | no | no | Vocoder Mix: equal-power balance of the carrier and the vocoded sound. |
+| 263 | Mix | -63.0 | 63.0 | 0.0 | yes | D63>W to D<W63 | Vocoder | no | no | Vocoder Mix: equal-power balance of the carrier and the vocoded sound. |
 | 264 | Modulator Level | -63.0 | 24.0 | 0.0 | no | -inf dB to 24.0 dB | Vocoder | no | no | Vocoder Modulator Level: the modulator's level into the bands and the high-pass; -inf is none. |
 | 265 | Carrier Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Vocoder | no | no | Vocoder Carrier Level: the carrier's level into the bands; the dry sound keeps its own. |
 | 266 | Noise Level | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Vocoder | no | no | Vocoder Noise Level: noise added to the carrier: all the time in Yamaha Vocoder, only while the modulator hisses in Oscairn (`Hiss`). |
