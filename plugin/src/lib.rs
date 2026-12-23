@@ -13,7 +13,7 @@ mod text;
 pub use effect_model::{DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_PICKER_ID, TREMOLO_ROTARY_ROTARY_PICKER_ID, TREMOLO_ROTARY_TREMOLO_PICKER_ID};
 pub use modes::{
     built_in_model_for_type, decode_state_model_body, default_model_for_type, legacy_mode_mapping, model_by_id, models, AmpChainFx, ChorusFx, DelayFx,
-    DynamicsFx, EqFx, LegacyModeMapping, ModelEntry, ReverbFx, StateModelChoice, TremoloRotaryFx, MODE_PARAM_ID, STATE_MODEL_MAGIC, TYPE_PARAM_ID,
+    DynamicsFx, EqFx, LegacyModeMapping, ModelEntry, ReverbFx, StateModelChoice, TremoloRotaryFx, VocoderFx, MODE_PARAM_ID, STATE_MODEL_MAGIC, TYPE_PARAM_ID,
 };
 pub use oscairn_delay::OscairnDelay;
 pub use rotary::OscairnRotary;
@@ -122,6 +122,7 @@ static SDK_FACTORY: Factory = Factory::new(&[
     Class::of::<AmpChainFx>(),
     Class::of::<OscairnDelay>(),
     Class::of::<OscairnRotary>(),
+    Class::of::<VocoderFx>(),
 ]);
 
 unsafe fn sdk_factory() -> *const clap_plugin_factory {

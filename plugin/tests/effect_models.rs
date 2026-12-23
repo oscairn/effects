@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Slice 3 (all 8 `Types/org.oscairn.effects/*.json` manifests) and Slices 6 & 9a (`org.oscairn.effects.{reverb,delay,
+//! Slice 3 (all 9 `Types/org.oscairn.effects/*.json` manifests) and Slices 6 & 9a (`org.oscairn.effects.{reverb,delay,
 //! dynamics,chorus,tremolo-rotary,amp-chain}` on `oscairn.item-choice/draft-1` + `oscairn.assets/draft-5` + compiled
 //! kernel bridge, lock-free zero-allocation audio thread, missing-model fallback + warning, and bit-identical
 //! rendering of every saved state in `tests/states/`).
 use oscairn_effects::effect_model::{
     self, BridgeFormatSpec, ALL_BRIDGE_SPECS, AMP_MODEL_FORMAT, AMP_SPEC, CHORUS_MODEL_FORMAT, CHORUS_SPEC, DEFAULT_MODEL_PICKER_ID, DELAY_MODEL_FORMAT,
     DELAY_SPEC, DYNAMICS_MODEL_FORMAT, DYNAMICS_SPEC, EQ_MODEL_FORMAT, EQ_SPEC, REVERB_MODEL_FORMAT, REVERB_SPEC, TREMOLO_MODEL_FORMAT,
-    TREMOLO_ROTARY_ROTARY_PICKER_ID, TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_SPEC,
+    TREMOLO_ROTARY_ROTARY_PICKER_ID, TREMOLO_ROTARY_TREMOLO_PICKER_ID, TREMOLO_SPEC, VOCODER_SPEC,
 };
 use oscairn_effects::rotary_model::{self, OscairnItem, FORMAT as ROTARY_MODEL_FORMAT, OSCAIRN_EXT_ASSETS_DRAFT_5};
 use oscairn_effects::{
@@ -489,7 +489,7 @@ fn render_harness(h: &mut Harness, frames: usize) -> Vec<Vec<f32>> {
 }
 
 #[test]
-fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
+fn slice3_all_nine_effect_types_are_valid_oscairn_type_v1_manifests() {
     let expected = [
         ("rotary-model.json", "org.oscairn.effects.rotary-model", ".orotary-model", "Items/org.oscairn.effects.rotary-model", false),
         ("reverb-model.json", "org.oscairn.effects.reverb-model", ".oreverb-model", "Items/org.oscairn.effects.reverb-model", true),
@@ -499,12 +499,13 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
         ("tremolo-model.json", "org.oscairn.effects.tremolo-model", ".otremolo-model", "Items/org.oscairn.effects.tremolo-model", true),
         ("chorus-model.json", "org.oscairn.effects.chorus-model", ".ochorus-model", "Items/org.oscairn.effects.chorus-model", true),
         ("amp-model.json", "org.oscairn.effects.amp-model", ".oamp-model", "Items/org.oscairn.effects.amp-model", true),
+        ("vocoder-model.json", "org.oscairn.effects.vocoder-model", ".ovocoder-model", "Items/org.oscairn.effects.vocoder-model", true),
     ];
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Types/org.oscairn.effects");
     let mut files: Vec<String> =
         std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json")).collect();
     files.sort();
-    assert_eq!(files.len(), 8, "expected all 8 effect model type manifests");
+    assert_eq!(files.len(), 9, "expected all 9 effect model type manifests");
 
     for (file, id, suffix, folder, expects_type_field) in expected {
         assert!(suffix.len() >= 2 && suffix.len() <= 16, "{id}: suffix {suffix} exceeds 16 chars");
@@ -528,8 +529,16 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
-    let expected_counts =
-        [(&REVERB_SPEC, 17usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 14), (&DYNAMICS_SPEC, 8), (&TREMOLO_SPEC, 10), (&CHORUS_SPEC, 18), (&AMP_SPEC, 20)];
+    let expected_counts = [
+        (&REVERB_SPEC, 17usize),
+        (&DELAY_SPEC, 9),
+        (&EQ_SPEC, 14),
+        (&DYNAMICS_SPEC, 8),
+        (&TREMOLO_SPEC, 10),
+        (&CHORUS_SPEC, 18),
+        (&AMP_SPEC, 20),
+        (&VOCODER_SPEC, 1),
+    ];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -1357,6 +1366,8 @@ fn models_select_save_and_stay_allocation_free(spec: &BridgeFormatSpec, rows: &[
         assert_eq!(THREAD_ALLOCS.with(std::cell::Cell::get), 0, "{what} allocated on the audio thread");
         h.on_main_thread();
     };
+    // The vocoder is one Type and has no parameter for it.
+    let type_is = |h: &Draft5EffectHost, t: u32| assert!(plugin == VOCODER_SPEC.plugin_id || h.param_value(TYPE_PARAM_ID) == t as f64);
     let audible = |h: &Draft5EffectHost, what: &str| {
         let out = render_draft5(h, 4096);
         assert!(out.iter().flatten().all(|x| x.is_finite()), "{what}");
@@ -1372,19 +1383,19 @@ fn models_select_save_and_stay_allocation_free(spec: &BridgeFormatSpec, rows: &[
         h.set_item(picker, spec.format, Some(&make_oscairn_item(item))).unwrap();
         no_alloc(&h, id);
         assert_eq!(h.get_item(picker), Some((item.id.clone(), item.sha256.clone())));
-        assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
+        type_is(&h, effect_type);
         audible(&h, id);
 
         let loaded = Draft5EffectHost::new(plugin, items.clone());
         assert!(loaded.load(&h.save()), "{id}");
         no_alloc(&loaded, id);
         assert_eq!(loaded.get_item(picker), Some((item.id.clone(), item.sha256.clone())), "{id} after load");
-        assert_eq!(loaded.param_value(TYPE_PARAM_ID), effect_type as f64);
+        type_is(&loaded, effect_type);
 
         h.set_item(picker, spec.format, None).unwrap();
         no_alloc(&h, built_in);
         assert!(h.get_item(picker).is_none());
-        assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
+        type_is(&h, effect_type);
         let saved = h.save();
         let pos = saved.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
         let choice = decode_state_model_body(&saved[pos..]).unwrap().unwrap();
@@ -1433,6 +1444,11 @@ fn tremolo_types_without_a_mode_select_save_and_stay_allocation_free() {
             ("org.oscairn.tremolo.yamaha-tempo-spiralizer-f", 8, "org.oscairn.tremolo-rotary.oscairn-spiral-flanger"),
         ],
     );
+}
+
+#[test]
+fn vocoder_model_selects_saves_and_stays_allocation_free() {
+    models_select_save_and_stay_allocation_free(&VOCODER_SPEC, &[("org.oscairn.vocoder.yamaha-vocoder", 0, "org.oscairn.vocoder.oscairn-vocoder")]);
 }
 
 #[test]

@@ -8,7 +8,7 @@ use i_slint_compiler::diagnostics::BuildDiagnostics;
 use i_slint_compiler::generator::OutputFormat;
 use i_slint_compiler::parser::parse_file;
 use i_slint_compiler::{compile_syntax_node, CompilerConfiguration};
-use oscairn_effects::{AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx, OscairnDelay, OscairnRotary, ReverbFx, TremoloRotaryFx};
+use oscairn_effects::{AmpChainFx, ChorusFx, DelayFx, DynamicsFx, EqFx, OscairnDelay, OscairnRotary, ReverbFx, TremoloRotaryFx, VocoderFx};
 use oscairn_plugin::clap_sys::ext::params::CLAP_PARAM_IS_HIDDEN;
 use oscairn_plugin::{Param, Plugin};
 use serde_json::Value;
@@ -19,7 +19,7 @@ use std::pin::pin;
 use std::task::{Context, Poll, Waker};
 
 /// The folder of each plugin's layout (its plugin id), with the plugin's parameters.
-fn plugins() -> [(&'static str, &'static [Param]); 9] {
+fn plugins() -> [(&'static str, &'static [Param]); 10] {
     [
         ("org.oscairn.effects.reverb", <ReverbFx as Plugin>::PARAMS),
         ("org.oscairn.effects.eq", <EqFx as Plugin>::PARAMS),
@@ -28,6 +28,7 @@ fn plugins() -> [(&'static str, &'static [Param]); 9] {
         ("org.oscairn.effects.tremolo-rotary", <TremoloRotaryFx as Plugin>::PARAMS),
         ("org.oscairn.effects.chorus", <ChorusFx as Plugin>::PARAMS),
         ("org.oscairn.effects.amp-chain", <AmpChainFx as Plugin>::PARAMS),
+        ("org.oscairn.effects.vocoder", <VocoderFx as Plugin>::PARAMS),
         ("org.oscairn.rotary", <OscairnRotary as Plugin>::PARAMS),
         ("org.oscairn.delay", <OscairnDelay as Plugin>::PARAMS),
     ]
@@ -184,6 +185,7 @@ fn every_folder_is_a_plugin_id_and_holds_only_its_layout_and_widgets() {
         <TremoloRotaryFx as Plugin>::DESCRIPTOR.id,
         <ChorusFx as Plugin>::DESCRIPTOR.id,
         <AmpChainFx as Plugin>::DESCRIPTOR.id,
+        <VocoderFx as Plugin>::DESCRIPTOR.id,
         <OscairnRotary as Plugin>::DESCRIPTOR.id,
         <OscairnDelay as Plugin>::DESCRIPTOR.id,
     ]

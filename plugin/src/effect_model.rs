@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Oscairn effect model items (RFC 0052, Mode/Model Slices 6, 9a & 9b):
-//! `org.oscairn.effects.{reverb,delay,eq,dynamics,tremolo,rotary,chorus,amp}-model`, version 1.
+//! `org.oscairn.effects.{reverb,delay,eq,dynamics,tremolo,rotary,chorus,amp,vocoder}-model`, version 1.
 //!
 //! A compiled-kernel bridge model item is a `<name>.o<effect>-model` folder holding `model.json`
 //! (`format`, `version`, `info`, `type`, `kernel`), validated strictly before selecting the compiled
@@ -22,7 +22,7 @@ pub const VERSION: u64 = 1;
 /// The largest file the reader opens (64 KiB).
 pub const MAX_FILE_BYTES: usize = 1 << 16;
 
-/// Default `item-picker` element id for single-picker mode plugins (`Reverb`, `Delay`, `Dynamics`, `Chorus`, `Amp Chain`).
+/// Default `item-picker` element id for single-picker mode plugins (`Reverb`, `Delay`, `Dynamics`, `Chorus`, `Amp Chain`, `Vocoder`).
 pub const DEFAULT_MODEL_PICKER_ID: &str = "model";
 /// `item-picker` element id for `Layouts/org.oscairn.effects.reverb/layout.json`.
 pub const REVERB_MODEL_PICKER_ID: &str = DEFAULT_MODEL_PICKER_ID;
@@ -39,6 +39,7 @@ pub const DYNAMICS_MODEL_FORMAT: &str = "org.oscairn.effects.dynamics-model";
 pub const TREMOLO_MODEL_FORMAT: &str = "org.oscairn.effects.tremolo-model";
 pub const CHORUS_MODEL_FORMAT: &str = "org.oscairn.effects.chorus-model";
 pub const AMP_MODEL_FORMAT: &str = "org.oscairn.effects.amp-model";
+pub const VOCODER_MODEL_FORMAT: &str = "org.oscairn.effects.vocoder-model";
 
 /// Every allowed top-level field of an RFC 0052 compiled-kernel bridge model document.
 pub const FIELDS: [&str; 5] = ["format", "version", "info", "type", "kernel"];
@@ -328,8 +329,18 @@ pub const AMP_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     ],
 };
 
-/// All seven compiled-kernel bridge format specifications (every Slice 6 + 9a + 9b effect model type).
-pub const ALL_BRIDGE_SPECS: &[&BridgeFormatSpec] = &[&REVERB_SPEC, &DELAY_SPEC, &EQ_SPEC, &DYNAMICS_SPEC, &TREMOLO_SPEC, &CHORUS_SPEC, &AMP_SPEC];
+pub const VOCODER_SPEC: BridgeFormatSpec = BridgeFormatSpec {
+    plugin_id: "org.oscairn.effects.vocoder",
+    format: VOCODER_MODEL_FORMAT,
+    folder_suffix: ".ovocoder-model",
+    log_label: "vocoder",
+    types: &[(0, "Vocoder")],
+    kernels: &[("vocoder", "org.oscairn.vocoder.yamaha-vocoder")],
+};
+
+/// Every compiled-kernel bridge format specification.
+pub const ALL_BRIDGE_SPECS: &[&BridgeFormatSpec] =
+    &[&REVERB_SPEC, &DELAY_SPEC, &EQ_SPEC, &DYNAMICS_SPEC, &TREMOLO_SPEC, &CHORUS_SPEC, &AMP_SPEC, &VOCODER_SPEC];
 
 const REVERB_PLUGIN_SPEC: PluginModelSpec = PluginModelSpec {
     plugin_id: "org.oscairn.effects.reverb",
@@ -440,6 +451,20 @@ const AMP_PLUGIN_SPEC: PluginModelSpec = PluginModelSpec {
     }],
 };
 
+const VOCODER_PLUGIN_SPEC: PluginModelSpec = PluginModelSpec {
+    plugin_id: "org.oscairn.effects.vocoder",
+    log_label: "vocoder",
+    pickers: &[PickerSpec {
+        picker_id: DEFAULT_MODEL_PICKER_ID,
+        item_type: VOCODER_MODEL_FORMAT,
+        version: VERSION as u32,
+        log_label: "vocoder",
+        effect_types: &[],
+        default_effect_type: 0,
+        kind: PickerKind::Bridge(&VOCODER_SPEC),
+    }],
+};
+
 /// Return the `oscairn.item-choice/draft-1` specification for a mode-based effect plugin, if wired.
 pub fn plugin_spec(plugin_id: &str) -> Option<&'static PluginModelSpec> {
     match plugin_id {
@@ -450,6 +475,7 @@ pub fn plugin_spec(plugin_id: &str) -> Option<&'static PluginModelSpec> {
         "org.oscairn.effects.tremolo-rotary" => Some(&TREMOLO_ROTARY_PLUGIN_SPEC),
         "org.oscairn.effects.chorus" => Some(&CHORUS_PLUGIN_SPEC),
         "org.oscairn.effects.amp-chain" => Some(&AMP_PLUGIN_SPEC),
+        "org.oscairn.effects.vocoder" => Some(&VOCODER_PLUGIN_SPEC),
         _ => None,
     }
 }

@@ -9,6 +9,7 @@ setting:
 
 - the reverb, EQ, delay, dynamics, tremolo/rotary, chorus and amp-chain plugins list every mode's parameters,
   but a mode is not a model: no mode sets a parameter's default;
+- the vocoder's two models are compiled kernels on the same parameters and set no default either;
 - the overdrive is a kernel with no plugin (`dsp/src/overdrive.rs`), so it has no parameters and no model;
 - the rotary's old three-state speed control (id 2) is hidden from the host, but it is a parameter, listed in
   [parameters.md](parameters.md), not a model.

@@ -15,7 +15,7 @@ use oscairn_effects_dsp::{
     ensemble, envelope_ring, eqs, flanger, hall, high_gain_head, isolator, lead_stack, level_comp, lofi, mid_side, mini_filter, modulated_drive, monotank,
     multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate, presence, rev_x_room, reverb1,
     reverb2, ring_modulator, scooped_combo, shimmer, spiral, stereo_optimizer, stereo_preamp, talking, tank, tech_modulation, tremolo_rotary, turntable,
-    two_channel_combo, wah, wave_folder, Kernel, MAX_PARAMS,
+    two_channel_combo, vocoder, wah, wave_folder, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -35,6 +35,8 @@ pub const MODE_PARAM_ID: u32 = 1;
 pub const TYPE_PARAM_ID: u32 = 2;
 /// Magic prefix for the active model choice in `ModeFx` state version 2's body.
 pub const STATE_MODEL_MAGIC: &[u8; 4] = b"MDL2";
+/// How much of the side input `render` copies at once.
+const SIDE_FRAMES: usize = 256;
 
 /// Legacy `(plugin, Mode)` mapping to `(Type, model_id)` (`docs/design-mode-model.md`, Section 1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -125,7 +127,7 @@ pub fn decode_state_model_body(body: &[u8]) -> Result<Option<StateModelChoice<'_
 trait Effect: Send {
     fn params(&mut self) -> &mut [f32; MAX_PARAMS];
     fn initialize(&mut self);
-    fn run(&mut self, tempo: f64, left: &mut [f32], right: &mut [f32]);
+    fn run(&mut self, tempo: f64, side: Option<[&[f32]; 2]>, left: &mut [f32], right: &mut [f32]);
     fn tail(&self) -> bool;
     fn holds_input(&self) -> bool;
 }
@@ -142,8 +144,8 @@ impl<K: Kernel + Send> Effect for Fx<K> {
     fn initialize(&mut self) {
         self.framed.initialize(&mut self.memory);
     }
-    fn run(&mut self, tempo: f64, left: &mut [f32], right: &mut [f32]) {
-        self.framed.run(tempo, &mut self.memory, left, right);
+    fn run(&mut self, tempo: f64, side: Option<[&[f32]; 2]>, left: &mut [f32], right: &mut [f32]) {
+        self.framed.run(tempo, &mut self.memory, side, left, right);
     }
     fn tail(&self) -> bool {
         self.framed.tail()
@@ -262,6 +264,7 @@ pub fn models(plugin_id: &str) -> Option<&'static [ModelEntry]> {
         "org.oscairn.effects.tremolo-rotary" => Some(TremoloRotary::MODELS),
         "org.oscairn.effects.chorus" => Some(Chorus::MODELS),
         "org.oscairn.effects.amp-chain" => Some(AmpChain::MODELS),
+        "org.oscairn.effects.vocoder" => Some(Vocoder::MODELS),
         _ => None,
     }
 }
@@ -295,6 +298,8 @@ pub trait Category: Send + 'static {
     const PARAMS: &'static [Param];
     const TEXT: &'static [Fmt];
     const MODELS: &'static [ModelEntry];
+    /// The main input, then the side input of a category whose kernels take one ([`Kernel::side`]).
+    const AUDIO_INPUTS: &'static [AudioPort] = &[AudioPort { name: "Input", channels: 2 }];
 }
 
 pub struct Reverb;
@@ -629,6 +634,27 @@ impl Category for AmpChain {
     ];
 }
 
+/// One Type, so it has neither a Type parameter nor a Mode: the models are the neutral one and the items'.
+pub struct Vocoder;
+impl Category for Vocoder {
+    const DESCRIPTOR: Descriptor = Descriptor {
+        id: c"org.oscairn.effects.vocoder",
+        name: c"Oscairn FX Vocoder",
+        vendor: c"Oscairn",
+        url: c"https://github.com/oscairn/effects",
+        version: c"0.1.0",
+        description: c"A vocoder: the carrier speaks what the modulator, on the second input, says",
+        features: &[c"audio-effect", c"filter", c"stereo"],
+    };
+    const PARAMS: &'static [Param] = tables::VOCODER;
+    const TEXT: &'static [Fmt] = tables::VOCODER_TEXT;
+    const MODELS: &'static [ModelEntry] = &[
+        built_in_model_param_set::<vocoder::OscairnVocoder>(0, "org.oscairn.vocoder.oscairn-vocoder", "Oscairn", 1, false),
+        model_param_set::<vocoder::YamahaVocoder>(0, "org.oscairn.vocoder.yamaha-vocoder", "Yamaha Vocoder", 1, false),
+    ];
+    const AUDIO_INPUTS: &'static [AudioPort] = &[AudioPort { name: "Carrier", channels: 2 }, AudioPort { name: "Modulator", channels: 2 }];
+}
+
 pub type ReverbFx = ModeFx<Reverb>;
 pub type DelayFx = ModeFx<Delay>;
 pub type EqFx = ModeFx<Eq>;
@@ -636,6 +662,7 @@ pub type DynamicsFx = ModeFx<Dynamics>;
 pub type TremoloRotaryFx = ModeFx<TremoloRotary>;
 pub type ChorusFx = ModeFx<Chorus>;
 pub type AmpChainFx = ModeFx<AmpChain>;
+pub type VocoderFx = ModeFx<Vocoder>;
 
 /// Raw `clap_host` pointer captured during `init` for main-thread-only `oscairn.assets/draft-5` and `clap.log` calls.
 #[derive(Clone, Copy)]
@@ -1020,7 +1047,7 @@ impl<C: Category> ModeFx<C> {
 impl<C: Category> Plugin for ModeFx<C> {
     const DESCRIPTOR: Descriptor = C::DESCRIPTOR;
     const PARAMS: &'static [Param] = C::PARAMS;
-    const AUDIO_INPUTS: &'static [AudioPort] = &[AudioPort { name: "Input", channels: 2 }];
+    const AUDIO_INPUTS: &'static [AudioPort] = C::AUDIO_INPUTS;
     const AUDIO_OUTPUTS: &'static [AudioPort] = &[AudioPort { name: "Output", channels: 2 }];
     const DECLARES_MEMORY: bool = true;
     /// Version 2 writes the active `(effect_type, model_id, sha256)` choice in the state body (`MDL2`).
@@ -1167,8 +1194,25 @@ impl<C: Category> Plugin for ModeFx<C> {
             right.fill(0.0);
             return;
         }
-        if let Some(fx) = self.fx.as_mut() {
-            fx.run(tempo, left, right);
+        let Some(fx) = self.fx.as_mut() else { return };
+        if C::AUDIO_INPUTS.len() < 2 {
+            fx.run(tempo, None, left, right);
+            return;
+        }
+        // The outputs borrow the block, so the side input is copied, a piece at a time.
+        let mut at = 0;
+        while at < block.frames() {
+            let mut side = [[0.0; SIDE_FRAMES]; 2];
+            let n = SIDE_FRAMES.min(block.frames() - at);
+            // One channel is both sides; a host that gives no second port gives silence.
+            let given = block.input(1, 0).map(|l| (l, block.input(1, 1).unwrap_or(l)));
+            if let Some((l, r)) = given {
+                side[0][..n].copy_from_slice(&l[at..at + n]);
+                side[1][..n].copy_from_slice(&r[at..at + n]);
+            }
+            let Some([left, right]) = block.outputs::<2>(0) else { return };
+            fx.run(tempo, Some([&side[0][..n], &side[1][..n]]), &mut left[at..at + n], &mut right[at..at + n]);
+            at += n;
         }
     }
     fn status(&self, input_silent: bool) -> Status {
