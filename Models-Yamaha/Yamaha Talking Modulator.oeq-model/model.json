@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.eq-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.eq.yamaha-talking-modulator",
+    "name": "Yamaha Talking Modulator",
+    "description": "Compiled kernel bridge for the Yamaha Talking Modulator model.",
+    "tags": [
+      "yamaha",
+      "filter"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 7
+    }
+  },
+  "type": "Talking Modulator",
+  "kernel": "talking-modulator"
+}

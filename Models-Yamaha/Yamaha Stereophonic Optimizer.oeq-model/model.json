@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.eq-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.eq.yamaha-stereophonic-optimizer",
+    "name": "Yamaha Stereophonic Optimizer",
+    "description": "Compiled kernel bridge for the Yamaha Stereophonic Optimizer model.",
+    "tags": [
+      "yamaha",
+      "eq"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 9
+    }
+  },
+  "type": "Stereo Optimizer",
+  "kernel": "stereo-optimizer"
+}

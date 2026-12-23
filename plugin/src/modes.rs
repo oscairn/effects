@@ -11,9 +11,9 @@ use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
     amp_chain, amp_simulator, analog_delay, bbd_chorus, burst, chorus, clean_combo, comb_room, comp, control_delay, control_filter, cross, damper, delays,
-    distortion_delay, dynamic_sweep, dynamics, enhancer, ensemble, eqs, flanger, hall, lead_stack, lofi, monotank, multiband, oscairn_amp, oscairn_chorus,
-    oscairn_delay, oscairn_tremolo, phaser, pitch_shift, plate, rev_x_room, reverb1, reverb2, scooped_combo, shimmer, stereo_preamp, tank, tech_modulation,
-    tremolo_rotary, two_channel_combo, Kernel, MAX_PARAMS,
+    distortion_delay, dynamic_sweep, dynamics, enhancer, ensemble, eqs, flanger, hall, isolator, lead_stack, lofi, mini_filter, monotank, multiband,
+    oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, phaser, pitch_shift, plate, presence, rev_x_room, reverb1, reverb2, scooped_combo, shimmer,
+    stereo_optimizer, stereo_preamp, talking, tank, tech_modulation, tremolo_rotary, two_channel_combo, wah, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -385,7 +385,8 @@ impl Category for Eq {
     const PARAMS: &'static [Param] = tables::EQ;
     const TEXT: &'static [Fmt] = tables::EQ_TEXT;
     // Types: 0 Parametric EQ (unified across all four Yamaha models plus built-in 8-band Oscairn Parametric EQ), 1 Control
-    // Filter.
+    // Filter, 2 Mini Filter, 3 Auto Wah, 4 Touch Wah, 5 Pedal Wah, 6 Dynamic Filter, 7 Talking Modulator, 8 Isolator,
+    // 9 Stereo Optimizer, 10 Presence.
     const MODELS: &'static [ModelEntry] = &[
         model::<eqs::FiveBandEq>(0, "org.oscairn.eq.yamaha-vcm-eq-501", "Yamaha VCM EQ 501", 1, true),
         model::<eqs::TwoBandEq>(0, "org.oscairn.eq.yamaha-2-band-eq", "Yamaha 2-Band EQ", 2, true),
@@ -394,6 +395,30 @@ impl Category for Eq {
         built_in_model_param_set::<eqs::ParametricEq>(0, "org.oscairn.eq.oscairn", "Oscairn", 5, true),
         built_in_model_param_set::<control_filter::OscairnControlFilter>(1, "org.oscairn.eq.oscairn-control-filter", "Oscairn", 6, false),
         model_param_set::<control_filter::YamahaControlFilter>(1, "org.oscairn.eq.yamaha-control-filter", "Yamaha Control Filter", 6, false),
+        built_in_model_param_set::<mini_filter::OscairnMiniFilter>(2, "org.oscairn.eq.oscairn-mini-filter", "Oscairn", 7, false),
+        model_param_set::<mini_filter::YamahaMiniFilter>(2, "org.oscairn.eq.yamaha-vcm-mini-filter", "Yamaha VCM Mini Filter", 7, false),
+        built_in_model_param_set::<wah::OscairnAutoWah>(3, "org.oscairn.eq.oscairn-auto-wah", "Oscairn", 8, false),
+        model_param_set::<wah::YamahaAutoWah>(3, "org.oscairn.eq.yamaha-vcm-auto-wah", "Yamaha VCM Auto Wah", 8, false),
+        built_in_model_param_set::<wah::OscairnTouchWah>(4, "org.oscairn.eq.oscairn-touch-wah", "Oscairn", 9, false),
+        model_param_set::<wah::YamahaTouchWah>(4, "org.oscairn.eq.yamaha-vcm-touch-wah", "Yamaha VCM Touch Wah", 9, false),
+        built_in_model_param_set::<wah::OscairnPedalWah>(5, "org.oscairn.eq.oscairn-pedal-wah", "Oscairn", 10, false),
+        model_param_set::<wah::YamahaPedalWah>(5, "org.oscairn.eq.yamaha-vcm-pedal-wah", "Yamaha VCM Pedal Wah", 10, false),
+        built_in_model_param_set::<dynamic_sweep::OscairnDynamicFilter>(6, "org.oscairn.eq.oscairn-dynamic-filter", "Oscairn", 11, false),
+        model_param_set::<dynamic_sweep::YamahaDynamicFilter>(6, "org.oscairn.eq.yamaha-dynamic-filter", "Yamaha Dynamic Filter", 11, false),
+        built_in_model_param_set::<talking::OscairnTalkingModulator>(7, "org.oscairn.eq.oscairn-talking-modulator", "Oscairn", 12, false),
+        model_param_set::<talking::YamahaTalkingModulator>(7, "org.oscairn.eq.yamaha-talking-modulator", "Yamaha Talking Modulator", 12, false),
+        built_in_model_param_set::<isolator::OscairnIsolator>(8, "org.oscairn.eq.oscairn-isolator", "Oscairn", 13, false),
+        model_param_set::<isolator::YamahaIsolator>(8, "org.oscairn.eq.yamaha-isolator", "Yamaha Isolator", 13, false),
+        built_in_model_param_set::<stereo_optimizer::OscairnStereoOptimizer>(9, "org.oscairn.eq.oscairn-stereo-optimizer", "Oscairn", 14, false),
+        model_param_set::<stereo_optimizer::YamahaStereoOptimizer>(
+            9,
+            "org.oscairn.eq.yamaha-stereophonic-optimizer",
+            "Yamaha Stereophonic Optimizer",
+            14,
+            false,
+        ),
+        built_in_model_param_set::<presence::OscairnPresence>(10, "org.oscairn.eq.oscairn-presence", "Oscairn", 15, false),
+        model_param_set::<presence::YamahaPresence>(10, "org.oscairn.eq.yamaha-presence", "Yamaha Presence", 15, false),
     ];
 }
 

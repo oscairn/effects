@@ -362,12 +362,12 @@ The same parameters, with the models' fields and JSON schema, are in [rotary.md]
 
 ## Oscairn FX EQ (`org.oscairn.effects.eq`)
 
-Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run a rate-matched cascade at other rates. Ids are `mode << 8 | index` (Mode is id 1). Set 6, Control Filter, belongs to a Type that has no Mode.
+Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run a rate-matched cascade at other rates. Ids are `mode << 8 | index` (Mode is id 1). Sets 6 to 15 belong to the Types that have no Mode, Control Filter to Presence.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 4.0 | 1.0 | yes | Yamaha VCM EQ 501, Two-band EQ, Three-band EQ, Master EQ | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Parametric EQ) and model: 1 Yamaha VCM EQ 501, 2 Two-band EQ, 3 Three-band EQ, 4 Master EQ. |
-| 2 | Type | 0.0 | 1.0 | 0.0 | yes | Parametric EQ, Control Filter | none | no | no | Effect type (`fits` filter target for EQ models): 0 Parametric EQ, 1 Control Filter. |
+| 2 | Type | 0.0 | 10.0 | 0.0 | yes | Parametric EQ, Control Filter, Mini Filter, Auto Wah, Touch Wah, Pedal Wah, Dynamic Filter, Talking Modulator, Isolator, Stereo Optimizer, Presence | none | no | no | Effect type (`fits` filter target for EQ models): 0 Parametric EQ, 1 Control Filter, 2 Mini Filter, 3 Auto Wah, 4 Touch Wah, 5 Pedal Wah, 6 Dynamic Filter, 7 Talking Modulator, 8 Isolator, 9 Stereo Optimizer, 10 Presence. |
 | 256 | Low Shelf Frequency | 20.0 | 2000.0 | 100.0 | no | 20.0 Hz to 2000.0 Hz | Yamaha VCM EQ 501 | no | no | Yamaha VCM EQ 501 Low Shelf Frequency control. |
 | 257 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha VCM EQ 501 | no | no | Yamaha VCM EQ 501 Low Shelf Gain control. |
 | 258 | Band 2 Q | 0.5 | 16.0 | 0.699999988079071 | no | 0.50 to 16.00 | Yamaha VCM EQ 501 | no | no | Yamaha VCM EQ 501 Band 2 Q control. |
@@ -461,6 +461,80 @@ Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run
 | 1538 | Resonance | 0.0 | 127.0 | 58.0 | yes | 0 to 127 | Control Filter | no | no | Control Filter Resonance: the peak at the cutoff. |
 | 1539 | Output Level | -12.0 | 12.0 | 0.0 | no | -12 dB to 12 dB | Control Filter | no | no | Control Filter Output Level: the filtered sound's level. |
 | 1540 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Control Filter | no | no | Control Filter Mix: dry (-63) to filtered (63). |
+| 1792 | Cutoff | 0.0 | 100.0 | 58.0 | no | 0.00 to 100.00 | Mini Filter | no | no | Mini Filter Cutoff: the filter's frequency, three decades from end to end. |
+| 1793 | Resonance | 0.0 | 1.0 | 0.3 | no | 0.000 to 1.000 | Mini Filter | no | no | Mini Filter Resonance: the peak at the cutoff; near the top the filter sings by itself. |
+| 1794 | Filter Type | 0.0 | 1.0 | 0.0 | yes | Low-pass, High-pass | Mini Filter | no | no | Mini Filter Filter Type: what passes. |
+| 1795 | Texture | 0.0 | 2.0 | 0.0 | yes | Retro, Standard, Modern | Mini Filter | no | no | Mini Filter Texture: how the filter's stages bend a loud sound, and how it is tuned. |
+| 1796 | Input Level | -36.0 | 24.0 | 0.0 | no | -36.0 dB to 24.0 dB | Mini Filter | no | no | Mini Filter Input Level: the level into the filter, which saturates when driven. |
+| 1797 | Output Level | -40.0 | 20.0 | 0.0 | no | -40.0 dB to 20.0 dB | Mini Filter | no | no | Mini Filter Output Level: the filtered sound's level. |
+| 1798 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Mini Filter | no | no | Mini Filter Mix: dry (-63) to filtered (63). |
+| 2048 | Speed | 0.1 | 20.0 | 1.1 | no | 0.10 Hz to 20.00 Hz | Auto Wah | no | no | Auto Wah Speed: the sweep's speed. |
+| 2049 | Lower Range | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Auto Wah | no | no | Auto Wah Lower Range: the filter's position when the sweep is at its lowest. |
+| 2050 | Upper Range | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Auto Wah | no | no | Auto Wah Upper Range: the filter's position when the sweep is at its highest. |
+| 2051 | Resonance Offset | -12.0 | 12.0 | 0.0 | no | -12.0 to 12.0 | Auto Wah | no | no | Auto Wah Resonance Offset: how much sharper (above 0) or duller (below 0) the peak is than the pedal's own. |
+| 2052 | Wave | 0.0 | 1.0 | 0.0 | yes | Sine, Trapezoid | Auto Wah | no | no | Auto Wah Wave: the sweep's shape. |
+| 2053 | Voicing | 0.0 | 3.0 | 1.0 | yes | High, Mid, Low, Bass | Auto Wah | no | no | Auto Wah Voicing: which circuit filters: the last is for bass. |
+| 2054 | Overdrive | 0.0 | 40.0 | 0.0 | no | 0.0 dB to 40.0 dB | Auto Wah | no | no | Auto Wah Overdrive: gain into the soft clipping before the filter. |
+| 2055 | Output Level | -20.0 | 10.0 | 0.0 | no | -20.0 dB to 10.0 dB | Auto Wah | no | no | Auto Wah Output Level: the level after the filter. |
+| 2304 | Sensitivity | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Touch Wah | no | no | Touch Wah Sensitivity: how far a loud sound moves the pedal. |
+| 2305 | Lower Range | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Touch Wah | no | no | Touch Wah Lower Range: the filter's position when the sweep is at its lowest. |
+| 2306 | Upper Range | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Touch Wah | no | no | Touch Wah Upper Range: the filter's position when the sweep is at its highest. |
+| 2307 | Resonance Offset | -12.0 | 12.0 | 0.0 | no | -12.0 to 12.0 | Touch Wah | no | no | Touch Wah Resonance Offset: how much sharper (above 0) or duller (below 0) the peak is than the pedal's own. |
+| 2308 | Direction | 0.0 | 1.0 | 0.0 | yes | Up, Down | Touch Wah | no | no | Touch Wah Direction: Down turns the sweep over. |
+| 2309 | Voicing | 0.0 | 3.0 | 1.0 | yes | High, Mid, Low, Bass | Touch Wah | no | no | Touch Wah Voicing: which circuit filters: the last is for bass. |
+| 2310 | Overdrive | 0.0 | 40.0 | 0.0 | no | 0.0 dB to 40.0 dB | Touch Wah | no | no | Touch Wah Overdrive: gain into the soft clipping before the filter. |
+| 2311 | Output Level | -20.0 | 10.0 | 0.0 | no | -20.0 dB to 10.0 dB | Touch Wah | no | no | Touch Wah Output Level: the level after the filter. |
+| 2312 | Attack Offset | -5.0 | 5.0 | 0.0 | yes | -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5 | Touch Wah | no | no | Touch Wah Attack Offset: how fast the pedal follows a rising sound. |
+| 2560 | Pedal | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Pedal Wah | no | no | Pedal Wah Pedal: the pedal's position. |
+| 2561 | Lower Range | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Pedal Wah | no | no | Pedal Wah Lower Range: the filter's position when the sweep is at its lowest. |
+| 2562 | Upper Range | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Pedal Wah | no | no | Pedal Wah Upper Range: the filter's position when the sweep is at its highest. |
+| 2563 | Resonance Offset | -12.0 | 12.0 | 0.0 | no | -12.0 to 12.0 | Pedal Wah | no | no | Pedal Wah Resonance Offset: how much sharper (above 0) or duller (below 0) the peak is than the pedal's own. |
+| 2564 | Direction | 0.0 | 1.0 | 0.0 | yes | Up, Down | Pedal Wah | no | no | Pedal Wah Direction: Down turns the sweep over. |
+| 2565 | Voicing | 0.0 | 3.0 | 1.0 | yes | High, Mid, Low, Bass | Pedal Wah | no | no | Pedal Wah Voicing: which circuit filters: the last is for bass. |
+| 2566 | Overdrive | 0.0 | 40.0 | 0.0 | no | 0.0 dB to 40.0 dB | Pedal Wah | no | no | Pedal Wah Overdrive: gain into the soft clipping before the filter. |
+| 2567 | Output Level | -20.0 | 10.0 | 0.0 | no | -20.0 dB to 10.0 dB | Pedal Wah | no | no | Pedal Wah Output Level: the level after the filter. |
+| 2816 | Filter Type | 0.0 | 5.0 | 0.0 | yes | Low-pass 12 dB, Low-pass 18 dB, Low-pass 24 dB, High-pass, Band-pass, Band-stop | Dynamic Filter | no | no | Dynamic Filter Filter Type: what passes, and how steeply the low-passes fall. |
+| 2817 | Sensitivity | 0.0 | 127.0 | 75.0 | yes | 0 to 127 | Dynamic Filter | no | no | Dynamic Filter Sensitivity: how far a loud sound moves the filter. |
+| 2818 | Level Offset | 0.0 | 127.0 | 20.0 | yes | 0 to 127 | Dynamic Filter | no | no | Dynamic Filter Level Offset: the filter's position in silence. |
+| 2819 | Resonance | 0.0 | 127.0 | 40.0 | yes | 0 to 127 | Dynamic Filter | no | no | Dynamic Filter Resonance: the peak at the cutoff. |
+| 2820 | Attack | 0.3 | 227.0 | 0.3 | no | 0.3 ms to 227.0 ms | Dynamic Filter | no | no | Dynamic Filter Attack: how fast the filter follows a rising sound. |
+| 2821 | Release | 2.6 | 2171.0 | 282.0 | no | 2.6 ms to 2171.0 ms | Dynamic Filter | no | no | Dynamic Filter Release: how fast it comes back. |
+| 2822 | Release Curve | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Dynamic Filter | no | no | Dynamic Filter Release Curve: how much the release gathers speed. |
+| 2823 | Direction | 0.0 | 1.0 | 0.0 | yes | Up, Down | Dynamic Filter | no | no | Dynamic Filter Direction: Down turns the sweep over. |
+| 2824 | Threshold | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Dynamic Filter | no | no | Dynamic Filter Threshold: the level below which nothing moves. |
+| 2825 | EQ Low Freq | 32.0 | 2000.0 | 250.0 | no | 32.0 Hz to 2000.0 Hz | Dynamic Filter | no | no | Dynamic Filter EQ Low Freq: the low shelf's frequency, before the detector and the filter. |
+| 2826 | EQ Low Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dynamic Filter | no | no | Dynamic Filter EQ Low Gain: the low shelf's gain. |
+| 2827 | EQ High Freq | 500.0 | 16000.0 | 5000.0 | no | 500.0 Hz to 16000.0 Hz | Dynamic Filter | no | no | Dynamic Filter EQ High Freq: the high shelf's frequency, before the detector and the filter. |
+| 2828 | EQ High Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dynamic Filter | no | no | Dynamic Filter EQ High Gain: the high shelf's gain. |
+| 2829 | Mix | -63.0 | 63.0 | 63.0 | yes | -63 to 63 | Dynamic Filter | no | no | Dynamic Filter Mix: dry (-63) to filtered (63). |
+| 3072 | Vowel | 0.0 | 4.0 | 0.0 | yes | A, I, U, E, O | Talking Modulator | no | no | Talking Modulator Vowel: the vowel the sound speaks. |
+| 3073 | Move Speed | 1.0 | 62.0 | 42.0 | yes | 1 to 62 | Talking Modulator | no | no | Talking Modulator Move Speed: how long one vowel takes to turn into the next: the larger, the slower. |
+| 3074 | Drive | 0.0 | 127.0 | 36.0 | yes | 0 to 127 | Talking Modulator | no | no | Talking Modulator Drive: how much the highs are brought up before the vowel. |
+| 3075 | Output Level | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Talking Modulator | no | no | Talking Modulator Output Level: the level after it. |
+| 3328 | Low Level | -64.0 | 63.0 | 0.0 | yes | -64 to 63 | Isolator | no | no | Isolator Low Level: the low band's gain: silent at -64, unity at 0. |
+| 3329 | Mid Level | -64.0 | 63.0 | 0.0 | yes | -64 to 63 | Isolator | no | no | Isolator Mid Level: the mid band's gain: silent at -64, unity at 0. |
+| 3330 | High Level | -64.0 | 63.0 | 0.0 | yes | -64 to 63 | Isolator | no | no | Isolator High Level: the high band's gain: silent at -64, unity at 0. |
+| 3331 | Low Mute | 0.0 | 1.0 | 0.0 | yes | Off, On | Isolator | no | no | Isolator Low Mute: silences the low band. |
+| 3332 | Mid Mute | 0.0 | 1.0 | 0.0 | yes | Off, On | Isolator | no | no | Isolator Mid Mute: silences the mid band. |
+| 3333 | High Mute | 0.0 | 1.0 | 0.0 | yes | Off, On | Isolator | no | no | Isolator High Mute: silences the high band. |
+| 3584 | Low L | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer Low L: the low band's gain on the left. |
+| 3585 | Low R | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer Low R: the low band's gain on the right. |
+| 3586 | Low Mid L | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer Low Mid L: the low mid band's gain on the left. |
+| 3587 | Low Mid R | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer Low Mid R: the low mid band's gain on the right. |
+| 3588 | Mid L | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer Mid L: the mid band's gain on the left. |
+| 3589 | Mid R | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer Mid R: the mid band's gain on the right. |
+| 3590 | High Mid L | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer High Mid L: the high mid band's gain on the left. |
+| 3591 | High Mid R | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer High Mid R: the high mid band's gain on the right. |
+| 3592 | High L | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer High L: the high band's gain on the left. |
+| 3593 | High R | -14.0 | 6.0 | 0.0 | no | -14.00 dB to 6.00 dB | Stereo Optimizer | no | no | Stereo Optimizer High R: the high band's gain on the right. |
+| 3594 | Low Center | 0.0 | 1.0 | 0.5 | no | 0.00 to 1.00 | Stereo Optimizer | no | no | Stereo Optimizer Low Center: the low band's balance: 0 its sides alone, 0.5 as it is, 1 its middle alone. |
+| 3595 | Low Mid Center | 0.0 | 1.0 | 0.5 | no | 0.00 to 1.00 | Stereo Optimizer | no | no | Stereo Optimizer Low Mid Center: the low mid band's balance: 0 its sides alone, 0.5 as it is, 1 its middle alone. |
+| 3596 | Mid Center | 0.0 | 1.0 | 0.5 | no | 0.00 to 1.00 | Stereo Optimizer | no | no | Stereo Optimizer Mid Center: the mid band's balance: 0 its sides alone, 0.5 as it is, 1 its middle alone. |
+| 3597 | High Mid Center | 0.0 | 1.0 | 0.5 | no | 0.00 to 1.00 | Stereo Optimizer | no | no | Stereo Optimizer High Mid Center: the high mid band's balance: 0 its sides alone, 0.5 as it is, 1 its middle alone. |
+| 3598 | High Center | 0.0 | 1.0 | 0.5 | no | 0.00 to 1.00 | Stereo Optimizer | no | no | Stereo Optimizer High Center: the high band's balance: 0 its sides alone, 0.5 as it is, 1 its middle alone. |
+| 3840 | Presence | 0.0 | 100.0 | 50.0 | yes | 0 to 100 | Presence | no | no | Presence Presence: how far the effect goes. |
+| 3841 | Texture | 0.0 | 100.0 | 50.0 | yes | 0 to 100 | Presence | no | no | Presence Texture: where it goes: the character of the lift. |
+| 3842 | Output Level | -6.0 | 6.0 | 0.0 | no | -6.0 dB to 6.0 dB | Presence | no | no | Presence Output Level: the level after it. |
 
 ## Oscairn FX Dynamics (`org.oscairn.effects.dynamics`)
 

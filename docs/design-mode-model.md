@@ -127,6 +127,11 @@ Neutral Oscairn model: series RBJ biquads over the 8-band pool.
 A second Type, Control Filter (parameter set 6, no Mode), has a neutral model and Yamaha Control Filter: one resonant
 filter, low-pass, high-pass or band-pass, played by its cutoff (`dsp/src/control_filter.rs`).
 
+Nine more Types without a Mode have a neutral and a Yamaha model each, on the parameter sets 7 to 15: Mini Filter
+(`mini_filter.rs`), Auto Wah, Touch Wah and Pedal Wah (one circuit, `wah.rs`), Dynamic Filter (the Control Filter's filter
+behind the Dynamic Phaser's detector, `dynamic_sweep.rs`), Talking Modulator (`talking.rs`), Isolator (`isolator.rs`),
+Stereo Optimizer (`stereo_optimizer.rs`) and Presence (`presence.rs`).
+
 **UI**: `org.oscairn.effects.eq`'s `Layouts/` will include an interactive EQ response-curve widget (RFC 0051 Slint
 widget, zero idle CPU). Live audio spectrum overlay (RTA) is tracked as a follow-up host+widget feature.
 

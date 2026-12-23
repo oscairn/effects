@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.eq-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.eq.yamaha-dynamic-filter",
+    "name": "Yamaha Dynamic Filter",
+    "description": "Compiled kernel bridge for the Yamaha Dynamic Filter model.",
+    "tags": [
+      "yamaha",
+      "filter"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 6
+    }
+  },
+  "type": "Dynamic Filter",
+  "kernel": "dynamic-filter"
+}

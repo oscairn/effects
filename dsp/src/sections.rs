@@ -54,6 +54,17 @@ pub(crate) fn moved(s: Section, rate: f64) -> Section {
     bilinear(analog(s[0], s[1], s[2]), analog(1.0, s[3], s[4]))
 }
 
+/// A section at 44.1 kHz moved to `rate`, matched at its own poles' frequency, so a resonance stays in tune.
+pub(crate) fn tuned(s: Section, rate: f64) -> Section {
+    if rate == DESIGN_RATE {
+        return s;
+    }
+    let t = math::sqrt((1.0 + s[3] + s[4]) / (1.0 - s[3] + s[4]));
+    let k = t / math::tan(math::atan(t) * DESIGN_RATE / rate);
+    let analog = |p0: f64, p1: f64, p2: f64| [p0 + p1 + p2, 2.0 * (p0 - p2) * k, (p0 - p1 + p2) * k * k];
+    bilinear(analog(s[0], s[1], s[2]), analog(1.0, s[3], s[4]))
+}
+
 /// `(1 + s / zero) / (1 + s / pole)` at 44.1 kHz, both in Hz on the bilinear transform's own axis; an infinite corner
 /// is none, and a zero at 0 leaves `(s / pole) / (1 + s / pole)`, a high-pass.
 pub(crate) fn first_order(zero: f64, pole: f64) -> Section {
@@ -103,13 +114,16 @@ pub(crate) fn tone_circuit([r1, r2, r3, r4]: [f64; 4], [c1, c2, c3]: [f64; 3], t
 
 /// One design with its two channels' states (transposed direct form II).
 #[derive(Clone, Copy)]
-struct Bank<const N: usize> {
-    s: [Section; N],
+pub(crate) struct Bank<const N: usize> {
+    pub(crate) s: [Section; N],
     z: [[[f64; 2]; N]; 2],
 }
 impl<const N: usize> Bank<N> {
+    pub(crate) fn new(s: [Section; N]) -> Self {
+        Bank { s, z: [[[0.0; 2]; N]; 2] }
+    }
     #[inline]
-    fn run(&mut self, ch: usize, mut x: f64) -> f64 {
+    pub(crate) fn run(&mut self, ch: usize, mut x: f64) -> f64 {
         for (s, z) in self.s.iter().zip(self.z[ch].iter_mut()) {
             let y = s[0] * x + z[0];
             z[0] = s[1] * x - s[3] * y + z[1];
@@ -117,6 +131,38 @@ impl<const N: usize> Bank<N> {
             x = y;
         }
         x
+    }
+}
+
+/// A bank on its way from one design to the next in straight lines, for a filter that never stands still. Every design
+/// on the way is stable, as the two ends are.
+pub(crate) struct Moving<const N: usize> {
+    bank: Bank<N>,
+    step: [Section; N],
+}
+impl<const N: usize> Moving<N> {
+    pub(crate) fn new() -> Self {
+        Moving { bank: Bank::new([UNITY; N]), step: [[0.0; 5]; N] }
+    }
+    /// Reaches the design after `steps` calls of [`Self::step`], or `now`.
+    pub(crate) fn aim(&mut self, to: [Section; N], steps: usize, now: bool) {
+        if now {
+            self.bank.s = to;
+        }
+        for ((step, to), s) in self.step.iter_mut().flatten().zip(to.iter().flatten()).zip(self.bank.s.iter().flatten()) {
+            *step = (to - s) / steps as f64;
+        }
+    }
+    /// Called before every frame.
+    #[inline]
+    pub(crate) fn step(&mut self) {
+        for (s, step) in self.bank.s.iter_mut().flatten().zip(self.step.iter().flatten()) {
+            *s += step;
+        }
+    }
+    #[inline]
+    pub(crate) fn run(&mut self, ch: usize, x: f64) -> f64 {
+        self.bank.run(ch, x)
     }
 }
 
@@ -131,7 +177,7 @@ pub(crate) struct Cascade<const N: usize> {
 }
 impl<const N: usize> Cascade<N> {
     pub(crate) fn new(rate: f64) -> Self {
-        let bank = Bank { s: [UNITY; N], z: [[[0.0; 2]; N]; 2] };
+        let bank = Bank::new([UNITY; N]);
         Cascade { now: bank, old: bank, want: [UNITY; N], fresh: false, fade: 0, fade_len: (math::lround(FADE_SECONDS * rate) as i32).max(1) }
     }
 
@@ -141,7 +187,7 @@ impl<const N: usize> Cascade<N> {
         self.want = design;
         self.fresh |= fresh;
         if now {
-            self.now = Bank { s: design, z: [[[0.0; 2]; N]; 2] };
+            self.now = Bank::new(design);
             self.fade = 0;
             self.fresh = false;
         }

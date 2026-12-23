@@ -8,7 +8,7 @@ The Effects package provides the everyday mixing tools and character processors 
 
 - **Oscairn FX Reverb** (`org.oscairn.effects.reverb`) — concert halls, rooms, stages, plates, plus gated, reverse, shimmer, and space-simulator reverbs.
 - **Oscairn FX Delay** (`org.oscairn.effects.delay`) — stereo, mono, cross, LR, and LCR delays (with tempo sync), plus analog delay types.
-- **Oscairn FX EQ** (`org.oscairn.effects.eq`) — two-band, three-band, vintage-style parametric, and master equalizers, plus a Control Filter type.
+- **Oscairn FX EQ** (`org.oscairn.effects.eq`) — two-band, three-band, vintage-style parametric, and master equalizers, plus Control Filter, Mini Filter, Dynamic Filter, Auto Wah, Touch Wah, Pedal Wah, Talking Modulator, Isolator, Stereo Optimizer and Presence types.
 - **Oscairn FX Dynamics** (`org.oscairn.effects.dynamics`) — classic and vintage FET-style compressors plus a multiband compressor.
 - **Oscairn FX Chorus** (`org.oscairn.effects.chorus`) — chorus, symphonic, dual-modulator, and ensemble detune modes, plus dedicated Flanger, Phaser, Pitch Shifter, Tech Modulation, Synth Chorus, Pedal Chorus, Dimension and Ensemble Tremolo types.
 - **Oscairn FX Tremolo & Rotary** (`org.oscairn.effects.tremolo-rotary`) — tremolo, stereo auto-pan, and rotary speaker modulation.
