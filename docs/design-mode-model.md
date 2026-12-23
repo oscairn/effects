@@ -93,6 +93,7 @@ mode 1 is ported, which is stale and not changed here).
 | 5 Yamaha Delay LCR | LCR Delay | Yamaha Delay LCR |
 | 6 Yamaha Tempo Delay Mono | Mono Delay | Yamaha Tempo Delay Mono |
 | none | Analog Delay | Yamaha Analog Delay Retro, Yamaha Analog Delay Modern |
+| none | Control Delay | Yamaha Control Delay |
 
 Neutral Oscairn model (decision 3): every Delay type gets a built-in `Oscairn` neutral model. The separate plugin
 `org.oscairn.delay` (tempo-synced stereo ping-pong, 3 parameters) is the nearest starting point for Stereo Delay; the
@@ -102,6 +103,9 @@ four types.
 Analog Delay is the first Type that never was a Mode: its models have parameter set 7 and no legacy Mode, so Mode keeps
 its range. Its neutral model and both Yamaha ones are one line per channel with the filters and a soft saturation in the
 loop (`dsp/src/analog_delay.rs`).
+
+Control Delay (parameter set 8, no Mode) is an echo whose time glides to a new value. Its neutral model reads the line
+between samples; Yamaha Control Delay steps in whole samples (`dsp/src/control_delay.rs`).
 
 ### EQ (`org.oscairn.effects.eq`, `eq-model`, 4 modes)
 
@@ -166,10 +170,12 @@ Neutral Oscairn (decision 3): every type (`Chorus`, `Dual Modulator`, `Detune`) 
 so built-in Oscairn models have full feature parity with maker models — no maker-only types.
 
 Types without a legacy mode, each with a built-in `Oscairn` model: Flanger (Yamaha VCM Flanger, Yamaha Classic Flanger,
-Yamaha Tempo Flanger), Phaser (Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono), Pitch Shifter (Yamaha Pitch Change),
-Tech Modulation (Yamaha Tech Modulation, set 12), Synth Chorus (Roland Juno-106 Chorus, set 13), Pedal Chorus (Roland
-CE-1, set 14) and Dimension (Roland SDD-320, set 15). The built-in flanger uses the Classic model's parameters, the
-built-in phaser the Stereo model's, and the models of each other type share theirs.
+Yamaha Tempo Flanger, Yamaha Dynamic Flanger), Phaser (Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono, Yamaha Tempo
+Phaser, Yamaha Dynamic Phaser), Pitch Shifter (Yamaha Pitch Change), Tech Modulation (Yamaha Tech Modulation, set 12),
+Synth Chorus (Roland Juno-106 Chorus, set 13), Pedal Chorus (Roland CE-1, set 14), Dimension (Roland SDD-320, set 15) and
+Ensemble Tremolo (Yamaha GS1 Ensemble Tremolo, set 18). The built-in flanger uses the Classic model's parameters, the
+built-in phaser the Stereo model's, and the models of each other type share theirs. Yamaha Tempo Phaser has set 16. Yamaha
+Dynamic Flanger and Yamaha Dynamic Phaser share set 17, though their Types differ: all but one control each are the same.
 
 ### Amp Chain (`org.oscairn.effects.amp-chain`, `amp-model`, 1 mode)
 

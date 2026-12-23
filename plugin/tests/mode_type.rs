@@ -41,7 +41,7 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.delay",
-        types: &["Cross Delay", "Stereo Delay", "LCR Delay", "Mono Delay", "Analog Delay"],
+        types: &["Cross Delay", "Stereo Delay", "LCR Delay", "Mono Delay", "Analog Delay", "Control Delay"],
         default_mode: 1,
         default_type: 0,
         modes: &[
@@ -85,7 +85,19 @@ const EXPECTED: &[ExpectedPlugin] = &[
     },
     ExpectedPlugin {
         id: "org.oscairn.effects.chorus",
-        types: &["Chorus", "Dual Modulator", "Detune", "Flanger", "Phaser", "Pitch Shifter", "Tech Modulation", "Synth Chorus", "Pedal Chorus", "Dimension"],
+        types: &[
+            "Chorus",
+            "Dual Modulator",
+            "Detune",
+            "Flanger",
+            "Phaser",
+            "Pitch Shifter",
+            "Tech Modulation",
+            "Synth Chorus",
+            "Pedal Chorus",
+            "Dimension",
+            "Ensemble Tremolo",
+        ],
         default_mode: 1,
         default_type: 0,
         modes: &[

@@ -230,7 +230,7 @@ implements all six modes. Ids are `mode << 8 | index`
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 6.0 | 1.0 | yes | Yamaha Tempo Cross Delay, Yamaha Cross Delay, Yamaha Tempo Delay Stereo, Yamaha Delay LR, Yamaha Delay LCR, Yamaha Tempo Delay Mono | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha Tempo Cross Delay (Cross Delay), 2 Yamaha Cross Delay (Cross Delay), 3 Yamaha Tempo Delay Stereo (Stereo Delay), 4 Yamaha Delay LR (Stereo Delay), 5 Yamaha Delay LCR (LCR Delay), 6 Yamaha Tempo Delay Mono (Mono Delay). |
-| 2 | Type | 0.0 | 4.0 | 0.0 | yes | Cross Delay, Stereo Delay, LCR Delay, Mono Delay, Analog Delay | none | no | no | Effect type (`fits` filter target for delay models): 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay, 4 Analog Delay. |
+| 2 | Type | 0.0 | 5.0 | 0.0 | yes | Cross Delay, Stereo Delay, LCR Delay, Mono Delay, Analog Delay, Control Delay | none | no | no | Effect type (`fits` filter target for delay models): 0 Cross Delay, 1 Stereo Delay, 2 LCR Delay, 3 Mono Delay, 4 Analog Delay, 5 Control Delay. |
 | 256 | Time L>R | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time L>R: the left-to-right line's length, one of 20 note values (`NOTE_BEATS`, `dsp/src/cross.rs`). |
 | 257 | Time R>L | 0.0 | 19.0 | 11.0 | yes | 1/32 triplet, 1/64 dotted, 1/32, 1/16 triplet, 1/32 dotted, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8 dotted, 1/4, 1/2 triplet, 1/4 dotted, 1/2, 1/1 triplet, 1/2 dotted, 4 quarters, 5 quarters, 6 quarters | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Time R>L: the right-to-left line's length, one of 20 note values (`NOTE_BEATS`). |
 | 258 | Feedback | -63.0 | 63.0 | 16.0 | yes | -63 to 63 | Yamaha Tempo Cross Delay | no | no | Yamaha Tempo Cross Delay's Feedback: the feedback gain per crossing, v x 516 / 32768 (`feedback_gain`). |
@@ -300,6 +300,15 @@ implements all six modes. Ids are `mode << 8 | index`
 | 1794 | Input Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Analog Delay | no | no | Analog Delay Input Level: the level into the delay line, with the square of the value. |
 | 1795 | Voicing | 0.0 | 4.0 | 0.0 | yes | Mellow, Dub, Narrow, Soft, Dark | Analog Delay | no | no | Analog Delay Voicing: the filters every repeat passes; each model has its own five, and the Yamaha models' colour the dry signal too. |
 | 1796 | Mix | -63.0 | 63.0 | 0.0 | yes | D63>W to D<W63 | Analog Delay | no | no | Analog Delay Mix: the balance of the dry signal and the repeats, equal-power (`tempo_balance`). |
+| 2048 | Delay Time | 0.10000000149011612 | 1486.0 | 300.0 | no | 0.1 ms to 1486.0 ms | Control Delay | no | no | Control Delay Delay Time: the time between repeats; a change glides, bending the pitch. |
+| 2049 | Transition Rate | 1.0 | 48.0 | 20.0 | yes | 1 to 48 | Control Delay | no | no | Control Delay Transition Rate: how slowly the time glides to a new value. |
+| 2050 | Feedback | -63.0 | 63.0 | 20.0 | yes | -63 to 63 | Control Delay | no | no | Control Delay Feedback: how much of each repeat goes back in. |
+| 2051 | High Damp | 0.10000000149011612 | 1.0 | 1.0 | no | 0.1 to 1.0 | Control Delay | no | no | Control Delay High Damp: how much treble each repeat keeps. |
+| 2052 | Mix | -63.0 | 63.0 | 0.0 | yes | D63>W to D<W63 | Control Delay | no | no | Control Delay Mix: the balance of the dry signal and the repeats, equal-power. |
+| 2053 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Control Delay | no | no | Control Delay Low Shelf Frequency: the low shelf's frequency. |
+| 2054 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Control Delay | no | no | Control Delay Low Shelf Gain: the low shelf's gain. |
+| 2055 | High Shelf Frequency | 500.0 | 16000.0 | 4000.0 | no | 500.00 Hz to 16000.00 Hz | Control Delay | no | no | Control Delay High Shelf Frequency: the high shelf's frequency. |
+| 2056 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Control Delay | no | no | Control Delay High Shelf Gain: the high shelf's gain. |
 
 ## Oscairn Delay (`org.oscairn.delay`)
 
@@ -542,7 +551,7 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 5.0 | 1.0 | yes | Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Yamaha G Chorus (Chorus), 2 Yamaha SPX Chorus (Chorus), 3 Yamaha 2 Modulator (Dual Modulator), 4 Yamaha Symphonic (Chorus), 5 Yamaha Ensemble Detune (Detune). |
-| 2 | Type | 0.0 | 9.0 | 0.0 | yes | Chorus, Dual Modulator, Detune, Flanger, Phaser, Pitch Shifter, Tech Modulation, Synth Chorus, Pedal Chorus, Dimension | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter, 6 Tech Modulation, 7 Synth Chorus, 8 Pedal Chorus, 9 Dimension. |
+| 2 | Type | 0.0 | 10.0 | 0.0 | yes | Chorus, Dual Modulator, Detune, Flanger, Phaser, Pitch Shifter, Tech Modulation, Synth Chorus, Pedal Chorus, Dimension, Ensemble Tremolo | none | no | no | Effect type (`fits` filter target for chorus models): 0 Chorus, 1 Dual Modulator, 2 Detune, 3 Flanger, 4 Phaser, 5 Pitch Shifter, 6 Tech Modulation, 7 Synth Chorus, 8 Pedal Chorus, 9 Dimension, 10 Ensemble Tremolo. |
 | 256 | LFO Speed | 0.0 | 39.709999084472656 | 0.21028518676757812 | no | 0.00 Hz to 39.71 Hz | Yamaha G Chorus | no | no | Yamaha G Chorus LFO Speed control. |
 | 257 | PM Depth | 0.0 | 127.0 | 54.0 | yes | 0 to 127 | Yamaha G Chorus | no | no | Yamaha G Chorus PM Depth control. |
 | 258 | Feedback | -63.0 | 63.0 | 9.0 | yes | -63 to 63 | Yamaha G Chorus | no | no | Yamaha G Chorus Feedback control. |
@@ -694,6 +703,41 @@ Three modulation modes (Mode 1-3), all ported. Ids are `mode << 8 | index` (Mode
 | 3842 | High | -15.0 | 15.0 | 0.0 | no | -15.0 dB to 15.0 dB | Dimension | no | no | Dimension High: the high shelf's gain. |
 | 3843 | Effect Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Dimension | no | no | Dimension Effect Level: how much of the two lines is heard. |
 | 3844 | Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Dimension | no | no | Dimension Level: the output level. |
+| 4096 | LFO Speed | 5.0 | 29.0 | 21.0 | yes | 16th to 4thx16 | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser LFO Speed: the sweep's length as a note value at the host's tempo. |
+| 4097 | LFO Depth | 0.0 | 127.0 | 111.0 | yes | 0 to 127 | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser LFO Depth: how much of the range above Phase Shift Offset the sweep covers. |
+| 4098 | Phase Shift Offset | 0.0 | 127.0 | 74.0 | yes | 0 to 127 | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser Phase Shift Offset: where the sweep starts. |
+| 4099 | Feedback | -63.0 | 63.0 | 33.0 | yes | -63 to 63 | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser Feedback: how much of the last section goes back in. |
+| 4100 | Stage | 4.0 | 22.0 | 6.0 | yes | 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22 | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser Stage: how many all-pass sections the sound passes. |
+| 4101 | Diffusion | 0.0 | 1.0 | 1.0 | yes | Mono, Stereo | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser Diffusion: Stereo hears the left before the last section and the right after it. |
+| 4102 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser Low Shelf Frequency: the low shelf's frequency. |
+| 4103 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser Low Shelf Gain: the low shelf's gain. |
+| 4104 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser High Shelf Frequency: the high shelf's frequency. |
+| 4105 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser High Shelf Gain: the high shelf's gain. |
+| 4106 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Yamaha Tempo Phaser | no | no | Yamaha Tempo Phaser Mix: the balance of the dry signal and the effect, equal-power. |
+| 4352 | Sensitivity | 0.0 | 127.0 | 95.0 | yes | 0 to 127 | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Sensitivity: how far the sound's level moves the sweep. |
+| 4353 | Dyna Level Offset | 0.0 | 127.0 | 16.0 | yes | 0 to 127 | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Dyna Level Offset: where the sweep rests in silence. |
+| 4354 | Feedback | -63.0 | 63.0 | 32.0 | yes | -63 to 63 | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Feedback: how much of the effect goes back in. |
+| 4355 | Attack | 0.30000001192092896 | 227.0 | 0.30000001192092896 | no | 0.3 ms to 227.0 ms | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Attack: how fast the sweep follows a rising level. |
+| 4356 | Release | 2.5999999046325684 | 2171.0 | 282.0 | no | 2.6 ms to 2171.0 ms | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Release: how fast the sweep comes back. |
+| 4357 | Release Curve | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Release Curve: how soon a release speeds up, to twice its rate; 0 keeps it even. |
+| 4358 | Direction | 0.0 | 1.0 | 0.0 | yes | Up, Down | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Direction: which way a louder sound moves the sweep in pitch. |
+| 4359 | Threshold | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Threshold: levels under this do not move the sweep; a higher Sensitivity lowers it. |
+| 4360 | Stage | 4.0 | 6.0 | 6.0 | yes | 4, 5, 6 | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Stage: how many all-pass sections the sound passes (Dynamic Phaser only). |
+| 4361 | Delay Offset | 0.0 | 50.0 | 0.20000000298023224 | no | 0.0 ms to 50.0 ms | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Delay Offset: the sweep's shortest delay (Dynamic Flanger only). |
+| 4362 | Low Shelf Frequency | 32.0 | 2000.0 | 250.0 | no | 32.00 Hz to 2000.00 Hz | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Low Shelf Frequency: the low shelf's frequency. |
+| 4363 | Low Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Low Shelf Gain: the low shelf's gain. |
+| 4364 | High Shelf Frequency | 500.0 | 16000.0 | 5000.0 | no | 500.00 Hz to 16000.00 Hz | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser High Shelf Frequency: the high shelf's frequency. |
+| 4365 | High Shelf Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser High Shelf Gain: the high shelf's gain. |
+| 4366 | Mix | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Dynamic Flanger and Phaser | no | no | Dynamic Flanger and Phaser Mix: the balance of the dry signal and the effect, equal-power. |
+| 4608 | Ensemble Depth | 0.0 | 200.0 | 100.0 | yes | 0 to 200 | Ensemble Tremolo | no | no | Ensemble Tremolo Ensemble Depth: how far the three taps are swept. |
+| 4609 | Ensemble Speed | 0.10000000149011612 | 20.0 | 6.400000095367432 | no | 0.1 Hz to 20.0 Hz | Ensemble Tremolo | no | no | Ensemble Tremolo Ensemble Speed: the fast sweep's rate; the slow one runs at a tenth of it. |
+| 4610 | Ensemble Pan | 0.0 | 100.0 | 100.0 | yes | 0 to 100 | Ensemble Tremolo | no | no | Ensemble Tremolo Ensemble Pan: how far the taps are spread to the sides. |
+| 4611 | Drive | 0.0 | 100.0 | 15.0 | yes | 0 to 100 | Ensemble Tremolo | no | no | Ensemble Tremolo Drive: how hard the line is driven. |
+| 4612 | Ensemble Mix | 0.0 | 100.0 | 100.0 | yes | 0 to 100 | Ensemble Tremolo | no | no | Ensemble Tremolo Ensemble Mix: the dry sound (0) against the ensemble (100). |
+| 4613 | Tremolo | 0.0 | 1.0 | 0.0 | yes | Off, On | Ensemble Tremolo | no | no | Ensemble Tremolo Tremolo: the tremolo's switch. |
+| 4614 | Tremolo Phase | 0.0 | 1.0 | 0.0 | yes | Normal, Invert | Ensemble Tremolo | no | no | Ensemble Tremolo Tremolo Phase: Invert turns the right side half a cycle behind the left. |
+| 4615 | Tremolo Depth | 0.0 | 100.0 | 50.0 | yes | 0 to 100 | Ensemble Tremolo | no | no | Ensemble Tremolo Tremolo Depth: how far the tremolo turns the sound down. |
+| 4616 | Tremolo Speed | 0.10000000149011612 | 20.0 | 4.599999904632568 | no | 0.1 Hz to 20.0 Hz | Ensemble Tremolo | no | no | Ensemble Tremolo Tremolo Speed: the tremolo's rate. |
 
 ## Oscairn FX Amp Chain (`org.oscairn.effects.amp-chain`)
 

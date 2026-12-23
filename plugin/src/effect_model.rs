@@ -131,7 +131,7 @@ pub const DELAY_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     format: DELAY_MODEL_FORMAT,
     folder_suffix: ".odelay-model",
     log_label: "delay",
-    types: &[(0, "Cross Delay"), (1, "Stereo Delay"), (2, "LCR Delay"), (3, "Mono Delay"), (4, "Analog Delay")],
+    types: &[(0, "Cross Delay"), (1, "Stereo Delay"), (2, "LCR Delay"), (3, "Mono Delay"), (4, "Analog Delay"), (5, "Control Delay")],
     kernels: &[
         ("tempo-cross-delay", "org.oscairn.delay.yamaha-tempo-cross-delay"),
         ("cross-delay", "org.oscairn.delay.yamaha-cross-delay"),
@@ -141,6 +141,7 @@ pub const DELAY_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("tempo-delay-mono", "org.oscairn.delay.yamaha-tempo-delay-mono"),
         ("analog-delay-retro", "org.oscairn.delay.yamaha-analog-delay-retro"),
         ("analog-delay-modern", "org.oscairn.delay.yamaha-analog-delay-modern"),
+        ("control-delay", "org.oscairn.delay.yamaha-control-delay"),
     ],
 };
 
@@ -197,6 +198,7 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         (7, "Synth Chorus"),
         (8, "Pedal Chorus"),
         (9, "Dimension"),
+        (10, "Ensemble Tremolo"),
     ],
     kernels: &[
         ("chorus-a", "org.oscairn.chorus.yamaha-g-chorus"),
@@ -214,6 +216,10 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("juno-106-chorus", "org.oscairn.chorus.roland-juno-106-chorus"),
         ("ce-1", "org.oscairn.chorus.roland-ce-1"),
         ("sdd-320", "org.oscairn.chorus.roland-sdd-320"),
+        ("dynamic-flanger", "org.oscairn.chorus.yamaha-dynamic-flanger"),
+        ("tempo-phaser", "org.oscairn.chorus.yamaha-tempo-phaser"),
+        ("dynamic-phaser", "org.oscairn.chorus.yamaha-dynamic-phaser"),
+        ("gs1-ensemble-tremolo", "org.oscairn.chorus.yamaha-gs1-ensemble-tremolo"),
     ],
 };
 
