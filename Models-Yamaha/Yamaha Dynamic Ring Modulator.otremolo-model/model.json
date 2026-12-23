@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.tremolo-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.tremolo.yamaha-dynamic-ring-modulator",
+    "name": "Yamaha Dynamic Ring Modulator",
+    "description": "Compiled kernel bridge for the Yamaha Dynamic Ring Modulator model.",
+    "tags": [
+      "yamaha",
+      "ring modulator",
+      "dynamic"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 4
+    }
+  },
+  "type": "Dynamic Ring Modulator",
+  "kernel": "dynamic-ring-modulator"
+}

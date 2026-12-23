@@ -843,7 +843,7 @@
     },
     {
       "id": "vcm-flanger",
-      "title": "Yamaha VCM Flanger",
+      "title": "Yamaha VCM Flanger, Classic EQ",
       "elements": [
         {
           "element": "list",
@@ -937,6 +937,90 @@
           "place": {
             "x": 3,
             "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1800
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1801
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1802
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1803
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1804
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1805
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1806
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
             "w": 1,
             "h": 1
           }
@@ -1063,108 +1147,6 @@
           "place": {
             "x": 1,
             "y": 2,
-            "w": 1,
-            "h": 1
-          }
-        }
-      ]
-    },
-    {
-      "id": "classic-flanger-eq",
-      "title": "Yamaha Classic Flanger EQ",
-      "elements": [
-        {
-          "element": "list",
-          "parameter": {
-            "id": 2
-          },
-          "place": {
-            "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 1800
-          },
-          "place": {
-            "x": 1,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 1801
-          },
-          "place": {
-            "x": 2,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 1802
-          },
-          "place": {
-            "x": 3,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 1803
-          },
-          "place": {
-            "x": 0,
-            "y": 1,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 1804
-          },
-          "place": {
-            "x": 1,
-            "y": 1,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 1805
-          },
-          "place": {
-            "x": 2,
-            "y": 1,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 1806
-          },
-          "place": {
-            "x": 3,
-            "y": 1,
             "w": 1,
             "h": 1
           }
@@ -2573,6 +2555,204 @@
           "place": {
             "x": 1,
             "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "control-sweep",
+      "title": "Control Flanger, Control Phaser",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4864
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4865
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4866
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4867
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4868
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4869
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4870
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5120
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5121
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5122
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5123
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 5124
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 5125
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5126
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5127
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
             "w": 1,
             "h": 1
           }

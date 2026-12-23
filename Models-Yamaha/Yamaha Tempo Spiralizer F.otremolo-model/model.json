@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.tremolo-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.tremolo.yamaha-tempo-spiralizer-f",
+    "name": "Yamaha Tempo Spiralizer F",
+    "description": "Compiled kernel bridge for the Yamaha Tempo Spiralizer F model.",
+    "tags": [
+      "yamaha",
+      "flanger",
+      "tempo"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 8
+    }
+  },
+  "type": "Spiral Flanger",
+  "kernel": "tempo-spiralizer-f"
+}
