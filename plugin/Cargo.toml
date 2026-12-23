@@ -14,3 +14,7 @@ crate-type = ["cdylib", "rlib"]
 oscairn-effects-dsp = { path = "../dsp" }
 oscairn-plugin.workspace = true
 serde_json = "1"
+
+[dev-dependencies]
+# The host's Slint version (oscairn/oscairn ui/Cargo.toml): tests/layouts.rs compiles the layouts' widgets with it.
+i-slint-compiler = { version = "=1.18.1", default-features = false }
