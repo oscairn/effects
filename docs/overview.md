@@ -7,11 +7,11 @@ Oscairn Effects (`org.oscairn.effects`) is the official suite of ten CLAP audio 
 The Effects package provides the everyday mixing tools and character processors needed to polish any instrument or full performance:
 
 - **Oscairn FX Reverb** (`org.oscairn.effects.reverb`) — concert halls, rooms, stages, plates, plus gated, reverse, shimmer, space-simulator, and early-reflection reverbs.
-- **Oscairn FX Delay** (`org.oscairn.effects.delay`) — stereo, mono, cross, LR, and LCR delays (with tempo sync), plus analog delay types.
+- **Oscairn FX Delay** (`org.oscairn.effects.delay`) — stereo, mono, cross, LR, and LCR delays (with tempo sync), plus Analog Delay, Control Delay, Beat Repeat and Vinyl Break types.
 - **Oscairn FX EQ** (`org.oscairn.effects.eq`) — two-band, three-band, vintage-style parametric, and master equalizers, plus Control Filter, Mini Filter, Dynamic Filter, Auto Wah, Touch Wah, Pedal Wah, Talking Modulator, Isolator, Stereo Optimizer and Presence types.
 - **Oscairn FX Dynamics** (`org.oscairn.effects.dynamics`) — classic and vintage FET-style compressors, plus multiband, downward, upward, parallel, and mid/side compressors and a channel strip (gate, compressor, EQ).
 - **Oscairn FX Chorus** (`org.oscairn.effects.chorus`) — chorus, symphonic, dual-modulator, and ensemble detune modes, plus dedicated Flanger, Phaser, Pitch Shifter, Tech Modulation, Synth Chorus, Pedal Chorus, Dimension and Ensemble Tremolo types.
-- **Oscairn FX Tremolo & Rotary** (`org.oscairn.effects.tremolo-rotary`) — tremolo, stereo auto-pan, and rotary speaker modulation, plus Ring Modulator, Dynamic Ring Modulator, Envelope Ring Modulator, Auto Synth, Spiral Phaser and Spiral Flanger types.
+- **Oscairn FX Tremolo & Rotary** (`org.oscairn.effects.tremolo-rotary`) — tremolo, stereo auto-pan, and rotary speaker modulation, plus Ring Modulator, Dynamic Ring Modulator, Envelope Ring Modulator, Auto Synth, Spiral Phaser, Spiral Flanger and tempo-locked Slice types.
 - **Oscairn FX Amp Chain** (`org.oscairn.effects.amp-chain`) — multi-effects, combo, lead and simulated amplifiers for electric pianos, organs, clavs, and guitars, plus Lo-Fi, Harmonic Enhancer, Comp Distortion Delay, Comp Distortion, Bit Crusher, Wave Folder, Modulated Drive, Turntable and Booster types.
 - **Oscairn FX Vocoder** (`org.oscairn.effects.vocoder`) — a filter-bank vocoder with a second stereo input for the modulator: formant shift, ten band gains, consonants passed beside the bands, and noise for whispering.
 - **Oscairn Delay** (`org.oscairn.delay`) — lightweight, clean stereo feedback delay.
