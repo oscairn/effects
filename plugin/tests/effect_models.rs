@@ -529,7 +529,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 17usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 14), (&DYNAMICS_SPEC, 8), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 16), (&AMP_SPEC, 10)];
+        [(&REVERB_SPEC, 17usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 14), (&DYNAMICS_SPEC, 8), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 16), (&AMP_SPEC, 20)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -1423,6 +1423,16 @@ fn amp_chain_effects_select_save_and_stay_allocation_free() {
             ("org.oscairn.amp.yamaha-lo-fi", 2, "org.oscairn.amp-chain.oscairn-lo-fi"),
             ("org.oscairn.amp.yamaha-harmonic-enhancer", 3, "org.oscairn.amp-chain.oscairn-harmonic-enhancer"),
             ("org.oscairn.amp.yamaha-comp-distortion-delay", 9, "org.oscairn.amp-chain.oscairn-comp-distortion-delay"),
+            ("org.oscairn.amp.yamaha-comp-distortion", 10, "org.oscairn.amp-chain.oscairn-comp-distortion"),
+            ("org.oscairn.amp.yamaha-bit-crusher", 11, "org.oscairn.amp-chain.oscairn-bit-crusher"),
+            ("org.oscairn.amp.yamaha-wave-folder", 12, "org.oscairn.amp-chain.oscairn-wave-folder"),
+            ("org.oscairn.amp.yamaha-noisy", 13, "org.oscairn.amp-chain.oscairn-modulated-drive"),
+            ("org.oscairn.amp.yamaha-digital-turntable", 14, "org.oscairn.amp-chain.oscairn-turntable"),
+            ("org.oscairn.amp.yamaha-vcm-mini-booster", 15, "org.oscairn.amp-chain.oscairn-booster"),
+            ("org.oscairn.amp.yamaha-amp-simulator-2", 8, "org.oscairn.amp-chain.oscairn-amp-simulator"),
+            ("org.oscairn.amp.yamaha-us-high-gain", 6, "org.oscairn.amp-chain.oscairn-lead-stack"),
+            ("org.oscairn.amp.yamaha-british-legend", 6, "org.oscairn.amp-chain.oscairn-lead-stack"),
+            ("org.oscairn.amp.yamaha-multi-fx-full", 0, "org.oscairn.amp-chain.oscairn-amp"),
         ],
     );
 }
