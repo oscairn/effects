@@ -529,7 +529,7 @@ fn slice3_all_eight_effect_types_are_valid_oscairn_type_v1_manifests() {
 #[test]
 fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
     let expected_counts =
-        [(&REVERB_SPEC, 17usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 14), (&DYNAMICS_SPEC, 8), (&TREMOLO_SPEC, 2), (&CHORUS_SPEC, 16), (&AMP_SPEC, 20)];
+        [(&REVERB_SPEC, 17usize), (&DELAY_SPEC, 9), (&EQ_SPEC, 14), (&DYNAMICS_SPEC, 8), (&TREMOLO_SPEC, 10), (&CHORUS_SPEC, 18), (&AMP_SPEC, 20)];
     for (spec, count) in expected_counts {
         let items = shipped_yamaha_bridge_items(spec);
         assert_eq!(items.len(), count, "{}: expected {count} Yamaha bridge items in Models-Yamaha/", spec.format);
@@ -1343,6 +1343,7 @@ fn slice10_chorus_builtin_models_select_without_yamaha_and_stay_allocation_free(
 /// and neither allocates on the audio thread.
 fn models_select_save_and_stay_allocation_free(spec: &BridgeFormatSpec, rows: &[(&str, u32, &str)]) {
     let plugin = spec.plugin_id;
+    let picker = if plugin == TREMOLO_SPEC.plugin_id { TREMOLO_ROTARY_TREMOLO_PICKER_ID } else { DEFAULT_MODEL_PICKER_ID };
     let mut items = shipped_yamaha_bridge_items(spec);
     items.extend(shipped_bridge_items("Models-Roland", spec));
     let no_alloc = |h: &Draft5EffectHost, what: &str| {
@@ -1368,21 +1369,21 @@ fn models_select_save_and_stay_allocation_free(spec: &BridgeFormatSpec, rows: &[
     for &(id, effect_type, built_in) in rows {
         let item = items.iter().find(|i| i.id == id).unwrap();
         let h = Draft5EffectHost::new(plugin, items.clone());
-        h.set_item(DEFAULT_MODEL_PICKER_ID, spec.format, Some(&make_oscairn_item(item))).unwrap();
+        h.set_item(picker, spec.format, Some(&make_oscairn_item(item))).unwrap();
         no_alloc(&h, id);
-        assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID), Some((item.id.clone(), item.sha256.clone())));
+        assert_eq!(h.get_item(picker), Some((item.id.clone(), item.sha256.clone())));
         assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
         audible(&h, id);
 
         let loaded = Draft5EffectHost::new(plugin, items.clone());
         assert!(loaded.load(&h.save()), "{id}");
         no_alloc(&loaded, id);
-        assert_eq!(loaded.get_item(DEFAULT_MODEL_PICKER_ID), Some((item.id.clone(), item.sha256.clone())), "{id} after load");
+        assert_eq!(loaded.get_item(picker), Some((item.id.clone(), item.sha256.clone())), "{id} after load");
         assert_eq!(loaded.param_value(TYPE_PARAM_ID), effect_type as f64);
 
-        h.set_item(DEFAULT_MODEL_PICKER_ID, spec.format, None).unwrap();
+        h.set_item(picker, spec.format, None).unwrap();
         no_alloc(&h, built_in);
-        assert!(h.get_item(DEFAULT_MODEL_PICKER_ID).is_none());
+        assert!(h.get_item(picker).is_none());
         assert_eq!(h.param_value(TYPE_PARAM_ID), effect_type as f64);
         let saved = h.save();
         let pos = saved.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
@@ -1411,6 +1412,25 @@ fn chorus_types_without_a_mode_select_save_and_stay_allocation_free() {
             ("org.oscairn.chorus.yamaha-tempo-phaser", 4, "org.oscairn.chorus.oscairn-phaser"),
             ("org.oscairn.chorus.yamaha-dynamic-phaser", 4, "org.oscairn.chorus.oscairn-phaser"),
             ("org.oscairn.chorus.yamaha-gs1-ensemble-tremolo", 10, "org.oscairn.chorus.oscairn-ensemble-tremolo"),
+            ("org.oscairn.chorus.yamaha-control-flanger", 3, "org.oscairn.chorus.oscairn-flanger"),
+            ("org.oscairn.chorus.yamaha-control-phaser", 4, "org.oscairn.chorus.oscairn-phaser"),
+        ],
+    );
+}
+
+#[test]
+fn tremolo_types_without_a_mode_select_save_and_stay_allocation_free() {
+    models_select_save_and_stay_allocation_free(
+        &TREMOLO_SPEC,
+        &[
+            ("org.oscairn.tremolo.yamaha-ring-modulator", 3, "org.oscairn.tremolo-rotary.oscairn-ring-modulator"),
+            ("org.oscairn.tremolo.yamaha-dynamic-ring-modulator", 4, "org.oscairn.tremolo-rotary.oscairn-dynamic-ring-modulator"),
+            ("org.oscairn.tremolo.yamaha-cs-ring-modulator", 5, "org.oscairn.tremolo-rotary.oscairn-envelope-ring-modulator"),
+            ("org.oscairn.tremolo.yamaha-auto-synth", 6, "org.oscairn.tremolo-rotary.oscairn-auto-synth"),
+            ("org.oscairn.tremolo.yamaha-spiralizer-p", 7, "org.oscairn.tremolo-rotary.oscairn-spiral-phaser"),
+            ("org.oscairn.tremolo.yamaha-tempo-spiralizer-p", 7, "org.oscairn.tremolo-rotary.oscairn-spiral-phaser"),
+            ("org.oscairn.tremolo.yamaha-spiralizer-f", 8, "org.oscairn.tremolo-rotary.oscairn-spiral-flanger"),
+            ("org.oscairn.tremolo.yamaha-tempo-spiralizer-f", 8, "org.oscairn.tremolo-rotary.oscairn-spiral-flanger"),
         ],
     );
 }

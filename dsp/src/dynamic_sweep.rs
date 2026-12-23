@@ -78,21 +78,21 @@ pub(crate) const fn shelves(at: usize, count: usize) -> EqLayout {
 }
 
 /// The sweeps move in straight lines between points this many samples apart.
-const STEP: usize = 8;
+pub(crate) const STEP: usize = 8;
 #[derive(Clone, Copy, Default)]
-struct Line {
+pub(crate) struct Line {
     v: f64,
     step: f64,
 }
 impl Line {
-    fn aim(&mut self, target: f64, now: bool) {
+    pub(crate) fn aim(&mut self, target: f64, now: bool) {
         if now {
             self.v = target;
         }
         self.step = (target - self.v) / STEP as f64;
     }
     #[inline]
-    fn next(&mut self) -> f64 {
+    pub(crate) fn next(&mut self) -> f64 {
         self.v += self.step;
         self.v
     }
@@ -307,28 +307,28 @@ impl Follower {
 }
 
 /// The fourth power of a 0..127 control's position.
-fn fourth(p: f32) -> f64 {
+pub(crate) fn fourth(p: f32) -> f64 {
     let x = value(p, 0.0, 127.0, 0.0) / 127.0;
     x * x * x * x
 }
 
 /// What the two dynamic effects have in common; the sweep's position is the level times `gain`.
-struct Dynamics {
-    rate: f64,
+pub(crate) struct Dynamics {
+    pub(crate) rate: f64,
     eq: RampedEq,
     last: [f32; dynamic_params::COUNT],
     follower: Follower,
     gain: Ramp,
-    threshold: f64,
-    offset: Ramp,
+    pub(crate) threshold: f64,
+    pub(crate) offset: Ramp,
     /// 0 up, 1 down.
-    direction: Ramp,
+    pub(crate) direction: Ramp,
     feedback: Ramp,
-    dry: Ramp,
-    wet: Ramp,
+    pub(crate) dry: Ramp,
+    pub(crate) wet: Ramp,
 }
 impl Dynamics {
-    fn new(rate: f64) -> Self {
+    pub(crate) fn new(rate: f64) -> Self {
         Dynamics {
             rate,
             eq: RampedEq::new(rate, DYNAMIC_EQ),
@@ -344,7 +344,7 @@ impl Dynamics {
         }
     }
     /// False when nothing changed.
-    fn update(&mut self, p: &[f32; MAX_PARAMS], gain: fn(f32) -> f64, level: f64, now: bool) -> bool {
+    pub(crate) fn update(&mut self, p: &[f32; MAX_PARAMS], gain: fn(f32) -> f64, level: f64, now: bool) -> bool {
         use dynamic_params::*;
         self.eq.update(p, now);
         if !now && (0..COUNT).all(|i| p[i].to_bits() == self.last[i].to_bits()) {
@@ -364,7 +364,7 @@ impl Dynamics {
         true
     }
     /// Runs the EQ, which comes first, over the next `STEP` samples and listens to them; the sweep's position after.
-    fn follow(&mut self, left: &mut [f32], right: &mut [f32]) -> f64 {
+    pub(crate) fn follow(&mut self, left: &mut [f32], right: &mut [f32]) -> f64 {
         for r in [&mut self.gain, &mut self.offset, &mut self.direction] {
             r.advance(STEP as i32);
         }
@@ -376,7 +376,7 @@ impl Dynamics {
         self.gain.v * self.follower.smoothed
     }
     /// The follower would otherwise wake up at a level from before the pause.
-    fn at_rest(&self) -> bool {
+    pub(crate) fn at_rest(&self) -> bool {
         self.follower.level < 1e-6
     }
 }

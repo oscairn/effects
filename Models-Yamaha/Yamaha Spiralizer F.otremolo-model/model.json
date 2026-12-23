@@ -1,0 +1,23 @@
+{
+  "format": "org.oscairn.effects.tremolo-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.tremolo.yamaha-spiralizer-f",
+    "name": "Yamaha Spiralizer F",
+    "description": "Compiled kernel bridge for the Yamaha Spiralizer F model.",
+    "tags": [
+      "yamaha",
+      "flanger"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 8
+    }
+  },
+  "type": "Spiral Flanger",
+  "kernel": "spiralizer-f"
+}
