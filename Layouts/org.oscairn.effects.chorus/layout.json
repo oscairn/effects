@@ -1346,8 +1346,8 @@
       ]
     },
     {
-      "id": "vcm-phaser-stereo",
-      "title": "Yamaha VCM Phaser Stereo",
+      "id": "vcm-phaser",
+      "title": "Yamaha VCM Phasers",
       "elements": [
         {
           "element": "list",
@@ -1366,6 +1366,7 @@
           "parameter": {
             "id": 2304
           },
+          "label": "St Speed",
           "place": {
             "x": 1,
             "y": 0,
@@ -1378,6 +1379,7 @@
           "parameter": {
             "id": 2305
           },
+          "label": "St Manual",
           "place": {
             "x": 2,
             "y": 0,
@@ -1390,6 +1392,7 @@
           "parameter": {
             "id": 2306
           },
+          "label": "St Depth",
           "place": {
             "x": 3,
             "y": 0,
@@ -1402,6 +1405,7 @@
           "parameter": {
             "id": 2307
           },
+          "label": "St Feedback",
           "place": {
             "x": 0,
             "y": 1,
@@ -1414,6 +1418,7 @@
           "parameter": {
             "id": 2308
           },
+          "label": "St Stage",
           "place": {
             "x": 1,
             "y": 1,
@@ -1426,6 +1431,7 @@
           "parameter": {
             "id": 2309
           },
+          "label": "St Phaser Mode",
           "place": {
             "x": 2,
             "y": 1,
@@ -1438,6 +1444,7 @@
           "parameter": {
             "id": 2310
           },
+          "label": "St Color",
           "place": {
             "x": 3,
             "y": 1,
@@ -1450,27 +1457,10 @@
           "parameter": {
             "id": 2311
           },
+          "label": "St Spread",
           "place": {
             "x": 0,
             "y": 2,
-            "w": 1,
-            "h": 1
-          }
-        }
-      ]
-    },
-    {
-      "id": "vcm-phaser-mono",
-      "title": "Yamaha VCM Phaser Mono",
-      "elements": [
-        {
-          "element": "list",
-          "parameter": {
-            "id": 2
-          },
-          "place": {
-            "x": 0,
-            "y": 0,
             "w": 1,
             "h": 1
           }
@@ -1480,9 +1470,10 @@
           "parameter": {
             "id": 2560
           },
+          "label": "Mono Speed",
           "place": {
             "x": 1,
-            "y": 0,
+            "y": 2,
             "w": 1,
             "h": 1
           }
@@ -1492,9 +1483,10 @@
           "parameter": {
             "id": 2561
           },
+          "label": "Mono Manual",
           "place": {
             "x": 2,
-            "y": 0,
+            "y": 2,
             "w": 1,
             "h": 1
           }
@@ -1504,9 +1496,10 @@
           "parameter": {
             "id": 2562
           },
+          "label": "Mono Depth",
           "place": {
             "x": 3,
-            "y": 0,
+            "y": 2,
             "w": 1,
             "h": 1
           }
@@ -1516,9 +1509,10 @@
           "parameter": {
             "id": 2563
           },
+          "label": "Mono Feedback",
           "place": {
             "x": 0,
-            "y": 1,
+            "y": 3,
             "w": 1,
             "h": 1
           }
@@ -1528,9 +1522,10 @@
           "parameter": {
             "id": 2564
           },
+          "label": "Mono Stage",
           "place": {
             "x": 1,
-            "y": 1,
+            "y": 3,
             "w": 1,
             "h": 1
           }
@@ -1540,9 +1535,10 @@
           "parameter": {
             "id": 2565
           },
+          "label": "Mono Phaser Mode",
           "place": {
             "x": 2,
-            "y": 1,
+            "y": 3,
             "w": 1,
             "h": 1
           }
@@ -1552,9 +1548,10 @@
           "parameter": {
             "id": 2566
           },
+          "label": "Mono Color",
           "place": {
             "x": 3,
-            "y": 1,
+            "y": 3,
             "w": 1,
             "h": 1
           }
@@ -1922,8 +1919,8 @@
       ]
     },
     {
-      "id": "synth-chorus",
-      "title": "Synth Chorus",
+      "id": "analog-chorus",
+      "title": "Synth, Pedal, Dimension",
       "elements": [
         {
           "element": "list",
@@ -1942,8 +1939,9 @@
           "parameter": {
             "id": 3328
           },
+          "label": "Synth Mode",
           "place": {
-            "x": 2,
+            "x": 1,
             "y": 0,
             "w": 1,
             "h": 1
@@ -1954,8 +1952,9 @@
           "parameter": {
             "id": 3329
           },
+          "label": "Synth Noise",
           "place": {
-            "x": 3,
+            "x": 2,
             "y": 0,
             "w": 1,
             "h": 1
@@ -1966,60 +1965,7 @@
           "parameter": {
             "id": 3330
           },
-          "place": {
-            "x": 0,
-            "y": 1,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 3331
-          },
-          "place": {
-            "x": 1,
-            "y": 1,
-            "w": 1,
-            "h": 1
-          }
-        }
-      ]
-    },
-    {
-      "id": "pedal-chorus",
-      "title": "Pedal Chorus",
-      "elements": [
-        {
-          "element": "list",
-          "parameter": {
-            "id": 2
-          },
-          "place": {
-            "x": 0,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 3584
-          },
-          "place": {
-            "x": 2,
-            "y": 0,
-            "w": 1,
-            "h": 1
-          }
-        },
-        {
-          "element": "slider",
-          "parameter": {
-            "id": 3585
-          },
+          "label": "Synth Balance",
           "place": {
             "x": 3,
             "y": 0,
@@ -2030,10 +1976,50 @@
         {
           "element": "slider",
           "parameter": {
-            "id": 3586
+            "id": 3331
           },
+          "label": "Synth Level",
           "place": {
             "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3584
+          },
+          "label": "Pedal Intensity",
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3585
+          },
+          "label": "Pedal Low",
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3586
+          },
+          "label": "Pedal High",
+          "place": {
+            "x": 3,
             "y": 1,
             "w": 1,
             "h": 1
@@ -2044,9 +2030,75 @@
           "parameter": {
             "id": 3587
           },
+          "label": "Pedal Level",
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3840
+          },
+          "label": "Dim Mode",
           "place": {
             "x": 1,
-            "y": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3841
+          },
+          "label": "Dim Low",
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3842
+          },
+          "label": "Dim High",
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3843
+          },
+          "label": "Dim Effect Level",
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3844
+          },
+          "label": "Dim Level",
+          "place": {
+            "x": 1,
+            "y": 3,
             "w": 1,
             "h": 1
           }
@@ -2054,8 +2106,8 @@
       ]
     },
     {
-      "id": "dimension",
-      "title": "Dimension",
+      "id": "tempo-phaser",
+      "title": "Yamaha Tempo Phaser",
       "elements": [
         {
           "element": "list",
@@ -2072,7 +2124,19 @@
         {
           "element": "list",
           "parameter": {
-            "id": 3840
+            "id": 4096
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4097
           },
           "place": {
             "x": 2,
@@ -2084,7 +2148,7 @@
         {
           "element": "slider",
           "parameter": {
-            "id": 3841
+            "id": 4098
           },
           "place": {
             "x": 3,
@@ -2096,7 +2160,7 @@
         {
           "element": "slider",
           "parameter": {
-            "id": 3842
+            "id": 4099
           },
           "place": {
             "x": 0,
@@ -2108,7 +2172,157 @@
         {
           "element": "slider",
           "parameter": {
-            "id": 3843
+            "id": 4100
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4101
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4102
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4103
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4104
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4105
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4106
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "dynamic-sweep",
+      "title": "Yamaha Dynamic Flanger/Phaser",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4352
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4353
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4354
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4355
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4356
           },
           "place": {
             "x": 1,
@@ -2120,11 +2334,245 @@
         {
           "element": "slider",
           "parameter": {
-            "id": 3844
+            "id": 4357
           },
           "place": {
             "x": 2,
             "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4358
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4359
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4360
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4361
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4362
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4363
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4364
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4365
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4366
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "ensemble-tremolo",
+      "title": "Ensemble Tremolo",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4608
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4609
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4610
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4611
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4612
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4613
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4614
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4615
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4616
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
             "w": 1,
             "h": 1
           }
