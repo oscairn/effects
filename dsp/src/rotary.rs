@@ -20,6 +20,11 @@
 //! into a curve and one out of it from Drive, always in the path) and its speaker's filters, a gain per band, an AM
 //! scale per rotor, the horn heard from two mouths, the drum heard alike by both microphones, a background noise, and
 //! its tone, drive and horn speed-up laws ([`Laws`]).
+//!
+//! A model with an [`Enclosure`] replaces the whole wet path instead: motors that ramp at a constant rate, two horn
+//! lines that feed each other, a triangle for each amplitude pattern, a fixed reflection beside each moving tap and a
+//! mix that crosses the horn between the sides.
+use crate::bbd_chorus::{shelves, wrapped, LowCut};
 use crate::eq::{first_order_shelf_at, Biquad};
 use crate::math;
 use crate::oversample::{shape, Drive, DRIVE_SLOPE};
@@ -80,7 +85,7 @@ const GLIDING: [usize; 13] = [HORN_LEVEL, DRUM_LEVEL, CROSSOVER, DOPPLER, AM, MI
 /// A model's fixed voicing: the rotors' radii (which set how deep each rotor's Doppler is), the shape of each
 /// rotor's amplitude pattern (the number of squarings of the cosine, so 0 is a cardioid and 4 a narrow opening),
 /// the Q of the cabinet's low-pass, and a measured cabinet that replaces the band split, cabinet, tone and drive
-/// laws (None: the setBfree-style ones).
+/// laws (None: the setBfree-style ones). A model has a cabinet or an enclosure, not both.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Model {
     pub horn_radius: f64,
@@ -89,6 +94,47 @@ pub struct Model {
     pub drum_squarings: u32,
     pub cabinet_q: f64,
     pub cabinet: Option<Cabinet>,
+    pub enclosure: Option<Enclosure>,
+}
+
+/// A rotary speaker measured as one enclosure. Its lines and sweeps are its own, so Mic Distance does nothing; Mic
+/// Angle is how far apart the two horn mouths are heard (180 degrees: opposite). Horn and Drum Accel are the time from
+/// Slow to Fast and Brake the time back, the speed changing at that constant rate wherever it starts.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Enclosure {
+    /// The horn's low-pass, band-pass and high-pass (Hz, Q), in series after the crossover, and its low cut (Hz).
+    pub horn_lp: (f64, f64),
+    pub horn_bp: (f64, f64),
+    pub horn_hp: (f64, f64),
+    pub horn_cut_hz: f64,
+    /// The drum's two peaks (Hz, Q, dB) and two low-passes (Hz, Q), in series after the crossover, and its low cut.
+    pub drum_peaks: [(f64, f64, f64); 2],
+    pub drum_lps: [(f64, f64); 2],
+    pub drum_cut_hz: f64,
+    /// Each rotor's moving tap: its middle delay and how far it swings from end to end at Doppler 1 (ms).
+    pub horn_delay_ms: f64,
+    pub horn_sweep_ms: f64,
+    pub drum_delay_ms: f64,
+    pub drum_sweep_ms: f64,
+    /// How much of a moving tap goes back in: the horn's into the other mouth's line, the drum's into its own.
+    pub horn_feedback: f64,
+    pub drum_feedback: f64,
+    /// The fixed reflections: delay (ms) and gain. The horn's turns with its mouth's pattern, the drum's does not.
+    pub horn_reflection: (f64, f64),
+    pub drum_reflection: (f64, f64),
+    /// The drum's moving tap in the mix; the horn's is 1.
+    pub drum_gain: f64,
+    /// The amplitude patterns: the middle gain and how far it swings from end to end at AM 1.
+    pub horn_am: (f64, f64),
+    pub drum_am: (f64, f64),
+    /// How much of a mouth crosses to the other side at Mic Angle 0; it falls to none at the last `spread` angle.
+    pub cross: f64,
+    /// The Mic Angles (degrees, rising from 0) at even steps of that fall.
+    pub spread: [f64; 11],
+    /// The tone shelves (400 Hz and 2 kHz, dB) at Tone 0.5; Tone tilts them by `tone_db` each way.
+    pub low_db: f64,
+    pub high_db: f64,
+    pub tone_db: f64,
 }
 
 /// A cabinet measured from a reference: each band's filters and gain, the AM scale per rotor, how far past its
@@ -204,7 +250,8 @@ impl Laws {
 impl Model {
     /// The built-in fallback model used when no model file is loaded (setBfree's default geometry,
     /// `b_whirl/whirl.c` `initValues`: horn radius 19.2 cm, drum radius 22.0 cm).
-    pub const DEFAULT: Model = Model { horn_radius: 0.192, drum_radius: 0.22, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None };
+    pub const DEFAULT: Model =
+        Model { horn_radius: 0.192, drum_radius: 0.22, horn_squarings: 0, drum_squarings: 2, cabinet_q: 0.7, cabinet: None, enclosure: None };
 }
 
 impl Default for Model {
@@ -316,6 +363,21 @@ impl Delay15 {
     }
 }
 
+/// How often an enclosure's motors step their speed, in seconds.
+const RAMP_STEP: f64 = 0.004;
+
+/// An enclosure's filters and ramp clock. Its two horn lines share the horn line's memory.
+#[derive(Default)]
+struct EnclosureState {
+    cross: LowCut,
+    horn_cut: LowCut,
+    drum_cut: LowCut,
+    horn: [Biquad; 3],
+    drum: [Biquad; 4],
+    shelves: [Biquad; 2],
+    clock: usize,
+}
+
 /// The rotary speaker kernel: the signal path and the rotors' state, with no allocation. The two delay lines are its
 /// memory; the host hands them in on every call.
 pub struct Rotary {
@@ -373,6 +435,7 @@ pub struct Rotary {
     /// A measured cabinet's fixed drive before the band filters (Overdrive's), 2x, and the input's peak envelope.
     pre_drive: Drive,
     pre_env: f32,
+    enclosure: EnclosureState,
 }
 
 impl Rotary {
@@ -418,6 +481,7 @@ impl Rotary {
             noise_bq: Biquad::default(),
             pre_drive: Drive::new(),
             pre_env: 0.0,
+            enclosure: EnclosureState::default(),
         }
     }
     /// As constructed: the lines cleared, the rotors at rest, the filters empty, the controls to be taken at once.
@@ -445,6 +509,7 @@ impl Rotary {
         self.noise_bq.reset();
         self.pre_drive = Drive::new();
         self.pre_env = 0.0;
+        self.enclosure = EnclosureState::default();
     }
     /// Replaces the active voicing model. Filter coefficients rebuild on the next [`run`](Self::run).
     pub fn set_model(&mut self, model: Model) {
@@ -515,6 +580,9 @@ impl Rotary {
             self.coeff_gen = self.model_gen;
             self.coeff_crossover = -1.0;
             self.coeff_cabinet = -1.0;
+        }
+        if let Some(e) = &model.enclosure {
+            return self.run_enclosure(e, p, &target, (horn_target, drum_target), horn_line, drum_line, &mut left[..n], &mut right[..n]);
         }
         if (self.cur[CROSSOVER] - self.coeff_crossover).abs() > 1e-3 {
             match cabinet {
@@ -641,18 +709,7 @@ impl Rotary {
         let mut gliding = GLIDING.iter().any(|&k| self.cur[k] != target[k]);
         for i in 0..n {
             if gliding {
-                gliding = false;
-                for &k in GLIDING.iter() {
-                    let d = target[k] - self.cur[k];
-                    self.cur[k] += if d > glide {
-                        glide
-                    } else if d < -glide {
-                        -glide
-                    } else {
-                        d
-                    };
-                    gliding |= self.cur[k] != target[k];
-                }
+                gliding = self.glide(&target, glide);
             }
             if horn_spring && self.horn.wait > 0 {
                 // Waiting, `pull` holds the speed it leaves; when the wait ends it becomes the first change.
@@ -747,6 +804,162 @@ impl Rotary {
         }
         self.horn.renorm();
         self.drum.renorm();
+    }
+
+    /// Moves every gliding control up to `step` toward its target; true while one is still short of it.
+    #[inline]
+    fn glide(&mut self, target: &[f64; PARAMS], step: f64) -> bool {
+        let mut gliding = false;
+        for &k in GLIDING.iter() {
+            let d = target[k] - self.cur[k];
+            self.cur[k] += if d > step {
+                step
+            } else if d < -step {
+                -step
+            } else {
+                d
+            };
+            gliding |= self.cur[k] != target[k];
+        }
+        gliding
+    }
+
+    /// A run of frames through a measured enclosure (`run` has read the targets and counted the silence).
+    #[allow(clippy::too_many_arguments)]
+    fn run_enclosure(
+        &mut self,
+        e: &Enclosure,
+        p: &[f32; MAX_PARAMS],
+        target: &[f64; PARAMS],
+        (horn_target, drum_target): (f64, f64),
+        horn_line: &mut [f32],
+        drum_line: &mut [f32],
+        left: &mut [f32],
+        right: &mut [f32],
+    ) {
+        let rate = self.rate;
+        if (self.cur[CROSSOVER] - self.coeff_crossover).abs() > 1e-3 {
+            self.set_enclosure(e, self.cur[CROSSOVER]);
+            self.coeff_crossover = self.cur[CROSSOVER];
+        }
+        if (self.cur[TONE] - self.coeff_cabinet).abs() > 1e-3 {
+            let tilt = e.tone_db * (2.0 * self.cur[TONE] - 1.0);
+            for (b, s) in self.enclosure.shelves.iter_mut().zip(shelves((e.low_db - tilt) as f32, (e.high_db + tilt) as f32, rate)) {
+                let [b0, b1, b2, a1, a2] = s;
+                b.set(b0, b1, b2, 1.0, a1, a2);
+            }
+            self.coeff_cabinet = self.cur[TONE];
+        }
+        let every = (math::round(RAMP_STEP * rate) as usize).max(1);
+        // A motor's speed change per step (Hz): from Slow to Fast in the Accel time, back in the Brake time.
+        let ramp = |slow: usize, fast: usize, time: usize| (p[fast] as f64 - p[slow] as f64).abs().max(0.1) / (p[time] as f64).max(1e-3) * every as f64 / rate;
+        let horn_ramp = (ramp(HORN_SLOW, HORN_FAST, HORN_ACCEL), ramp(HORN_SLOW, HORN_FAST, HORN_BRAKE));
+        let drum_ramp = (ramp(DRUM_SLOW, DRUM_FAST, DRUM_ACCEL), ramp(DRUM_SLOW, DRUM_FAST, DRUM_BRAKE));
+        let step = |speed: f64, target: f64, r: (f64, f64)| if speed < target { (speed + r.0).min(target) } else { (speed - r.1).max(target) };
+        let samples = |ms: f64| ms * 1e-3 * rate;
+        let (horn_mid, horn_sweep) = (samples(e.horn_delay_ms), samples(e.horn_sweep_ms));
+        let (drum_mid, drum_sweep) = (samples(e.drum_delay_ms), samples(e.drum_sweep_ms));
+        let (horn_back, drum_back) = (samples(e.horn_reflection.0), samples(e.drum_reflection.0));
+        let horn_drive = (self.cur[DRIVE] * self.cur[DRIVE_HORN]) as f32;
+        let drum_drive = (self.cur[DRIVE] * self.cur[DRIVE_ROTOR]) as f32;
+        let drive_on = self.cur[DRIVE] > 0.0;
+        let (horn_gain, drum_gain) = (1.0 + 4.0 * horn_drive, 1.0 + 4.0 * drum_drive);
+        let (horn_norm, drum_norm) = (1.0 / (horn_gain * DRIVE_SLOPE), 1.0 / (drum_gain * DRIVE_SLOPE));
+        let half = self.size / 2;
+        let (line_a, line_b) = horn_line.split_at_mut(half);
+        let line_b = &mut line_b[..half];
+        self.write %= half;
+        // The angles in half turns, -1 to 1: a triangle needs no sine. The rotors' vectors are set again at the end.
+        let (mut horn, mut drum) = (self.horn.angle() / math::PI, self.drum.angle() / math::PI);
+        // The farthest a tap reaches back.
+        let far = (half - 2) as f64;
+        let glide = 1.0 / (GLIDE * rate);
+        let mut gliding = GLIDING.iter().any(|&k| self.cur[k] != target[k]);
+        let crossed = |angle: f64| e.cross * (1.0 - spread_at(&e.spread, angle));
+        let mut cross = crossed(self.cur[MIC_ANGLE]);
+        for (l, r) in left.iter_mut().zip(right.iter_mut()) {
+            if gliding {
+                gliding = self.glide(target, glide);
+                cross = crossed(self.cur[MIC_ANGLE]);
+            }
+            self.enclosure.clock += 1;
+            if self.enclosure.clock >= every {
+                self.enclosure.clock = 0;
+                self.horn.speed = step(self.horn.speed, horn_target, horn_ramp);
+                self.drum.speed = step(self.drum.speed, drum_target, drum_ramp);
+            }
+            let s = &mut self.enclosure;
+            let (dry_l, dry_r) = (*l as f64, *r as f64);
+            let mut high = s.cross.run(0.5 * (dry_l + dry_r)) as f32;
+            let mut low = s.cross.mean as f32;
+            // Drive as the plain path's: each rotor's own, and nothing at 0.
+            let driven = self.horn_drive.run(high, |z| shape(z, horn_drive, horn_gain, horn_norm));
+            let delayed = self.drum_delay.run(low);
+            if drive_on {
+                (high, low) = (driven, shape(delayed, drum_drive, drum_gain, drum_norm));
+            }
+            for b in &mut s.horn {
+                high = b.run(0, high);
+            }
+            for b in &mut s.drum {
+                low = b.run(0, low);
+            }
+            let high = s.horn_cut.run(high as f64) * self.cur[HORN_LEVEL];
+            let low = s.drum_cut.run(low as f64) * self.cur[DRUM_LEVEL];
+
+            let (doppler, am) = (self.cur[DOPPLER], self.cur[AM]);
+            // A tap's delay for a triangle `t` from 0 to 1: the sweep eases at both ends.
+            let tap = |mid: f64, sweep: f64, t: f64| {
+                let ease = t * t * (3.0 - 2.0 * t);
+                (mid + sweep * doppler * (ease - 0.5)).clamp(1.0, far)
+            };
+            let pattern = |(mid, depth): (f64, f64), t: f64| (mid + depth * am * (t - 0.5)).max(0.0);
+            let (a, b) = (wrapped(horn + 0.5).abs(), wrapped(horn + 0.5 + self.cur[MIC_ANGLE] / 180.0).abs());
+            let (w, fixed) = (self.write, horn_back.clamp(1.0, far));
+            // Both sides read before the lines take this sample.
+            let (tap_a, tap_b) = (read(line_a, half, w, tap(horn_mid, horn_sweep, a)), read(line_b, half, w, tap(horn_mid, horn_sweep, b)));
+            let mouth_a = (high + tap_a + e.horn_reflection.1 * read(line_a, half, w, fixed)) * pattern(e.horn_am, a);
+            let mouth_b = (high + tap_b + e.horn_reflection.1 * read(line_b, half, w, fixed)) * pattern(e.horn_am, b);
+            let tap_d = read(drum_line, half, w, tap(drum_mid, drum_sweep, wrapped(drum + 0.5).abs()));
+            let drum_out = e.drum_gain * pattern(e.drum_am, drum.abs()) * tap_d + e.drum_reflection.1 * read(drum_line, half, w, drum_back.clamp(1.0, far));
+            line_a[w] = (high + e.horn_feedback * tap_b) as f32;
+            line_b[w] = (high + e.horn_feedback * tap_a) as f32;
+            drum_line[w] = (low + e.drum_feedback * tap_d) as f32;
+            self.write = if w + 1 == half { 0 } else { w + 1 };
+            horn = wrapped(horn + 2.0 * self.horn.speed / rate);
+            drum = wrapped(drum + 2.0 * self.drum.speed / rate);
+
+            let (mix, out) = (self.cur[MIX], self.cur[OUTPUT]);
+            for (ch, y, dry, near, other) in [(0, l, dry_l, mouth_a, mouth_b), (1, r, dry_r, mouth_b, mouth_a)] {
+                let x = s.shelves[0].run(ch, ((2.0 - cross) * near + cross * other + drum_out) as f32);
+                *y = (dry * (1.0 - mix) + s.shelves[1].run(ch, x) as f64 * mix * out) as f32;
+            }
+        }
+        for (rotor, angle) in [(&mut self.horn, horn), (&mut self.drum, drum)] {
+            rotor.c = math::cos(angle * math::PI);
+            rotor.s = math::sin(angle * math::PI);
+        }
+    }
+
+    /// An enclosure's filters, its crossover at `hz`.
+    fn set_enclosure(&mut self, e: &Enclosure, hz: f64) {
+        let (rate, top) = (self.rate, 0.45 * self.rate);
+        let s = &mut self.enclosure;
+        s.cross.g = LowCut::new(hz, rate).g;
+        s.horn_cut.g = LowCut::new(e.horn_cut_hz, rate).g;
+        s.drum_cut.g = LowCut::new(e.drum_cut_hz, rate).g;
+        for (b, shape, (hz, q)) in
+            s.horn.iter_mut().zip([Shape::LowPass, Shape::BandPass, Shape::HighPass]).zip([e.horn_lp, e.horn_bp, e.horn_hp]).map(|((b, s), f)| (b, s, f))
+        {
+            set_rbj(b, shape, hz.min(top), q, 0.0, rate);
+        }
+        let (peaks, lps) = s.drum.split_at_mut(2);
+        for (b, (hz, q, db)) in peaks.iter_mut().zip(e.drum_peaks) {
+            set_rbj(b, Shape::Peak, hz.min(top), q, db, rate);
+        }
+        for (b, (hz, q)) in lps.iter_mut().zip(e.drum_lps) {
+            set_rbj(b, Shape::LowPass, hz.min(top), q, 0.0, rate);
+        }
     }
 
     /// One microphone's sample: the rotor's delay and pattern at this microphone, the cabinet, and the dry/wet mix.
@@ -883,10 +1096,11 @@ struct Gains {
 enum Shape {
     LowPass,
     HighPass,
+    BandPass,
     Peak,
 }
 
-/// A second-order low-pass, high-pass or peak (the RBJ cookbook's) at `rate`.
+/// A second-order low-pass, high-pass, band-pass (0 dB at its middle) or peak (the RBJ cookbook's) at `rate`.
 fn set_rbj(b: &mut Biquad, shape: Shape, hz: f64, q: f64, db: f64, rate: f64) {
     let w0 = 2.0 * math::PI * hz / rate;
     let (cw, sw) = (math::cos(w0), math::sin(w0));
@@ -894,11 +1108,18 @@ fn set_rbj(b: &mut Biquad, shape: Shape, hz: f64, q: f64, db: f64, rate: f64) {
     match shape {
         Shape::LowPass => b.set(0.5 * (1.0 - cw), 1.0 - cw, 0.5 * (1.0 - cw), 1.0 + al, -2.0 * cw, 1.0 - al),
         Shape::HighPass => b.set(0.5 * (1.0 + cw), -(1.0 + cw), 0.5 * (1.0 + cw), 1.0 + al, -2.0 * cw, 1.0 - al),
+        Shape::BandPass => b.set(al, 0.0, -al, 1.0 + al, -2.0 * cw, 1.0 - al),
         Shape::Peak => {
             let a = math::powf(10.0, db / 40.0);
             b.set(1.0 + al * a, -2.0 * cw, 1.0 - al * a, 1.0 + al / a, -2.0 * cw, 1.0 - al / a)
         }
     }
+}
+
+/// How far along `angles` (rising, from 0) the angle `x` is, 0 to 1.
+fn spread_at(angles: &[f64; 11], x: f64) -> f64 {
+    let i = angles[1..10].iter().take_while(|&&a| a <= x).count();
+    ((i as f64 + (x - angles[i]) / (angles[i + 1] - angles[i])) * 0.1).clamp(0.0, 1.0)
 }
 
 /// The amplitude pattern: the cosine raised to `2^squarings`, by repeated squaring.

@@ -7,7 +7,7 @@
 //! type, finiteness, range and array length, and refuses unknown fields and symlinks before anything reaches
 //! `oscairn-effects-dsp`.
 
-use oscairn_effects_dsp::rotary::{Cabinet, Laws, Model};
+use oscairn_effects_dsp::rotary::{Cabinet, Enclosure, Laws, Model};
 use oscairn_plugin::clap_sys::host::clap_host;
 use serde_json::{Map, Value};
 use std::ffi::{c_char, c_void, CStr};
@@ -60,8 +60,8 @@ pub const SHIPPED_IDS: [&str; 7] = [
 ];
 
 /// Every allowed top-level field of an RFC 0052 rotary model item document.
-pub const FIELDS: [&str; 10] =
-    ["format", "version", "info", "horn_radius", "drum_radius", "horn_squarings", "drum_squarings", "cabinet_q", "defaults", "cabinet"];
+pub const FIELDS: [&str; 11] =
+    ["format", "version", "info", "horn_radius", "drum_radius", "horn_squarings", "drum_squarings", "cabinet_q", "defaults", "cabinet", "enclosure"];
 
 /// Every allowed top-level field of a legacy flat rotary model file (`kind: "org.oscairn.rotary/model"`).
 const LEGACY_FIELDS: [&str; 12] =
@@ -121,6 +121,33 @@ pub const CABINET_FIELDS: [&str; 37] = [
 /// The fields of `cabinet` an older file may leave out: `tone` (a name, "studio" or "classic", still accepted and
 /// ignored since the tone law is data) and `laws`.
 pub const CABINET_OPTIONAL: [&str; 2] = ["tone", "laws"];
+
+/// Every field of `enclosure`, all required.
+pub const ENCLOSURE_FIELDS: [&str; 23] = [
+    "horn_lp",
+    "horn_bp",
+    "horn_hp",
+    "horn_cut_hz",
+    "drum_peaks",
+    "drum_lps",
+    "drum_cut_hz",
+    "horn_delay_ms",
+    "horn_sweep_ms",
+    "drum_delay_ms",
+    "drum_sweep_ms",
+    "horn_feedback",
+    "drum_feedback",
+    "horn_reflection",
+    "drum_reflection",
+    "drum_gain",
+    "horn_am",
+    "drum_am",
+    "cross",
+    "spread",
+    "low_db",
+    "high_db",
+    "tone_db",
+];
 
 /// Every allowed field of `cabinet.laws` (all optional: what a file leaves out is [`Laws::NEUTRAL`]'s).
 pub const LAWS_FIELDS: [&str; 11] = [
@@ -567,6 +594,12 @@ pub fn parse(text: &str) -> Result<RotaryModel, String> {
     if let Some(x) = obj.get("cabinet") {
         model.cabinet = if x.is_null() { None } else { Some(parse_cabinet(x)?) };
     }
+    if let Some(x) = obj.get("enclosure").filter(|x| !x.is_null()) {
+        if model.cabinet.is_some() {
+            return Err("a model has a `cabinet` or an `enclosure`, not both".into());
+        }
+        model.enclosure = Some(parse_enclosure(x)?);
+    }
 
     Ok(RotaryModel { id, name, sha256: String::new(), model, defaults })
 }
@@ -636,6 +669,62 @@ fn parse_cabinet(x: &Value) -> Result<Cabinet, String> {
         pre_drive_power: num("pre_drive_power", 0.0, 4.0)?,
         pre_drive_out_db: num("pre_drive_out_db", -48.0, 48.0)?,
         pre_drive_expand: num("pre_drive_expand", 0.0, 4.0)?,
+    })
+}
+
+fn parse_enclosure(x: &Value) -> Result<Enclosure, String> {
+    let e = x.as_object().ok_or("`enclosure` is neither null nor an object")?;
+    only(e, &ENCLOSURE_FIELDS, "enclosure")?;
+    let get = |k: &str| e.get(k).ok_or_else(|| format!("`enclosure` has no `{k}`"));
+    let num = |k: &str, min: f64, max: f64| number(get(k)?, &format!("enclosure.{k}"), min, max);
+    let pair = |x: &Value, k: &str, (a, b): (f64, f64), (c, d): (f64, f64)| match x.as_array().map(Vec::as_slice) {
+        Some([x, y]) => Ok((number(x, &format!("enclosure.{k}[0]"), a, b)?, number(y, &format!("enclosure.{k}[1]"), c, d)?)),
+        _ => Err(format!("`enclosure.{k}` is not an array of 2 numbers")),
+    };
+    let (hz, q) = ((20.0, 20000.0), (0.05, 50.0));
+    let filter = |k: &str| pair(get(k)?, k, hz, q);
+    let two = |k: &str| match get(k)?.as_array().map(Vec::as_slice) {
+        Some([x, y]) => Ok((x, y)),
+        _ => Err(format!("`enclosure.{k}` is not an array of 2 filters")),
+    };
+    let (peaks, lps) = (two("drum_peaks")?, two("drum_lps")?);
+    let drum_peaks = [parse_dip(peaks.0, "enclosure.drum_peaks[0]")?, parse_dip(peaks.1, "enclosure.drum_peaks[1]")?];
+    if drum_peaks.iter().any(|p| p.0 < hz.0) {
+        return Err("`enclosure.drum_peaks` has a peak under 20 Hz".into());
+    }
+    let angles = get("spread")?.as_array().filter(|a| a.len() == 11).ok_or("`enclosure.spread` is not an array of 11 numbers")?;
+    let mut spread = [0.0; 11];
+    for (i, (into, x)) in spread.iter_mut().zip(angles).enumerate() {
+        *into = number(x, &format!("enclosure.spread[{i}]"), 0.0, 180.0)?;
+    }
+    if spread[0] != 0.0 || spread.windows(2).any(|w| w[0] >= w[1]) {
+        return Err("`enclosure.spread` does not rise from 0".into());
+    }
+    Ok(Enclosure {
+        horn_lp: filter("horn_lp")?,
+        horn_bp: filter("horn_bp")?,
+        horn_hp: filter("horn_hp")?,
+        horn_cut_hz: num("horn_cut_hz", 1.0, 2000.0)?,
+        drum_peaks,
+        drum_lps: [pair(lps.0, "drum_lps[0]", hz, q)?, pair(lps.1, "drum_lps[1]", hz, q)?],
+        drum_cut_hz: num("drum_cut_hz", 1.0, 2000.0)?,
+        horn_delay_ms: num("horn_delay_ms", 0.0, 5.0)?,
+        horn_sweep_ms: num("horn_sweep_ms", 0.0, 5.0)?,
+        drum_delay_ms: num("drum_delay_ms", 0.0, 5.0)?,
+        drum_sweep_ms: num("drum_sweep_ms", 0.0, 5.0)?,
+        // Under 1, so what goes round dies away.
+        horn_feedback: num("horn_feedback", -0.9, 0.9)?,
+        drum_feedback: num("drum_feedback", -0.9, 0.9)?,
+        horn_reflection: pair(get("horn_reflection")?, "horn_reflection", (0.0, 5.0), (-2.0, 2.0))?,
+        drum_reflection: pair(get("drum_reflection")?, "drum_reflection", (0.0, 5.0), (-2.0, 2.0))?,
+        drum_gain: num("drum_gain", 0.0, 4.0)?,
+        horn_am: pair(get("horn_am")?, "horn_am", (0.0, 4.0), (0.0, 4.0))?,
+        drum_am: pair(get("drum_am")?, "drum_am", (0.0, 4.0), (0.0, 4.0))?,
+        cross: num("cross", 0.0, 1.0)?,
+        spread,
+        low_db: num("low_db", -15.0, 15.0)?,
+        high_db: num("high_db", -15.0, 15.0)?,
+        tone_db: num("tone_db", 0.0, 15.0)?,
     })
 }
 

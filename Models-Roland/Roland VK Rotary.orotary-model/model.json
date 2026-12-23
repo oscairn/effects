@@ -1,0 +1,104 @@
+{
+  "format": "org.oscairn.effects.rotary-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.rotary.roland-vk-rotary",
+    "name": "Roland VK Rotary",
+    "description": "Roland's VK Rotary, measured from renders of the reference: two crossed horn lines and a drum line with feedback and a fixed reflection each, triangle amplitude patterns, motors that ramp at a constant rate, low and high shelves. The panel's defaults for Doppler and AM are its depths; Mic Angle is its Spread (180 degrees is Spread 10, its own default, and 90 degrees Spread 5); Horn and Drum Level 1 are its full levels. Its overdrive, off by default there, is not modelled: Drive is the plugin's own.",
+    "tags": [],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null
+  },
+  "defaults": {
+    "horn_slow": 0.7,
+    "horn_fast": 7.0,
+    "horn_accel": 1.8382,
+    "horn_brake": 1.8382,
+    "drum_slow": 0.6,
+    "drum_fast": 6.0,
+    "drum_accel": 3.7168,
+    "drum_brake": 1.5756,
+    "crossover": 760.9
+  },
+  "enclosure": {
+    "horn_lp": [
+      3429.8,
+      0.7
+    ],
+    "horn_bp": [
+      1986.9,
+      0.2983
+    ],
+    "horn_hp": [
+      799.66,
+      0.7
+    ],
+    "horn_cut_hz": 202.94,
+    "drum_peaks": [
+      [
+        122.68,
+        7.9,
+        -2.98
+      ],
+      [
+        500.55,
+        7.09,
+        6.02
+      ]
+    ],
+    "drum_lps": [
+      [
+        1987.1,
+        0.7
+      ],
+      [
+        1197.0,
+        0.7
+      ]
+    ],
+    "drum_cut_hz": 50.3,
+    "horn_delay_ms": 2.01172,
+    "horn_sweep_ms": 1.34301,
+    "drum_delay_ms": 0.8125,
+    "drum_sweep_ms": 1.84524,
+    "horn_feedback": 0.29688,
+    "drum_feedback": 0.5,
+    "horn_reflection": [
+      2.4375,
+      0.20313
+    ],
+    "drum_reflection": [
+      0.60417,
+      0.48
+    ],
+    "drum_gain": 0.8,
+    "horn_am": [
+      0.675,
+      0.85714
+    ],
+    "drum_am": [
+      0.35,
+      0.28571
+    ],
+    "cross": 0.9,
+    "spread": [
+      0,
+      30,
+      45,
+      60,
+      75,
+      90,
+      105,
+      120,
+      135,
+      150,
+      180
+    ],
+    "low_db": 5.0,
+    "high_db": 3.0,
+    "tone_db": 12.0
+  }
+}
