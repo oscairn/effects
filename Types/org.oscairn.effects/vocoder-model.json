@@ -1,0 +1,22 @@
+{
+  "format": "oscairn.type",
+  "version": 1,
+  "id": "org.oscairn.effects.vocoder-model",
+  "name": "Vocoder Model",
+  "plural": "Vocoder Models",
+  "recognize": {
+    "folder": ".ovocoder-model",
+    "document": "model.json",
+    "format": "org.oscairn.effects.vocoder-model"
+  },
+  "storage": "managed",
+  "folder": "Items/org.oscairn.effects.vocoder-model",
+  "identity": "id",
+  "fields": [
+    {
+      "id": "type",
+      "name": "Type",
+      "facet": true
+    }
+  ]
+}

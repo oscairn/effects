@@ -27,6 +27,7 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation; Roland,
 | Oscairn FX Tremolo & Rotary | `org.oscairn.effects.tremolo-rotary` | modes 1-3: Yamaha Rotary Speaker 1, Yamaha Auto Pan, Yamaha Tremolo; and the Types Ring Modulator: Oscairn, Yamaha Ring Modulator, Dynamic Ring Modulator: Oscairn, Yamaha Dynamic Ring Modulator, Envelope Ring Modulator: Oscairn, Yamaha CS Ring Modulator, Auto Synth: Oscairn, Yamaha Auto Synth, Spiral Phaser: Oscairn, Yamaha Spiralizer P, Yamaha Tempo Spiralizer P, and Spiral Flanger: Oscairn, Yamaha Spiralizer F, Yamaha Tempo Spiralizer F |
 | Oscairn FX Chorus | `org.oscairn.effects.chorus` | modes 1-5: Yamaha G Chorus, Yamaha SPX Chorus, Yamaha 2 Modulator, Yamaha Symphonic, Yamaha Ensemble Detune; and the Types Flanger: Oscairn, Yamaha VCM Flanger, Yamaha Classic Flanger, Yamaha Tempo Flanger, Yamaha Dynamic Flanger, Yamaha Control Flanger, Phaser: Oscairn, Yamaha VCM Phaser Stereo, Yamaha VCM Phaser Mono, Yamaha Tempo Phaser, Yamaha Dynamic Phaser, Yamaha Control Phaser, Pitch Shifter: Oscairn, Yamaha Pitch Change, Tech Modulation: Oscairn, Yamaha Tech Modulation, Synth Chorus: Oscairn, Roland Juno-106 Chorus, Pedal Chorus: Oscairn, Roland CE-1, Dimension: Oscairn, Roland SDD-320, and Ensemble Tremolo: Oscairn, Yamaha GS1 Ensemble Tremolo |
 | Oscairn FX Amp Chain | `org.oscairn.effects.amp-chain` | mode 1: Yamaha Multi FX; without a mode Yamaha Multi FX Full; and the Types Clean Combo: Oscairn, Yamaha Jazz Combo, Lo-Fi: Oscairn, Yamaha Lo-Fi, Harmonic Enhancer: Oscairn, Yamaha Harmonic Enhancer, Scooped Combo: Oscairn, Yamaha US Combo, Two-Channel Combo: Oscairn, Yamaha British Combo, Lead Stack: Oscairn, Yamaha British Lead, Yamaha US High Gain, Yamaha British Legend, Stereo Preamp: Oscairn, Yamaha Small Stereo, Amp Simulator: Oscairn, Yamaha Amp Simulator 1, Yamaha Amp Simulator 2, Comp Distortion Delay: Oscairn, Yamaha Comp Distortion Delay, Comp Distortion: Oscairn, Yamaha Comp Distortion, Bit Crusher: Oscairn, Yamaha Bit Crusher, Wave Folder: Oscairn, Yamaha Wave Folder, Modulated Drive: Oscairn, Yamaha Noisy, Turntable: Oscairn, Yamaha Digital Turntable, and Booster: Oscairn, Yamaha VCM Mini Booster |
+| Oscairn FX Vocoder | `org.oscairn.effects.vocoder` | no modes, a second input for the modulator: Oscairn, Yamaha Vocoder |
 | Oscairn Delay | `org.oscairn.delay` | moved from oscairn/oscairn `plugins/delay`, oscairn/oscairn#441 |
 
 Maker models are packages of their own: `Models-Yamaha/` is `org.oscairn.effects.yamaha`, `Models-Roland/` is
@@ -35,7 +36,9 @@ Maker models are packages of their own: `Models-Yamaha/` is `org.oscairn.effects
 Oscairn Rotary (`org.oscairn.rotary`) has no C++ counterpart: its parameters and models are documented in
 [docs/rotary.md](docs/rotary.md), which a test keeps in step with the code.
 
-Every plugin lists all of its C++ counterpart's parameters, with the same ids, names, modules, ranges, defaults,
+The vocoder has no C++ counterpart either.
+
+Every other plugin lists all of its C++ counterpart's parameters, with the same ids, names, modules, ranges, defaults,
 flags and value texts (`plugin/src/tables.rs`, written by `compare/tables/gen.py` from the C++ build's own
 parameter list).
 Every parameter of every plugin is documented in [docs/parameters.md](docs/parameters.md), and the rotary's

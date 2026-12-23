@@ -1200,6 +1200,38 @@ Set 1 is the Amp Type's; the other sets, 2 to 19, belong to Types or models that
 | 4877 | Delay Time | 0.0 | 127.0 | 48.0 | yes | 0 to 127 | Multi-Effect Chain | no | no | Multi-Effect Chain Delay Time: the echo's time; the chorus's speed. |
 | 4878 | Output Level | 0.0 | 127.0 | 93.0 | yes | 0 to 127 | Multi-Effect Chain | no | no | Multi-Effect Chain Output Level: the level after it all. |
 
+## Oscairn FX Vocoder (`org.oscairn.effects.vocoder`)
+
+The vocoder has two stereo inputs: Carrier, the main one, and Modulator. It is one Type, so it has no Mode and no Type
+parameter: ids start at 256, and the model (Oscairn or Yamaha Vocoder, `dsp/src/vocoder.rs`) is chosen with the picker.
+Both models take the same parameters. Both inputs are summed to mono on the way to the bands, and the dry sound stays
+stereo. Without a modulator the vocoded sound is silent.
+
+| Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 256 | Formant Shift | -2.0 | 2.0 | 0.0 | yes | -2, -1, 0, 1, 2 | Vocoder | no | no | Vocoder Formant Shift: moves the carrier's bands by whole bands against the modulator's (`design`). |
+| 257 | Formant Offset | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Vocoder | no | no | Vocoder Formant Offset: moves them in finer steps, on top of Formant Shift, by a ratio (`update`). |
+| 258 | Attack | 1.0 | 200.0 | 40.0 | no | 1 ms to 200 ms | Vocoder | no | no | Vocoder Attack: how fast a band opens; the printed time is about 16 time constants (`TIMES`). |
+| 259 | Release | 10.0 | 3000.0 | 340.0 | no | 10 ms to 3000 ms | Vocoder | no | no | Vocoder Release: how fast a band closes, on the same scale as Attack. |
+| 260 | Modulator Gate | 0.0 | 1.0 | 1.0 | yes | Off, On | Vocoder | no | no | Vocoder Modulator Gate: On passes the highs of HPF Cutoff only while the carrier sounds (`GATE_LEVEL`). |
+| 261 | HPF Cutoff | 450.0 | 16000.0 | 11000.0 | no | Thru to 16000 Hz | Vocoder | no | no | Vocoder HPF Cutoff: the modulator's sound above this passes beside the bands, so consonants stay clear; Thru passes all of it (`THRU`). |
+| 262 | HPF Level | 0.0 | 127.0 | 64.0 | yes | 0 to 127 | Vocoder | no | no | Vocoder HPF Level: the level of that sound, squared; Output Level does not change it. |
+| 263 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Vocoder | no | no | Vocoder Mix: equal-power balance of the carrier and the vocoded sound. |
+| 264 | Modulator Level | -63.0 | 24.0 | 0.0 | no | -inf dB to 24.0 dB | Vocoder | no | no | Vocoder Modulator Level: the modulator's level into the bands and the high-pass; -inf is none. |
+| 265 | Carrier Level | 0.0 | 127.0 | 127.0 | yes | 0 to 127 | Vocoder | no | no | Vocoder Carrier Level: the carrier's level into the bands; the dry sound keeps its own. |
+| 266 | Noise Level | 0.0 | 127.0 | 0.0 | yes | 0 to 127 | Vocoder | no | no | Vocoder Noise Level: noise added to the carrier: all the time in Yamaha Vocoder, only while the modulator hisses in Oscairn (`Hiss`). |
+| 267 | Output Level | 0.0 | 127.0 | 96.0 | yes | 0 to 127 | Vocoder | no | no | Vocoder Output Level: the level of the vocoded sound, squared. |
+| 268 | Band 1 Gain | -18.0 | 18.0 | -4.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 1 Gain: the gain of band 1 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+| 269 | Band 2 Gain | -18.0 | 18.0 | -4.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 2 Gain: the gain of band 2 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+| 270 | Band 3 Gain | -18.0 | 18.0 | -4.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 3 Gain: the gain of band 3 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+| 271 | Band 4 Gain | -18.0 | 18.0 | -4.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 4 Gain: the gain of band 4 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+| 272 | Band 5 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 5 Gain: the gain of band 5 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+| 273 | Band 6 Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 6 Gain: the gain of band 6 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+| 274 | Band 7 Gain | -18.0 | 18.0 | 4.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 7 Gain: the gain of band 7 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+| 275 | Band 8 Gain | -18.0 | 18.0 | 8.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 8 Gain: the gain of band 8 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+| 276 | Band 9 Gain | -18.0 | 18.0 | 12.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 9 Gain: the gain of band 9 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+| 277 | Band 10 Gain | -18.0 | 18.0 | 12.0 | no | -18.0 dB to 18.0 dB | Vocoder | no | no | Vocoder Band 10 Gain: the gain of band 10 of ten, from low to high; Oscairn's sixteen bands take theirs from the ten, by frequency (`gain`). |
+
 ## Overdrive (no plugin yet)
 
 `dsp/src/overdrive.rs` is a kernel (Drive, Output, Mix; `PARAMS` is 3) with no CLAP plugin, so it has no
