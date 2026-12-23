@@ -309,7 +309,7 @@ impl Category for Reverb {
         name: c"Oscairn FX Reverb",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.10.1",
+        version: c"0.11.0",
         description: c"Reverbs, one mode per algorithm",
         features: &[c"audio-effect", c"reverb", c"stereo"],
     };
@@ -354,7 +354,7 @@ impl Category for Delay {
         name: c"Oscairn FX Delay",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.5.1",
+        version: c"0.6.0",
         description: c"Delays, one mode per design",
         features: &[c"audio-effect", c"delay", c"stereo"],
     };
@@ -391,7 +391,7 @@ impl Category for Eq {
         name: c"Oscairn FX EQ",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.4.1",
+        version: c"0.5.0",
         description: c"Equalizers, one mode per design",
         features: &[c"audio-effect", c"equalizer", c"stereo"],
     };
@@ -442,7 +442,7 @@ impl Category for Dynamics {
         name: c"Oscairn FX Dynamics",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.6.1",
+        version: c"0.7.0",
         description: c"Compressors and other dynamics, one mode per design",
         features: &[c"audio-effect", c"compressor", c"stereo"],
     };
@@ -476,7 +476,7 @@ impl Category for TremoloRotary {
         name: c"Oscairn FX Tremolo & Rotary",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.5.1",
+        version: c"0.6.0",
         description: c"Tremolos and rotary speakers, one mode per design",
         features: &[c"audio-effect", c"tremolo", c"stereo"],
     };
@@ -528,7 +528,7 @@ impl Category for Chorus {
         name: c"Oscairn FX Chorus",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.5.1",
+        version: c"0.6.0",
         description: c"Choruses and modulators, one mode per design",
         features: &[c"audio-effect", c"chorus", c"stereo"],
     };
@@ -579,7 +579,7 @@ impl Category for AmpChain {
         name: c"Oscairn FX Amp Chain",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.5.1",
+        version: c"0.6.0",
         description: c"Amp and effects chains, one mode per design",
         features: &[c"audio-effect", c"distortion", c"stereo"],
     };
