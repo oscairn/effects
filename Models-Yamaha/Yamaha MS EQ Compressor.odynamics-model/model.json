@@ -1,0 +1,26 @@
+{
+  "format": "org.oscairn.effects.dynamics-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.dynamics.yamaha-ms-eq-compressor",
+    "name": "Yamaha MS EQ Compressor",
+    "description": "Compiled kernel bridge for the Yamaha MS EQ Compressor model.",
+    "tags": [
+      "yamaha",
+      "dynamics",
+      "compressor",
+      "mid-side",
+      "eq"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 5
+    }
+  },
+  "type": "Mid/Side Compressor",
+  "kernel": "ms-eq-compressor"
+}

@@ -1,0 +1,25 @@
+{
+  "format": "org.oscairn.effects.dynamics-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.dynamics.yamaha-parallel-comp",
+    "name": "Yamaha Parallel Comp",
+    "description": "Compiled kernel bridge for the Yamaha Parallel Comp model.",
+    "tags": [
+      "yamaha",
+      "dynamics",
+      "compressor",
+      "parallel"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 4
+    }
+  },
+  "type": "Parallel Compressor",
+  "kernel": "parallel-comp"
+}

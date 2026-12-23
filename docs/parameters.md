@@ -29,14 +29,14 @@ Yamaha, MONTAGE, MODX, SPX and VCM are trademarks of Yamaha Corporation. Oscairn
 
 The reverb has nine modes (Mode 1-9) and lists every mode's parameters, as the C++ build does; the port
 implements modes 1-9. Ids are `mode << 8 | index` (the Mode
-parameter itself is id 1). Sets 10-17 belong to models that never were a Mode: Yamaha REV-X Room, Yamaha SPX Room and
-Yamaha R3 Room (one set), Yamaha R3 Plate, and the Types Space Simulator, Gated Reverb, Reverse Reverb, Shimmer Reverb
-and Damper Resonance.
+parameter itself is id 1). Sets 10-18 belong to models that never were a Mode: Yamaha REV-X Room, Yamaha SPX Room and
+Yamaha R3 Room (one set), Yamaha R3 Plate, and the Types Space Simulator, Gated Reverb, Reverse Reverb, Shimmer Reverb,
+Damper Resonance and Early Reflection.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 9.0 | 2.0 | yes | Reverb 1, Reverb 2, Yamaha REV-X Hall, Yamaha SPX Hall, Yamaha SPX Stage, Yamaha R3 Hall, Yamaha HD Hall, Yamaha HD Room, Yamaha HD Plate | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type and model: 1 Reverb 1 (Room), 2 Reverb 2 (Hall), 3 Yamaha REV-X Hall (Hall), 4 Yamaha SPX Hall (Hall), 5 Yamaha SPX Stage (Hall), 6 Yamaha R3 Hall (Hall), 7 Yamaha HD Hall (Hall), 8 Yamaha HD Room (Room), 9 Yamaha HD Plate (Plate). |
-| 2 | Type | 0.0 | 7.0 | 0.0 | yes | Hall, Room, Plate, Gated Reverb, Reverse Reverb, Shimmer Reverb, Space Simulator, Damper Resonance | none | no | no | Effect type (`fits` filter target for reverb models): 0 Hall, 1 Room, 2 Plate, 3 Gated Reverb, 4 Reverse Reverb, 5 Shimmer Reverb, 6 Space Simulator, 7 Damper Resonance (`Yamaha SPX Stage` maps to Hall). |
+| 2 | Type | 0.0 | 8.0 | 0.0 | yes | Hall, Room, Plate, Gated Reverb, Reverse Reverb, Shimmer Reverb, Space Simulator, Damper Resonance, Early Reflection | none | no | no | Effect type (`fits` filter target for reverb models): 0 Hall, 1 Room, 2 Plate, 3 Gated Reverb, 4 Reverse Reverb, 5 Shimmer Reverb, 6 Space Simulator, 7 Damper Resonance, 8 Early Reflection (`Yamaha SPX Stage` maps to Hall). |
 | 256 | Pre-Delay | -8.0 | 5.0 | -4.0 | no | 3.9 ms to 32.00 s | Reverb 1 | no | no | Reverb 1's Pre-Delay: the mono input's ring-buffer delay on a log2 scale (`process`, `pdtime`). |
 | 257 | Room Shape | 0.0 | 3.0 | 0.0 | yes | Type 1, Type 2, Type 3, Type 4 | Reverb 1 | no | no | Reverb 1's Room Shape: selects one of the four delay-time presets (`loadpreset`, `PRESETS`). |
 | 258 | Size | 0.0 | 1.0 | 0.5 | no | 0.00 % to 100.00 % | Reverb 1 | no | no | Reverb 1's Size: scales every preset delay time (`loadpreset`). |
@@ -220,6 +220,17 @@ and Damper Resonance.
 | 4119 | AM Phase | 0.0 | 1.0 | 1.0 | yes | 0, 180 | Shimmer Reverb | no | no | Shimmer Reverb AM Phase: 180 inverts it on the right (`dsp/src/shimmer.rs`). |
 | 4352 | Damper | 0.0 | 127.0 | 0.0 | no | 0 to 127 | Damper Resonance | no | no | Damper Resonance Damper: how far the piano's dampers are lifted; more lets the strings ring longer and louder. The plugin takes no MIDI, so a host sends the sustain pedal here (`dsp/src/damper.rs`). |
 | 4353 | Mix | -63.0 | 63.0 | -33.0 | yes | D63>W to D<W63 | Damper Resonance | no | no | Damper Resonance Mix: the balance of the dry signal and the resonance (`dsp/src/damper.rs`). |
+| 4608 | Pattern | 0.0 | 5.0 | 1.0 | yes | Small Hall, Large Hall, Random, Reverse, Plate, Spring | Early Reflection | no | no | Early Reflection Pattern: which of six sets of echoes plays. |
+| 4609 | Room Size | 0.10000000149011612 | 20.0 | 5.599999904632568 | no | 0.1 m to 20.0 m | Early Reflection | no | no | Early Reflection Room Size: stretches the echoes in time. |
+| 4610 | Diffusion | 0.0 | 10.0 | 5.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Early Reflection | no | no | Early Reflection Diffusion: how far the two outputs differ, by delaying echoes on one side. |
+| 4611 | Initial Delay | 0.10000000149011612 | 200.0 | 25.299999237060547 | no | 0.1 ms to 200.0 ms | Early Reflection | no | no | Early Reflection Initial Delay: the time before the echoes. |
+| 4612 | Feedback | -63.0 | 63.0 | 0.0 | yes | -63 to 63 | Early Reflection | no | no | Early Reflection Feedback: how much returns to the input after the last echo, negative inverted. |
+| 4613 | HPF Cutoff | 20.0 | 8000.0 | 20.0 | no | 20 Hz to 8000 Hz | Early Reflection | no | no | Early Reflection HPF Cutoff: the high-pass filter's corner. |
+| 4614 | LPF Cutoff | 1000.0 | 20000.0 | 8000.0 | no | 1000 Hz to 20000 Hz | Early Reflection | no | no | Early Reflection LPF Cutoff: the low-pass filter's corner. |
+| 4615 | Liveness | 0.0 | 10.0 | 1.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Early Reflection | no | no | Early Reflection Liveness: how evenly loud the echoes are. |
+| 4616 | Density | 0.0 | 3.0 | 3.0 | yes | 0, 1, 2, 3 | Early Reflection | no | no | Early Reflection Density: how many all-passes thicken the echoes. |
+| 4617 | High Damp | 0.10000000149011612 | 1.0 | 1.0 | no | 0.1 to 1.0 | Early Reflection | no | no | Early Reflection High Damp: the highs that return. |
+| 4618 | Mix | -63.0 | 63.0 | -30.0 | yes | D63>W to D<W63 | Early Reflection | no | no | Early Reflection Mix: the balance of the dry signal and the echoes. |
 
 ## Oscairn FX Delay (`org.oscairn.effects.delay`)
 
@@ -538,13 +549,14 @@ Four equalizer modes (Mode 1-4), all ported. All four design at 44.1 kHz and run
 
 ## Oscairn FX Dynamics (`org.oscairn.effects.dynamics`)
 
-Two compressor modes (Mode 1-2), both ported. Ids are `mode << 8 | index` (Mode is id 1). Set 3, Multiband Compressor,
-belongs to a Type that has no Mode.
+Two compressor modes (Mode 1-2), both ported. Ids are `mode << 8 | index` (Mode is id 1). Sets 3-8 belong to
+the Types that have no Mode: Multiband Compressor, Downward Compressor, Upward Compressor, Parallel Compressor,
+Mid/Side Compressor and Channel Strip.
 
 | Id | Name | Min | Max | Default | Stepped | Unit / value labels | Module | Model default | Hidden | What it does |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Mode | 1.0 | 2.0 | 1.0 | yes | Yamaha VCM Compressor 376, Yamaha Classic Compressor | none | no | yes | Legacy mode selector (hidden; kept for saved states and assignments). Writing it maps to Type (Compressor) and model: 1 Yamaha VCM Compressor 376, 2 Yamaha Classic Compressor. |
-| 2 | Type | 0.0 | 1.0 | 0.0 | yes | Compressor, Multiband Compressor | none | no | no | Effect type (`fits` filter target for dynamics models): 0 Compressor, 1 Multiband Compressor. |
+| 2 | Type | 0.0 | 6.0 | 0.0 | yes | Compressor, Multiband Compressor, Downward Compressor, Upward Compressor, Parallel Compressor, Mid/Side Compressor, Channel Strip | none | no | no | Effect type (`fits` filter target for dynamics models): 0 Compressor, 1 Multiband Compressor, 2 Downward Compressor, 3 Upward Compressor, 4 Parallel Compressor, 5 Mid/Side Compressor, 6 Channel Strip. |
 | 256 | Input Level | -139.0 | 0.0 | -18.0 | no | -139.0 dB to 0.0 dB | Yamaha VCM Compressor 376 | no | no | Yamaha VCM Compressor 376 Input Level control. |
 | 257 | Output Level | -139.0 | 0.0 | -18.0 | no | -139.0 dB to 0.0 dB | Yamaha VCM Compressor 376 | no | no | Yamaha VCM Compressor 376 Output Level control. |
 | 258 | Ratio | 0.0 | 4.0 | 1.0 | yes | 2, 4, 8, 12, 20 | Yamaha VCM Compressor 376 | no | no | Yamaha VCM Compressor 376 Ratio control. |
@@ -570,6 +582,81 @@ belongs to a Type that has no Mode.
 | 780 | Low Crossover | 16.0 | 20000.0 | 315.0 | no | 16.0 Hz to 20000.0 Hz | Multiband Compressor | no | no | Multiband Compressor Low Crossover: the frequency between the low and mid bands. |
 | 781 | High Crossover | 16.0 | 20000.0 | 4000.0 | no | 16.0 Hz to 20000.0 Hz | Multiband Compressor | no | no | Multiband Compressor High Crossover: the frequency between the mid and high bands, never below Low Crossover's. |
 | 782 | Release | 10.0 | 3000.0 | 65.0 | no | 10.0 ms to 3000.0 ms | Multiband Compressor | no | no | Multiband Compressor Release: the release of all three bands. |
+| 1024 | Threshold | -60.0 | 0.0 | -35.0 | no | -60.0 dB to 0.0 dB | Downward Compressor | no | no | Downward Compressor Threshold: the level above which it reduces; the Yamaha model works at a level 7.9 dB lower than the sound it is given. |
+| 1025 | Knee | 0.0 | 8.0 | 3.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8 | Downward Compressor | no | no | Downward Compressor Knee: how gradually it sets in around the threshold, 6.5 dB wider a step. |
+| 1026 | Attack | 0.009999999776482582 | 80.0 | 4.09499979019165 | no | 0.010 ms to 80.000 ms | Downward Compressor | no | no | Downward Compressor Attack: how fast the detector follows a rising level. |
+| 1027 | Release | 6.25 | 999.0 | 227.8000030517578 | no | 6.2 ms to 999.0 ms | Downward Compressor | no | no | Downward Compressor Release: how fast the detector lets go. |
+| 1028 | Ratio | 1.0 | 500.0 | 4.0 | no | 1.00 to 500.00 | Downward Compressor | no | no | Downward Compressor Ratio: how strongly it reduces what is over the threshold; the highest value is infinite. |
+| 1029 | Side EQ | 0.0 | 1.0 | 0.0 | yes | Off, On | Downward Compressor | no | no | Downward Compressor Side EQ: the switch of the detector's own EQ, which the sound does not pass. |
+| 1030 | Side EQ Q | 0.10000000149011612 | 10.0 | 0.6000000238418579 | no | 0.10 to 10.00 | Downward Compressor | no | no | Downward Compressor Side EQ Q: how narrow the detector's EQ is. |
+| 1031 | Side EQ Frequency | 11.890000343322754 | 17780.0 | 794.2999877929688 | no | 11.9 Hz to 17780.0 Hz | Downward Compressor | no | no | Downward Compressor Side EQ Frequency: the centre of the detector's EQ. |
+| 1032 | Side EQ Gain | -30.0 | 30.0 | 0.0 | no | -30.0 dB to 30.0 dB | Downward Compressor | no | no | Downward Compressor Side EQ Gain: the gain of the detector's EQ. |
+| 1033 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Downward Compressor | no | no | Downward Compressor Mix: the balance of the dry sound and the compressed one. |
+| 1034 | Output Level | -20.0 | 40.0 | 0.0 | no | -20.0 dB to 40.0 dB | Downward Compressor | no | no | Downward Compressor Output Level: the level of everything. |
+| 1035 | Makeup Gain | -20.0 | 40.0 | 3.0 | no | -20.0 dB to 40.0 dB | Downward Compressor | no | no | Downward Compressor Makeup Gain: the level of the compressed sound. |
+| 1036 | Post HPF | 0.0 | 80.3499984741211 | 0.0 | no | 0.0 Hz to 80.3 Hz | Downward Compressor | no | no | Downward Compressor Post HPF: the corner of a high-pass on the compressed sound; 0 is off. |
+| 1037 | Clipper | 0.0 | 100.0 | 0.0 | yes | 0 to 100 | Downward Compressor | no | no | Downward Compressor Clipper: how far down the output is clipped, made up in level; 0 is off. |
+| 1038 | Clipper Source | 0.0 | 1.0 | 0.0 | yes | Dry+Wet, Wet | Downward Compressor | no | no | Downward Compressor Clipper Source: whether the clipper has the whole output or the compressed sound alone. |
+| 1280 | Threshold | -60.0 | 0.0 | -35.0 | no | -60.0 dB to 0.0 dB | Upward Compressor | no | no | Upward Compressor Threshold: the level under which it raises; the Yamaha model works at a level 7.9 dB lower than the sound it is given. |
+| 1281 | Knee | 0.0 | 8.0 | 3.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8 | Upward Compressor | no | no | Upward Compressor Knee: how gradually it sets in around the threshold, 6.5 dB wider a step. |
+| 1282 | Attack | 0.009999999776482582 | 80.0 | 4.09499979019165 | no | 0.010 ms to 80.000 ms | Upward Compressor | no | no | Upward Compressor Attack: how fast the detector follows a rising level. |
+| 1283 | Release | 6.25 | 999.0 | 227.8000030517578 | no | 6.2 ms to 999.0 ms | Upward Compressor | no | no | Upward Compressor Release: how fast the detector lets go. |
+| 1284 | Ratio | 1.0 | 500.0 | 4.0 | no | 1.00 to 500.00 | Upward Compressor | no | no | Upward Compressor Ratio: how strongly it raises what is under the threshold; the highest value is infinite. |
+| 1285 | Side EQ | 0.0 | 1.0 | 0.0 | yes | Off, On | Upward Compressor | no | no | Upward Compressor Side EQ: the switch of the detector's own EQ, which the sound does not pass. |
+| 1286 | Side EQ Q | 0.10000000149011612 | 10.0 | 0.6000000238418579 | no | 0.10 to 10.00 | Upward Compressor | no | no | Upward Compressor Side EQ Q: how narrow the detector's EQ is. |
+| 1287 | Side EQ Frequency | 11.890000343322754 | 17780.0 | 794.2999877929688 | no | 11.9 Hz to 17780.0 Hz | Upward Compressor | no | no | Upward Compressor Side EQ Frequency: the centre of the detector's EQ. |
+| 1288 | Side EQ Gain | -30.0 | 30.0 | 0.0 | no | -30.0 dB to 30.0 dB | Upward Compressor | no | no | Upward Compressor Side EQ Gain: the gain of the detector's EQ. |
+| 1289 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Upward Compressor | no | no | Upward Compressor Mix: the balance of the dry sound and the compressed one. |
+| 1290 | Output Level | -20.0 | 40.0 | 0.0 | no | -20.0 dB to 40.0 dB | Upward Compressor | no | no | Upward Compressor Output Level: the level of everything. |
+| 1291 | Makeup Gain | -20.0 | 20.0 | 0.0 | no | -20.0 dB to 20.0 dB | Upward Compressor | no | no | Upward Compressor Makeup Gain: the level of the compressed sound. |
+| 1292 | Post HPF | 0.0 | 80.3499984741211 | 0.0 | no | 0.0 Hz to 80.3 Hz | Upward Compressor | no | no | Upward Compressor Post HPF: the corner of a high-pass on the compressed sound; 0 is off. |
+| 1293 | Clipper | 0.0 | 100.0 | 0.0 | yes | 0 to 100 | Upward Compressor | no | no | Upward Compressor Clipper: how far down the output is clipped, made up in level; 0 is off. |
+| 1294 | Clipper Source | 0.0 | 1.0 | 0.0 | yes | Dry+Wet, Wet | Upward Compressor | no | no | Upward Compressor Clipper Source: whether the clipper has the whole output or the compressed sound alone. |
+| 1295 | Gain Limit | 0.0 | 12.0 | 6.0 | no | 0.0 dB to 12.0 dB | Upward Compressor | no | no | Upward Compressor Gain Limit: the most it raises. |
+| 1536 | Character | 0.0 | 4.0 | 2.0 | yes | Natural, Rich, Punchy, Electronic, Loud | Parallel Compressor | no | no | Parallel Compressor Character: which of five compressors plays. |
+| 1537 | Compression | 0.0 | 100.0 | 35.0 | yes | 0 to 100 | Parallel Compressor | no | no | Parallel Compressor Compression: from the dry sound alone to the compressed sound alone. |
+| 1538 | Texture | 0.0 | 100.0 | 50.0 | yes | 0 to 100 | Parallel Compressor | no | no | Parallel Compressor Texture: moves the compressor's threshold, knee and times together. |
+| 1539 | Output Level | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parallel Compressor | no | no | Parallel Compressor Output Level: the level after the blend. |
+| 1540 | Input Level | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Parallel Compressor | no | no | Parallel Compressor Input Level: the level into the compressor and the blend. |
+| 1792 | M/S Balance | -100.0 | 100.0 | 0.0 | yes | -100 to 100 | Mid/Side Compressor | no | no | Mid/Side Compressor M/S Balance: from the middle alone to the sides alone. |
+| 1793 | Mid Gain | -62.5 | 24.0 | 0.0 | no | -62.5 dB to 24.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Mid Gain: the middle's level; the lowest value turns it off. |
+| 1794 | Side Gain | -62.5 | 24.0 | 0.0 | no | -62.5 dB to 24.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Side Gain: the sides' level; the lowest value turns them off. |
+| 1795 | Stereo Expander | 0.0 | 10.0 | 0.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Mid/Side Compressor | no | no | Mid/Side Compressor Stereo Expander: spreads the sound by turning the phases of the two channels differently; 0 is off. |
+| 1796 | Compressor Type | 0.0 | 12.0 | 1.0 | yes | Off, Natural, Smooth, Attack, Loud, Hard, Limiter, CompSat1, CompSat2, CompSat3, LimitSat1, LimitSat2, LimitSat3 | Mid/Side Compressor | no | no | Mid/Side Compressor Compressor Type: which of twelve compressors both parts have. |
+| 1797 | Mid Threshold | -60.0 | 0.0 | -30.0 | no | -60.0 dB to 0.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Mid Threshold: the level above which the mid is compressed; the Yamaha model works at a level 7.9 dB lower than the sound it is given. |
+| 1798 | Mid Curve | 0.0 | 100.0 | 50.0 | yes | 0 to 100 | Mid/Side Compressor | no | no | Mid/Side Compressor Mid Curve: how strongly the mid's compressor turns down. |
+| 1799 | Mid Makeup Gain | -20.0 | 20.0 | 0.0 | no | -20.0 dB to 20.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Mid Makeup Gain: the level of the mid's compressed part. |
+| 1800 | Side Threshold | -60.0 | 0.0 | -30.0 | no | -60.0 dB to 0.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Side Threshold: the level above which the side is compressed; the Yamaha model works at a level 7.9 dB lower than the sound it is given. |
+| 1801 | Side Curve | 0.0 | 100.0 | 50.0 | yes | 0 to 100 | Mid/Side Compressor | no | no | Mid/Side Compressor Side Curve: how strongly the side's compressor turns down. |
+| 1802 | Side Makeup Gain | -20.0 | 20.0 | 0.0 | no | -20.0 dB to 20.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Side Makeup Gain: the level of the side's compressed part. |
+| 1803 | EQ Position | 0.0 | 7.0 | 0.0 | yes | Pre/Pre, Pre/Post, Post/Pre, Post/Post, Pre/PreLC, Pre/PstLC, Pst/PreLC, Pst/PstLC | Mid/Side Compressor | no | no | Mid/Side Compressor EQ Position: whether the middle's and the sides' EQ come before or after their compressors. |
+| 1804 | Mid Low Frequency | 16.0 | 10000.0 | 100.0 | no | 16.0 Hz to 10000.0 Hz | Mid/Side Compressor | no | no | Mid/Side Compressor Mid Low Frequency: the frequency of the mid's low EQ band. |
+| 1805 | Mid Low Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Mid Low Gain: the gain of the mid's low EQ band. |
+| 1806 | Mid Low Q | 0.0 | 16.0 | 0.0 | no | 0.0 to 16.0 | Mid/Side Compressor | no | no | Mid/Side Compressor Mid Low Q: how narrow the mid's low EQ band is; under 0.1 it is a shelf. |
+| 1807 | Mid High Frequency | 400.0 | 16000.0 | 4000.0 | no | 400.0 Hz to 16000.0 Hz | Mid/Side Compressor | no | no | Mid/Side Compressor Mid High Frequency: the frequency of the mid's high EQ band. |
+| 1808 | Mid High Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Mid High Gain: the gain of the mid's high EQ band. |
+| 1809 | Mid High Q | 0.0 | 16.0 | 0.0 | no | 0.0 to 16.0 | Mid/Side Compressor | no | no | Mid/Side Compressor Mid High Q: how narrow the mid's high EQ band is; under 0.1 it is a shelf. |
+| 1810 | Side Low Frequency | 16.0 | 10000.0 | 300.0 | no | 16.0 Hz to 10000.0 Hz | Mid/Side Compressor | no | no | Mid/Side Compressor Side Low Frequency: the frequency of the side's low EQ band. |
+| 1811 | Side Low Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Side Low Gain: the gain of the side's low EQ band. |
+| 1812 | Side Low Q | 0.0 | 16.0 | 0.0 | no | 0.0 to 16.0 | Mid/Side Compressor | no | no | Mid/Side Compressor Side Low Q: how narrow the side's low EQ band is; under 0.1 it is a shelf. |
+| 1813 | Side High Frequency | 400.0 | 16000.0 | 8000.0 | no | 400.0 Hz to 16000.0 Hz | Mid/Side Compressor | no | no | Mid/Side Compressor Side High Frequency: the frequency of the side's high EQ band. |
+| 1814 | Side High Gain | -18.0 | 18.0 | 0.0 | no | -18.0 dB to 18.0 dB | Mid/Side Compressor | no | no | Mid/Side Compressor Side High Gain: the gain of the side's high EQ band. |
+| 1815 | Side High Q | 0.0 | 16.0 | 0.0 | no | 0.0 to 16.0 | Mid/Side Compressor | no | no | Mid/Side Compressor Side High Q: how narrow the side's high EQ band is; under 0.1 it is a shelf. |
+| 2048 | Gate Attack | 1.0 | 200.0 | 10.0 | no | 1.0 ms to 200.0 ms | Channel Strip | no | no | Channel Strip Gate Attack: how fast the gate opens. |
+| 2049 | Gate Release | 10.0 | 3000.0 | 140.0 | no | 10.0 ms to 3000.0 ms | Channel Strip | no | no | Channel Strip Gate Release: how fast the gate closes. |
+| 2050 | Gate Threshold | -73.0 | -30.0 | -73.0 | no | -73.0 dB to -30.0 dB | Channel Strip | no | no | Channel Strip Gate Threshold: the level under which the gate closes. |
+| 2051 | Comp Attack | 1.0 | 200.0 | 2.0 | no | 1.0 ms to 200.0 ms | Channel Strip | no | no | Channel Strip Comp Attack: how fast the compressor turns down. |
+| 2052 | Comp Release | 10.0 | 3000.0 | 230.0 | no | 10.0 ms to 3000.0 ms | Channel Strip | no | no | Channel Strip Comp Release: how fast the compressor lets go. |
+| 2053 | Comp Threshold | -48.0 | -6.0 | -18.0 | no | -48.0 dB to -6.0 dB | Channel Strip | no | no | Channel Strip Comp Threshold: the level above which the compressor turns down. |
+| 2054 | Comp Ratio | 1.0 | 20.0 | 3.0 | no | 1.0 to 20.0 | Channel Strip | no | no | Channel Strip Comp Ratio: the compressor's ratio above its threshold. |
+| 2055 | Comp Output Level | -90.0 | 0.0 | -3.5999999046325684 | no | -90.0 dB to 0.0 dB | Channel Strip | no | no | Channel Strip Comp Output Level: the compressor's output level, under the Classic Compressor's scale; the lowest value is silence. |
+| 2056 | EQ Low Frequency | 32.0 | 2000.0 | 250.0 | no | 32.0 Hz to 2000.0 Hz | Channel Strip | no | no | Channel Strip EQ Low Frequency: the low shelf's frequency. |
+| 2057 | EQ Low Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Channel Strip | no | no | Channel Strip EQ Low Gain: the low shelf's gain. |
+| 2058 | EQ Mid Frequency | 100.0 | 10000.0 | 1000.0 | no | 100.0 Hz to 10000.0 Hz | Channel Strip | no | no | Channel Strip EQ Mid Frequency: the bell's frequency. |
+| 2059 | EQ Mid Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Channel Strip | no | no | Channel Strip EQ Mid Gain: the bell's gain. |
+| 2060 | EQ Mid Width | 0.10000000149011612 | 12.0 | 1.0 | no | 0.1 to 12.0 | Channel Strip | no | no | Channel Strip EQ Mid Width: the bell's Q. |
+| 2061 | EQ High Frequency | 500.0 | 16000.0 | 4000.0 | no | 500.0 Hz to 16000.0 Hz | Channel Strip | no | no | Channel Strip EQ High Frequency: the high shelf's frequency. |
+| 2062 | EQ High Gain | -12.0 | 12.0 | 0.0 | no | -12.0 dB to 12.0 dB | Channel Strip | no | no | Channel Strip EQ High Gain: the high shelf's gain. |
 
 ## Oscairn FX Tremolo & Rotary (`org.oscairn.effects.tremolo-rotary`)
 
