@@ -87,7 +87,9 @@ What the C++ plugins do that the SDK cannot yet (oscairn/oscairn#403's next slic
 - text to value for named steps (the SDK parses numbers only).
 
 And in this repository: the rate matcher's work on a worker thread (it matches on the audio thread now, as the C++
-build did offline).
+build did offline). `cargo test --release -p oscairn-effects-dsp --test bench rate_match -- --nocapture` times it at
+48 kHz: on an Apple M5 Ultra one changed EQ section takes up to 0.7 ms (median 0.03 ms), five at once up to 1.3 ms,
+and a delay's damping 0.1 ms. Not measured on a Cortex-A53, where a 128-frame block lasts 2.7 ms.
 
 ## Cost
 
