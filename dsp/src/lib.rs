@@ -71,6 +71,7 @@ pub mod pitch_shift;
 pub mod plate;
 pub mod presence;
 pub mod ratematch;
+pub mod rev_x_hall;
 pub mod rev_x_room;
 pub mod reverb1;
 pub mod reverb2;

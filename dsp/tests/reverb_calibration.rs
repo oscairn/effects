@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Hall A's decay and the tank modes' Mix against values measured on the reference (oscairn/effects#23, #22).
-use oscairn_effects_dsp::hall::HallReverb;
+use oscairn_effects_dsp::rev_x_hall::RevXHall;
 use oscairn_effects_dsp::tank::{HallB, StageA};
 use oscairn_effects_dsp::{Kernel, BLOCK, MAX_PARAMS};
 use std::f64::consts::PI;
@@ -9,13 +9,17 @@ const RATE: f64 = 44100.0;
 
 /// The response to a unit impulse in both inputs, left and right.
 fn impulse<K: Kernel>(settings: &[f32], seconds: f64) -> [Vec<f32>; 2] {
+    impulse_at::<K>(RATE, settings, seconds)
+}
+
+fn impulse_at<K: Kernel>(rate: f64, settings: &[f32], seconds: f64) -> [Vec<f32>; 2] {
     let mut p = [0.0; MAX_PARAMS];
     p[..settings.len()].copy_from_slice(settings);
-    let mut k = K::new(RATE);
-    let mut m = vec![0.0; K::memory(RATE)];
+    let mut k = K::new(rate);
+    let mut m = vec![0.0; K::memory(rate)];
     k.initialize(&p, &mut m);
     let mut out = [vec![], vec![]];
-    for b in 0..(seconds * RATE) as usize / BLOCK {
+    for b in 0..(seconds * rate) as usize / BLOCK {
         let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
         if b == 0 {
             (l[0], r[0]) = (1.0, 1.0);
@@ -29,7 +33,11 @@ fn impulse<K: Kernel>(settings: &[f32], seconds: f64) -> [Vec<f32>; 2] {
 
 /// The decay time (s) in the octave at `hz`: the backward-integrated energy's slope from -5 to -35 dB.
 fn decay(x: &[Vec<f32>; 2], hz: f64) -> f64 {
-    let w = 2.0 * PI * hz / RATE;
+    decay_at(RATE, x, hz)
+}
+
+fn decay_at(rate: f64, x: &[Vec<f32>; 2], hz: f64) -> f64 {
+    let w = 2.0 * PI * hz / rate;
     let al = w.sin() / (2.0 * 1.4);
     let (b0, a1, a2) = (al / (1.0 + al), -2.0 * w.cos() / (1.0 + al), (1.0 - al) / (1.0 + al));
     let mut z = [[0.0; 4]; 2];
@@ -57,7 +65,7 @@ fn decay(x: &[Vec<f32>; 2], hz: f64) -> f64 {
         st += t * t;
         sd += t * (v - md);
     }
-    -60.0 / (sd / st * RATE)
+    -60.0 / (sd / st * rate)
 }
 
 /// Reverb time (s), room size, and the reference's decay times at 250 Hz, 1 and 4 kHz (s) at the default of the rest.
@@ -81,10 +89,26 @@ fn hall(time: f32, size: f32) -> [f32; 9] {
 fn hall_a_decays_as_the_reference_over_time_and_size() {
     let bands = [250.0, 1000.0, 4000.0];
     for (time, size, want) in REFERENCE {
-        let x = impulse::<HallReverb>(&hall(time, size), 2.5 * want[0] + 0.5);
+        let x = impulse::<RevXHall>(&hall(time, size), 2.5 * want[0] + 0.5);
         for (hz, want) in bands.iter().zip(want) {
             let got = decay(&x, *hz);
-            assert!((got / want - 1.0).abs() < 0.15, "time {time} s, size {size}, {hz} Hz: {got:.2} s against {want:.2} s");
+            assert!((got / want - 1.0).abs() < 0.08, "time {time} s, size {size}, {hz} Hz: {got:.2} s against {want:.2} s");
+        }
+    }
+}
+
+#[test]
+fn hall_a_decays_the_same_at_other_rates() {
+    for (time, size) in [(1.9, 29.0), (9.5, 0.0)] {
+        let q = hall(time, size);
+        let at = |rate: f64| impulse_at::<RevXHall>(rate, &q, 2.5 * time as f64 + 0.5);
+        let base = at(RATE);
+        for rate in [48000.0, 96000.0] {
+            let x = at(rate);
+            for hz in [250.0, 1000.0, 4000.0] {
+                let (want, got) = (decay(&base, hz), decay_at(rate, &x, hz));
+                assert!((got / want - 1.0).abs() < 0.03, "{rate} Hz, time {time} s, size {size}, {hz} Hz: {got:.2} s against {want:.2} s");
+            }
         }
     }
 }
@@ -94,7 +118,7 @@ fn hall_a_dies_away_at_its_longest_settings() {
     for size in [0.0, 8.0, 31.0] {
         let mut q = hall(18.0, size);
         (q[6], q[7]) = (1.0, 1.4); // no high damping, the most low boost in the loop
-        let x = impulse::<HallReverb>(&q, 30.0);
+        let x = impulse::<RevXHall>(&q, 30.0);
         let energy = |from: usize| x[0][from * 44100..(from + 5) * 44100].iter().map(|&v| v as f64 * v as f64).sum::<f64>();
         assert!(energy(20) < 0.5 * energy(5), "size {size}: {} then {}", energy(5), energy(20));
     }

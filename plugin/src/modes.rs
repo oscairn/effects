@@ -12,10 +12,10 @@ use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
     amp_chain, amp_simulator, amp_simulator_2, analog_delay, auto_synth, bbd_chorus, beat_repeat, bit_crusher, booster, burst, channel_strip, chorus,
     clean_combo, comb_room, comp, comp_distortion, control_delay, control_filter, control_sweep, cross, damper, delays, distortion_delay, dynamic_sweep,
-    dynamics, enhancer, ensemble, envelope_ring, eqs, flanger, hall, high_gain_head, isolator, lead_stack, level_comp, lofi, mid_side, mini_filter,
-    modulated_drive, monotank, multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate,
-    presence, rev_x_room, reverb1, reverb2, ring_modulator, scooped_combo, shimmer, slice, spiral, stereo_optimizer, stereo_preamp, talking, tank,
-    tech_modulation, tremolo_rotary, turntable, two_channel_combo, vinyl_break, vocoder, wah, wave_folder, Kernel, MAX_PARAMS,
+    dynamics, enhancer, ensemble, envelope_ring, eqs, flanger, high_gain_head, isolator, lead_stack, level_comp, lofi, mid_side, mini_filter, modulated_drive,
+    monotank, multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate, presence, rev_x_hall,
+    rev_x_room, reverb1, reverb2, ring_modulator, scooped_combo, shimmer, slice, spiral, stereo_optimizer, stereo_preamp, talking, tank, tech_modulation,
+    tremolo_rotary, turntable, two_channel_combo, vinyl_break, vocoder, wah, wave_folder, Kernel, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -320,7 +320,7 @@ impl Category for Reverb {
     const MODELS: &'static [ModelEntry] = &[
         built_in_model::<reverb1::Reverb1>(1, "org.oscairn.reverb.oscairn-room", "Oscairn", 1, true),
         built_in_model::<reverb2::Reverb2>(0, "org.oscairn.reverb.oscairn-hall", "Oscairn", 2, false),
-        model::<hall::HallReverb>(0, "org.oscairn.reverb.yamaha-rev-x-hall", "Yamaha REV-X Hall", 3, true),
+        model::<rev_x_hall::RevXHall>(0, "org.oscairn.reverb.yamaha-rev-x-hall", "Yamaha REV-X Hall", 3, true),
         model::<tank::HallB>(0, "org.oscairn.reverb.yamaha-spx-hall", "Yamaha SPX Hall", 4, true),
         model::<tank::StageA>(0, "org.oscairn.reverb.yamaha-spx-stage", "Yamaha SPX Stage", 5, true),
         model::<tank::HallC>(0, "org.oscairn.reverb.yamaha-r3-hall", "Yamaha R3 Hall", 6, true),
