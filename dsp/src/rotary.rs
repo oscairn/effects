@@ -547,6 +547,8 @@ impl Rotary {
         if n == 0 {
             return;
         }
+        crate::block::zero_non_finite(&mut left[..n]);
+        crate::block::zero_non_finite(&mut right[..n]);
         if left[..n].iter().chain(right[..n].iter()).all(|&x| x == 0.0) {
             self.silent = (self.silent + n).min(self.tail);
         } else {
