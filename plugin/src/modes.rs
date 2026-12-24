@@ -15,7 +15,7 @@ use oscairn_effects_dsp::{
     dynamics, enhancer, ensemble, envelope_ring, eqs, flanger, high_gain_head, isolator, lead_stack, level_comp, lofi, mid_side, mini_filter, modulated_drive,
     monotank, multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate, presence, rev_x_hall,
     rev_x_room, reverb1, reverb2, ring_modulator, scooped_combo, shimmer, slice, spiral, stereo_optimizer, stereo_preamp, talking, tank, tech_modulation,
-    tremolo_rotary, turntable, two_channel_combo, vinyl_break, vocoder, wah, wave_folder, Kernel, MAX_PARAMS,
+    tremolo_rotary, turntable, two_channel_combo, vinyl_break, vocoder, wah, wave_folder, Kernel, BLOCK, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -1255,6 +1255,10 @@ impl<C: Category> Plugin for ModeFx<C> {
         if self.rescan != 0 {
             self.host.rescan_params(std::mem::take(&mut self.rescan));
         }
+    }
+    /// [`Framed`]'s block delay, the same for every model.
+    fn latency(&self) -> u32 {
+        BLOCK as u32
     }
     fn save(&self, body: &mut Vec<u8>) {
         let sel = if let Some(ref bridge) = self.bridge { bridge.snapshot() } else { self.wanted };
