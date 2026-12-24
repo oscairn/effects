@@ -60,7 +60,8 @@ pub(crate) fn tuned(s: Section, rate: f64) -> Section {
         return s;
     }
     let t = math::sqrt((1.0 + s[3] + s[4]) / (1.0 - s[3] + s[4]));
-    let k = t / math::tan(math::atan(t) * DESIGN_RATE / rate);
+    // Below 44.1 kHz the poles can lie past half the rate, where the tangent turns negative and the section unstable.
+    let k = t / math::tan((math::atan(t) * DESIGN_RATE / rate).min(0.49 * PI));
     let analog = |p0: f64, p1: f64, p2: f64| [p0 + p1 + p2, 2.0 * (p0 - p2) * k, (p0 - p1 + p2) * k * k];
     bilinear(analog(s[0], s[1], s[2]), analog(1.0, s[3], s[4]))
 }
@@ -287,6 +288,16 @@ mod tests {
                 last = y;
             }
             assert!((last - 0.1).abs() < 1e-9 && step < 0.05, "{last} {step}");
+        }
+    }
+
+    #[test]
+    fn a_tuned_section_is_stable_at_low_rates() {
+        for rate in [32000.0, 40000.0, 22050.0, 8000.0] {
+            for hz in [1000.0, 12000.0, 16000.0, 19000.0] {
+                let s = tuned(second_order(hz, 2.0, false, DESIGN_RATE), rate);
+                assert!(s[4].abs() < 1.0 && s[3].abs() < 1.0 + s[4], "{rate} {hz}: {s:?}");
+            }
         }
     }
 }
