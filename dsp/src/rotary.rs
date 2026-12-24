@@ -69,8 +69,19 @@ const AT_TARGET: f64 = 1e-4;
 /// After the lines have emptied, the cabinet's 40 Hz high-pass (its slowest filter, a time constant of about 5.6 ms)
 /// is 120 dB down within this long, in seconds; the output is then silence and the rotary may sleep.
 const QUIET_TAIL: f64 = 0.1;
-/// The continuous controls glide to a new value over this long, in seconds.
+/// The continuous controls glide to a new value over this long, in seconds (a change of [`glide_span`]).
 const GLIDE: f64 = 0.02;
+/// While the crossover glides, its filters follow it in runs of this many frames.
+const CROSSOVER_RUN: usize = 32;
+/// The change a control makes in [`GLIDE`]: the whole range of the ones in hertz and degrees, 1 for the others.
+#[inline]
+fn glide_span(control: usize) -> f64 {
+    match control {
+        CROSSOVER => 1800.0,
+        MIC_ANGLE => 180.0,
+        _ => 1.0,
+    }
+}
 /// The longest delay the lines hold, in seconds: the farthest microphone plus a rotor's radius.
 const MAX_DELAY: f64 = 0.012;
 /// The cabinet's fixed high-pass, in hertz.
@@ -547,6 +558,12 @@ impl Rotary {
         if n == 0 {
             return;
         }
+        if n > CROSSOVER_RUN && self.started && self.cur[CROSSOVER] != p[CROSSOVER] as f64 {
+            for (l, r) in left[..n].chunks_mut(CROSSOVER_RUN).zip(right[..n].chunks_mut(CROSSOVER_RUN)) {
+                self.run(p, memory, l, r);
+            }
+            return;
+        }
         crate::block::zero_non_finite(&mut left[..n]);
         crate::block::zero_non_finite(&mut right[..n]);
         if left[..n].iter().chain(right[..n].iter()).all(|&x| x == 0.0) {
@@ -808,12 +825,13 @@ impl Rotary {
         self.drum.renorm();
     }
 
-    /// Moves every gliding control up to `step` toward its target; true while one is still short of it.
+    /// Moves every gliding control up to `step` times its [`glide_span`] toward its target; true while one is still short of it.
     #[inline]
     fn glide(&mut self, target: &[f64; PARAMS], step: f64) -> bool {
         let mut gliding = false;
         for &k in GLIDING.iter() {
             let d = target[k] - self.cur[k];
+            let step = step * glide_span(k);
             self.cur[k] += if d > step {
                 step
             } else if d < -step {
