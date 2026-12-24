@@ -523,6 +523,20 @@ impl<const P: usize> Network<P> {
 
 // ---- ChorusA (mode 1) ----
 
+/// Chorus A's B/A swing in samples for each PM Depth value: the reference's own table, up to 2 samples off a
+/// straight line (C/D's is `floor(5.17473 v)`).
+#[rustfmt::skip]
+const CHORUS_A_SWING: [i32; 128] = [
+    0, 8, 16, 23, 32, 39, 49, 56, 65, 72, 79, 88, 96, 105, 112, 121,
+    128, 137, 145, 152, 161, 168, 177, 185, 194, 201, 210, 217, 224, 234, 241, 250,
+    257, 266, 273, 283, 290, 297, 306, 315, 322, 330, 339, 346, 355, 362, 370, 379,
+    386, 395, 402, 411, 419, 428, 435, 442, 451, 458, 468, 475, 484, 491, 498, 508,
+    517, 524, 531, 540, 547, 557, 564, 573, 580, 587, 596, 604, 613, 620, 629, 636,
+    645, 653, 662, 669, 676, 685, 693, 702, 709, 718, 725, 732, 742, 749, 758, 765,
+    774, 781, 791, 798, 807, 814, 821, 830, 838, 847, 854, 863, 870, 878, 887, 894,
+    903, 910, 919, 927, 936, 943, 952, 959, 966, 976, 983, 992, 999, 1008, 1016, 1025,
+];
+
 pub struct ChorusA {
     net: Network<13>,
 }
@@ -540,7 +554,7 @@ fn design_chorus_a(s: &mut Settings, bands: &mut [Biquad; 3], active: &mut [bool
         InsertEqParams { low_freq: 4, low_gain: 5, high_freq: 6, high_gain: 7, mid_freq: 8, mid_gain: 9, mid_width: 10 },
     );
     let v = (math::lround(l[1] as f64) as i32).clamp(0, 127);
-    let ba = math::floor(8.0637 * v as f64 + 0.05) as i32;
+    let ba = CHORUS_A_SWING[v as usize];
     let cd = math::floor(5.17473 * v as f64) as i32;
     let age = tenths_to_samples(l[3] as f64) + 1;
     let centre = (ba - cd) / 2;
@@ -1010,5 +1024,17 @@ impl Kernel for DualDetune {
 
     fn at_rest(&self) -> bool {
         self.resting
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CHORUS_A_SWING;
+
+    #[test]
+    fn chorus_a_swing_stays_within_two_samples_of_a_line() {
+        for (v, &s) in CHORUS_A_SWING.iter().enumerate() {
+            assert!((s as f64 - 8.0637 * v as f64).abs() < 2.0, "{v}: {s}");
+        }
     }
 }

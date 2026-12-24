@@ -1,0 +1,24 @@
+{
+  "format": "org.oscairn.effects.dynamics-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.dynamics.yamaha-classic-compressor-variation",
+    "name": "Yamaha Classic Compressor Variation",
+    "description": "Compiled kernel bridge for the Yamaha Classic Compressor model on the Variation bus.",
+    "tags": [
+      "yamaha",
+      "dynamics",
+      "compressor"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 0
+    }
+  },
+  "type": "Compressor",
+  "kernel": "compressor-a-variation"
+}

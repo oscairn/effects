@@ -67,7 +67,14 @@ const DELAY_CHORUS_HZ: f64 = 0.3522;
 const DELAY_SECONDS: [f64; 2] = [0.075, 0.675];
 const LONGEST: f64 = 0.7;
 
-pub struct YamahaMultiFx {
+/// The Multi FX as an insertion.
+pub type YamahaMultiFx = MultiFx<false>;
+/// The Multi FX on the Variation bus. Measured: the reference works at 0.4398 of the insertion's level there (the Classic
+/// Compressor's 0.62194, and a further 3 dB into the summed sides); its output is the insertion's.
+pub type YamahaMultiFxVariation = MultiFx<true>;
+
+/// The Multi FX; `VARIATION` picks the level it works at.
+pub struct MultiFx<const VARIATION: bool> {
     rate: f64,
     line_len: usize,
     s: State,
@@ -127,7 +134,9 @@ fn triangle(phase: f64, up: f64) -> f64 {
     }
 }
 
-impl YamahaMultiFx {
+impl<const VARIATION: bool> MultiFx<VARIATION> {
+    const LEVEL: f64 = if VARIATION { INSERTION_LEVEL * 0.621_94 * FRAC_1_SQRT_2 } else { INSERTION_LEVEL };
+
     fn line_len(rate: f64) -> usize {
         (math::ceil(LONGEST * rate) as usize + 4).next_power_of_two()
     }
@@ -278,7 +287,7 @@ impl YamahaMultiFx {
     }
 }
 
-impl Kernel for YamahaMultiFx {
+impl<const VARIATION: bool> Kernel for MultiFx<VARIATION> {
     const PARAMS: usize = P::COUNT;
 
     fn memory(rate: f64) -> usize {
@@ -286,7 +295,7 @@ impl Kernel for YamahaMultiFx {
     }
 
     fn new(rate: f64) -> Self {
-        YamahaMultiFx {
+        MultiFx {
             rate,
             line_len: Self::line_len(rate),
             s: State::default(),
@@ -337,7 +346,7 @@ impl Kernel for YamahaMultiFx {
         let mut a = [0.0f64; BLOCK];
         let mut b = [0.0f64; BLOCK];
         for i in 0..BLOCK {
-            let x = clip(0.25 * INSERTION_LEVEL * (left[i] as f64 + right[i] as f64));
+            let x = clip(0.25 * Self::LEVEL * (left[i] as f64 + right[i] as f64));
             let mut y = 0.5 * x;
             if mix != 0.0 {
                 y += mix * (x - self.detector.detect(&self.cur, &mut self.s, x));
@@ -351,7 +360,7 @@ impl Kernel for YamahaMultiFx {
             let wet = if self.echo == Echo::Off { 0.0 } else { self.echoed(b[i], memory) };
             // The chain's level at Output 127, and back up to the plugin's.
             let gain = 16.0 * 0.7937005 * self.out.next();
-            let mut side = |ch: usize| (clip(gain * (self.dry[ch].next() * b[i] + self.wet[ch].next() * wet)) / INSERTION_LEVEL).clamp(-1.0, 1.0) as f32;
+            let mut side = |ch: usize| (clip(gain * (self.dry[ch].next() * b[i] + self.wet[ch].next() * wet)) / Self::LEVEL).clamp(-1.0, 1.0) as f32;
             left[i] = side(0);
             right[i] = side(1);
         }
