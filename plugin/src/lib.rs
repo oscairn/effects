@@ -25,6 +25,7 @@ use oscairn_plugin::clap_sys::events::{
     clap_event_header, clap_event_param_value, clap_input_events, clap_output_events, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_PARAM_VALUE,
 };
 use oscairn_plugin::clap_sys::ext::audio_ports::{clap_audio_port_info, clap_plugin_audio_ports, CLAP_EXT_AUDIO_PORTS};
+use oscairn_plugin::clap_sys::ext::latency::{clap_plugin_latency, CLAP_EXT_LATENCY};
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_ERROR};
 use oscairn_plugin::clap_sys::ext::params::{
     clap_host_params, clap_param_info, clap_plugin_params, CLAP_EXT_PARAMS, CLAP_PARAM_RESCAN_INFO, CLAP_PARAM_RESCAN_VALUES,
@@ -179,6 +180,7 @@ unsafe extern "C" fn wrap_create_plugin(_f: *const clap_plugin_factory, host: *c
             inner_audio_ports: null(),
             inner_ui: null(),
             inner_memory: null(),
+            inner_latency: null(),
             host_params: null(),
             host_state: null(),
             host_log: null(),
@@ -710,6 +712,7 @@ struct ModeItemChoicePlugin {
     inner_audio_ports: *const clap_plugin_audio_ports,
     inner_ui: *const sys::oscairn_plugin_ui,
     inner_memory: *const sys::oscairn_plugin_memory,
+    inner_latency: *const clap_plugin_latency,
     host_params: *const clap_host_params,
     host_state: *const clap_host_state,
     host_log: *const clap_host_log,
@@ -849,6 +852,14 @@ unsafe extern "C" fn mode_get_extension(p: *const clap_plugin, id: *const c_char
             w.inner_memory = fetch(id).cast();
         }
         return if w.inner_memory.is_null() { null() } else { std::ptr::from_ref(&MODE_MEMORY).cast() };
+    }
+    // clap.tail stays hidden: the SDK's answer is 0 (no tail), which is wrong here. The process status keeps the
+    // plugin running until its output is quiet.
+    if cid == CLAP_EXT_LATENCY {
+        if w.inner_latency.is_null() {
+            w.inner_latency = fetch(id).cast();
+        }
+        return if w.inner_latency.is_null() { null() } else { std::ptr::from_ref(&MODE_LATENCY).cast() };
     }
     if cid == OSCAIRN_EXT_ITEM_CHOICE {
         return std::ptr::from_ref(&MODE_ITEM_CHOICE).cast();
@@ -1087,6 +1098,12 @@ unsafe extern "C" fn mode_m_estimate(p: *const clap_plugin, rate: f64, max_frame
 unsafe extern "C" fn mode_m_current(p: *const clap_plugin, out: *mut sys::oscairn_memory) -> bool {
     let w = unsafe { &*(p as *const ModeItemChoicePlugin) };
     unsafe { (*w.inner_memory).current.is_some_and(|f| f(w.inner, out)) }
+}
+
+static MODE_LATENCY: clap_plugin_latency = clap_plugin_latency { get: Some(mode_latency_get) };
+unsafe extern "C" fn mode_latency_get(p: *const clap_plugin) -> u32 {
+    let w = unsafe { &*(p as *const ModeItemChoicePlugin) };
+    unsafe { (*w.inner_latency).get.map_or(0, |f| f(w.inner)) }
 }
 
 static MODE_PARAMS: clap_plugin_params = clap_plugin_params {

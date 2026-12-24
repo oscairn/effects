@@ -26,6 +26,13 @@ pub fn sound(l: &[f32], r: &[f32]) -> bool {
     l.iter().zip(r).fold(false, |any, (a, b)| any | (*a != 0.0) | (*b != 0.0))
 }
 
+/// Non-finite input samples become silence: one in a feedback path would stay there for good.
+pub(crate) fn zero_non_finite(x: &mut [f32]) {
+    for x in x {
+        *x = if x.is_finite() { *x } else { 0.0 };
+    }
+}
+
 impl<K: Kernel> Framed<K> {
     pub fn new(rate: f64, params: [f32; MAX_PARAMS]) -> Self {
         Framed {
@@ -71,9 +78,9 @@ impl<K: Kernel> Framed<K> {
     pub fn holds_input(&self) -> bool {
         sound(&self.in_l[..self.pos], &self.in_r[..self.pos]) || sound(&self.side[0][..self.pos], &self.side[1][..self.pos])
     }
-    /// Frames through in place: each input frame goes into the block, the frame `BLOCK` earlier comes out. Returns
-    /// whether every input frame was silent. `side` is the side input, as long as the main one, for a kernel that has
-    /// one ([`Kernel::side`]): what it holds of it shows in [`Kernel::at_rest`].
+    /// Frames through in place: each input frame goes into the block, non-finite samples as silence, and the frame
+    /// `BLOCK` earlier comes out. Returns whether every input frame was silent. `side` is the side input, as long as the
+    /// main one, for a kernel that has one ([`Kernel::side`]): what it holds of it shows in [`Kernel::at_rest`].
     pub fn run(&mut self, tempo: f64, memory: &mut [f32], side: Option<[&[f32]; 2]>, left: &mut [f32], right: &mut [f32]) -> bool {
         let mut silent = true;
         let mut i = 0;
@@ -83,11 +90,14 @@ impl<K: Kernel> Framed<K> {
             let p = self.pos;
             self.in_l[p..p + n].copy_from_slice(l);
             self.in_r[p..p + n].copy_from_slice(r);
+            zero_non_finite(&mut self.in_l[p..p + n]);
+            zero_non_finite(&mut self.in_r[p..p + n]);
             l.copy_from_slice(&self.out_l[p..p + n]);
             r.copy_from_slice(&self.out_r[p..p + n]);
             if let Some(side) = side {
                 for (held, side) in self.side.iter_mut().zip(side) {
                     held[p..p + n].copy_from_slice(&side[i..i + n]);
+                    zero_non_finite(&mut held[p..p + n]);
                 }
             }
             silent = silent && !sound(&self.in_l[p..p + n], &self.in_r[p..p + n]);
