@@ -10,7 +10,12 @@ const MAX_REV_DLY: usize = 1 << 15;
 const REV_TAP_BITS: usize = 4;
 const REV_TAPS: usize = 1 << REV_TAP_BITS;
 const DELAY_LEN: usize = REV_TAPS * MAX_REV_DLY;
-const MEMORY_LEN: usize = DELAY_LEN + MAX_REV_DLY;
+/// The Pre-Delay's longest time, in seconds (its parameter's top, 2^5). Its line is its own: the reference shares the
+/// taps' length, which wraps a Pre-Delay over 0.68 s at 48 kHz to a shorter one.
+const MAX_PREDELAY: f64 = 32.0;
+fn pre_len(rate: f64) -> usize {
+    (MAX_PREDELAY * rate) as usize + 2
+}
 
 /// Reverb1.h:336-429, loadpreset's four delay_time tables.
 const PRESETS: [[i32; REV_TAPS]; 4] = [
@@ -327,7 +332,7 @@ pub mod params {
     pub const COUNT: usize = 11;
 }
 
-/// Reverb 1's state; the two large arrays live in the host-provided memory slice.
+/// Reverb 1's state; the two large arrays (the taps' lines, then the Pre-Delay's) live in the host-provided memory slice.
 pub struct Reverb1 {
     rate: f64,
     delay_time: [i32; REV_TAPS],
@@ -336,6 +341,12 @@ pub struct Reverb1 {
     delay_pan_l: [f32; REV_TAPS],
     delay_pan_r: [f32; REV_TAPS],
     delay_pos: i32,
+    pre_len: usize,
+    /// The Pre-Delay line's newest sample, and how many it holds: older ones read as silence, so clearing the line
+    /// costs nothing.
+    pre_pos: usize,
+    pre_held: usize,
+    pre_delay: usize,
     shape: i32,
     last_room: f32,
     last_decay: f32,
@@ -350,8 +361,9 @@ pub struct Reverb1 {
 }
 
 impl Reverb1 {
-    fn clear_buffers(memory: &mut [f32]) {
-        memory[..MEMORY_LEN].fill(0.0);
+    fn clear_buffers(&mut self, memory: &mut [f32]) {
+        memory[..DELAY_LEN].fill(0.0);
+        self.pre_held = 0;
     }
     fn update_filters(&mut self, p: &[f32; MAX_PARAMS]) {
         // Reverb1.h:178-181 and 232-235.
@@ -361,7 +373,7 @@ impl Reverb1 {
     }
     fn loadpreset(&mut self, id: i32, p: &[f32; MAX_PARAMS], memory: &mut [f32]) {
         if self.shape != id {
-            Self::clear_buffers(memory);
+            self.clear_buffers(memory);
         }
         self.shape = id;
         // Reverb1.h:343-417, the selected loadpreset case.
@@ -397,8 +409,8 @@ impl Reverb1 {
 
 impl Kernel for Reverb1 {
     const PARAMS: usize = params::COUNT;
-    fn memory(_rate: f64) -> usize {
-        MEMORY_LEN
+    fn memory(rate: f64) -> usize {
+        DELAY_LEN + pre_len(rate)
     }
     fn new(rate: f64) -> Self {
         Reverb1 {
@@ -409,6 +421,10 @@ impl Kernel for Reverb1 {
             delay_pan_l: [0.0; REV_TAPS],
             delay_pan_r: [0.0; REV_TAPS],
             delay_pos: 0,
+            pre_len: pre_len(rate),
+            pre_pos: 0,
+            pre_held: 0,
+            pre_delay: 0,
             shape: 0,
             last_room: 0.0,
             last_decay: 0.0,
@@ -447,7 +463,7 @@ impl Kernel for Reverb1 {
             self.delay_pan_r[t] = math::sqrt(0.5 + 0.495 * xbp as f64) as f32;
         }
         self.delay_pos = 0;
-        Self::clear_buffers(memory);
+        self.clear_buffers(memory);
     }
 
     fn process(&mut self, p: &[f32; MAX_PARAMS], _tempo: f64, memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) {
@@ -472,11 +488,12 @@ impl Kernel for Reverb1 {
         self.width_s.set_target_smoothed(db_to_linear(p[params::WIDTH]));
         // Reverb1.h:242-244; Config's tempo ratio is one.
         let pitch = note_to_pitch(12.0f32 * p[params::PREDELAY]);
-        let pdtime = (self.rate as f32 * pitch * 1.0f32) as i32;
+        self.pre_delay = ((self.rate as f32 * pitch * 1.0f32) as usize).min(self.pre_len - 1);
         let dv = p[params::DAMPING].clamp(0.01f32, 0.99f32);
         let damp1 = 1.0f32 - dv;
         let ca = -(2.0f32) / REV_TAPS as f32;
         let (delay, pre) = memory.split_at_mut(DELAY_LEN);
+        let pre = &mut pre[..self.pre_len];
         let mut wet_l = [0.0f32; BLOCK];
         let mut wet_r = [0.0f32; BLOCK];
         for k in 0..BLOCK {
@@ -501,10 +518,12 @@ impl Kernel for Reverb1 {
                 v[j] = a + b;
             }
             let sum = (v[0] + v[2]) + (v[1] + v[3]);
-            let pre_at = (self.delay_pos - pdtime) & (MAX_REV_DLY as i32 - 1);
-            let fb = ca * sum + pre[pre_at as usize];
+            let pre_at = if self.pre_pos >= self.pre_delay { self.pre_pos } else { self.pre_pos + self.pre_len } - self.pre_delay;
+            let fb = ca * sum + if self.pre_delay < self.pre_held { pre[pre_at] } else { 0.0 };
             self.delay_pos = (self.delay_pos + 1) & (MAX_REV_DLY as i32 - 1);
-            pre[self.delay_pos as usize] = 0.5f32 * (left[k] + right[k]);
+            self.pre_pos = if self.pre_pos + 1 == self.pre_len { 0 } else { self.pre_pos + 1 };
+            self.pre_held = (self.pre_held + 1).min(self.pre_len);
+            pre[self.pre_pos] = 0.5f32 * (left[k] + right[k]);
             let mut l_acc = [0.0f32; 4];
             let mut r_acc = [0.0f32; 4];
             for t in (0..REV_TAPS).step_by(4) {
@@ -542,8 +561,8 @@ impl Kernel for Reverb1 {
             right[k] = a + b;
         }
     }
-    // OscairnEffects.cpp:121-131, Reverb 1's wrapped-line quiet bound.
+    // OscairnEffects.cpp:121-131, Reverb 1's line-length quiet bound, longer with a Pre-Delay past the taps' line.
     fn quiet_seconds(&self) -> f64 {
-        0.1 + 2.0 * MAX_REV_DLY as f64 / self.rate
+        0.1 + (MAX_REV_DLY + self.pre_delay.max(MAX_REV_DLY)) as f64 / self.rate
     }
 }
