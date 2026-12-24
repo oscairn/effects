@@ -453,6 +453,13 @@ impl Category for Dynamics {
     const MODELS: &'static [ModelEntry] = &[
         model::<dynamics::CircuitCompressor>(0, "org.oscairn.dynamics.yamaha-vcm-compressor-376", "Yamaha VCM Compressor 376", 1, true),
         model::<dynamics::CompressorA>(0, "org.oscairn.dynamics.yamaha-classic-compressor", "Yamaha Classic Compressor", 2, true),
+        model_param_set::<dynamics::CompressorAVariation>(
+            0,
+            "org.oscairn.dynamics.yamaha-classic-compressor-variation",
+            "Yamaha Classic Compressor Variation",
+            2,
+            true,
+        ),
         built_in_model_param_set::<comp::OscairnCompressor>(0, "org.oscairn.dynamics.oscairn-comp", "Oscairn", 2, true),
         built_in_model_param_set::<multiband::OscairnMultiband>(1, "org.oscairn.dynamics.oscairn-multiband", "Oscairn", 3, true),
         model_param_set::<multiband::YamahaMultiband>(1, "org.oscairn.dynamics.yamaha-multi-band-comp", "Yamaha Multi Band Comp", 3, true),
@@ -592,6 +599,7 @@ impl Category for AmpChain {
         model::<amp_chain::AmpChain>(0, "org.oscairn.amp.yamaha-multi-fx", "Yamaha Multi FX", 1, false),
         built_in_model_param_set::<oscairn_amp::OscairnAmp>(0, "org.oscairn.amp-chain.oscairn-amp", "Oscairn", 1, true),
         model_param_set::<multi_fx::YamahaMultiFx>(0, "org.oscairn.amp.yamaha-multi-fx-full", "Yamaha Multi FX Full", 19, false),
+        model_param_set::<multi_fx::YamahaMultiFxVariation>(0, "org.oscairn.amp.yamaha-multi-fx-full-variation", "Yamaha Multi FX Full Variation", 19, false),
         built_in_model_param_set::<clean_combo::OscairnCleanCombo>(1, "org.oscairn.amp-chain.oscairn-clean-combo", "Oscairn", 2, false),
         model_param_set::<clean_combo::YamahaJazzCombo>(1, "org.oscairn.amp.yamaha-jazz-combo", "Yamaha Jazz Combo", 2, false),
         built_in_model_param_set::<lofi::OscairnLoFi>(2, "org.oscairn.amp-chain.oscairn-lo-fi", "Oscairn", 3, false),

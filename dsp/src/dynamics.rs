@@ -300,6 +300,7 @@ impl Kernel for CircuitCompressor {
 
 const TABLE_SIZE: usize = 513;
 const INSERTION_LEVEL: f64 = 0.4020535;
+const VARIATION_LEVEL: f64 = 0.2500534;
 const RELEASE_K: f64 = 2.1417;
 const TOP: f64 = 1.0 - 1.0 / (1u32 << 24) as f64;
 const LINK: f64 = 2896.0 / 32768.0;
@@ -361,8 +362,14 @@ pub(crate) fn release_decay(ms: f64, rate: f64) -> f64 {
     math::powf(math::round(W * math::exp(-RELEASE_K / (44.1 * ms))) / W, DESIGN_RATE / rate)
 }
 
-/// Peak compressor (C++: `CompressorA`, Dynamics mode 2).
-pub struct CompressorA {
+/// Peak compressor (C++: `CompressorA`, Dynamics mode 2) as an insertion.
+pub type CompressorA = ClassicCompressor<false>;
+/// The same compressor on the Variation bus. Measured: the reference works at 0.2500534 of the bus signal (an
+/// insertion at 0.4020535), so its threshold sits 4.13 dB higher; below it the two are the same.
+pub type CompressorAVariation = ClassicCompressor<true>;
+
+/// The peak compressor; `VARIATION` picks the level it works at.
+pub struct ClassicCompressor<const VARIATION: bool> {
     rate: f64,
     ch: [CompChannel; 2],
     hp: CompHighPass,
@@ -384,7 +391,11 @@ pub struct CompressorA {
     table_ratio: f32,
 }
 
-impl CompressorA {
+impl<const VARIATION: bool> ClassicCompressor<VARIATION> {
+    /// The level the signal is held at inside, and the gain back out.
+    const LEVEL: f64 = if VARIATION { VARIATION_LEVEL } else { INSERTION_LEVEL };
+    const UP: f64 = 1.0 / Self::LEVEL;
+
     #[inline]
     fn gain_at(&self, env: f64) -> f64 {
         let v = self.thr * env;
@@ -433,7 +444,7 @@ impl CompressorA {
     }
 }
 
-impl Kernel for CompressorA {
+impl<const VARIATION: bool> Kernel for ClassicCompressor<VARIATION> {
     const PARAMS: usize = 5;
 
     fn memory(_rate: f64) -> usize {
@@ -441,7 +452,7 @@ impl Kernel for CompressorA {
     }
 
     fn new(rate: f64) -> Self {
-        CompressorA {
+        ClassicCompressor {
             rate,
             ch: [CompChannel::default(); 2],
             hp: CompHighPass::default(),
@@ -516,8 +527,8 @@ impl Kernel for CompressorA {
             let mut a = self.ch[0];
             let mut c = self.ch[1];
             let o = 4.0 * self.out;
-            let up = 1.0 / INSERTION_LEVEL;
-            let ins = INSERTION_LEVEL as f32;
+            let up = Self::UP;
+            let ins = Self::LEVEL as f32;
             for i in 0..BLOCK {
                 let l = a.step(clip_top((left[i] * ins) as f64), &self.hp);
                 let r = c.step(clip_top((right[i] * ins) as f64), &self.hp);

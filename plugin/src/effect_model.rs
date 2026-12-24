@@ -212,6 +212,7 @@ pub const DYNAMICS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
     kernels: &[
         ("circuit-compressor", "org.oscairn.dynamics.yamaha-vcm-compressor-376"),
         ("compressor-a", "org.oscairn.dynamics.yamaha-classic-compressor"),
+        ("compressor-a-variation", "org.oscairn.dynamics.yamaha-classic-compressor-variation"),
         ("multi-band-comp", "org.oscairn.dynamics.yamaha-multi-band-comp"),
         ("uni-comp-down", "org.oscairn.dynamics.yamaha-uni-comp-down"),
         ("uni-comp-up", "org.oscairn.dynamics.yamaha-uni-comp-up"),
@@ -339,6 +340,7 @@ pub const AMP_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("us-high-gain", "org.oscairn.amp.yamaha-us-high-gain"),
         ("british-legend", "org.oscairn.amp.yamaha-british-legend"),
         ("multi-fx-full", "org.oscairn.amp.yamaha-multi-fx-full"),
+        ("multi-fx-full-variation", "org.oscairn.amp.yamaha-multi-fx-full-variation"),
     ],
 };
 
