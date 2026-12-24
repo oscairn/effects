@@ -6,6 +6,8 @@
 # output's own resolution (about 1e-7 of full scale). Measured in CI: Linux x86_64 bit for bit, macOS and Linux arm64 at most 6.8e-8.
 # Reverb modes 3, 4 and 6 are recalibrated since (Hall A's tank, Hall B's and C's level) and are not compared; mode 5 is, fully wet
 # (the tank modes' Mix law changed). tests/states' digests hold this build's sound for them.
+# Chorus mode 1's PM Depth follows the reference's own table since, one sample off the C++ build's line at some values; the cases
+# compared use depths where the two are equal (94 in chorus-a-mono-eq).
 # unported: modules whose value texts are not reproduced yet
 ../tests/states/org.oscairn.effects.delay/0.2.10/default.state 44100 1e-6
 ../tests/states/org.oscairn.effects.delay/0.2.10/tweak-mode-1.state 44100 1e-6

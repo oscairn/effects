@@ -150,6 +150,7 @@ widget, zero idle CPU). Live audio spectrum overlay (RTA) is tracked as a follow
 | --- | --- | --- |
 | 1 Yamaha VCM Compressor 376 (`CircuitCompressor`) | Compressor | Yamaha VCM Compressor 376 |
 | 2 Yamaha Classic Compressor (`CompressorA`) | Compressor | Yamaha Classic Compressor |
+| none | Compressor | Yamaha Classic Compressor Variation (`CompressorAVariation`) |
 | none | Multiband Compressor | Yamaha Multi Band Comp |
 | none | Downward Compressor | Yamaha Uni Comp Down |
 | none | Upward Compressor | Yamaha Uni Comp Up |
@@ -170,6 +171,9 @@ Five more Types have no Mode either, each with a neutral model of its own and a 
 - Mid/Side Compressor (set 7) compresses and equalizes the middle and the sides apart (`dsp/src/mid_side.rs`).
 - Channel Strip (set 8) is a gate, a compressor and a three-band EQ in a row (`dsp/src/channel_strip.rs`). Its Yamaha model
   has the Classic Compressor (`dynamics.rs`) inside.
+
+Yamaha Classic Compressor Variation shares set 2 with the Classic Compressor: it is that effect as the instrument runs it
+on the Variation bus, measured at a lower working level (its threshold 4.13 dB higher).
 
 ### Tremolo & Rotary (`org.oscairn.effects.tremolo-rotary`, `tremolo-model` and `rotary-model`, 3 modes)
 
@@ -252,6 +256,8 @@ Four Yamaha models join Types that were there. Yamaha Amp Simulator 2 (set 17, `
 Yamaha US High Gain (set 18) and Yamaha British Legend (set 7, the Lead Stack's own; Character 0 is its low sensitivity,
 and Tone Shift does nothing) are Lead Stacks (`high_gain_head.rs`), and Yamaha Multi FX Full (set 19, `multi_fx.rs`) is an
 Amp: the whole chain of which Yamaha Multi FX has the settings that were modelled first.
+Yamaha Multi FX Full Variation shares set 19: the same chain as the instrument runs it on the Variation bus, measured at
+a lower working level (0.4398 of the insertion's).
 
 ### Vocoder (`org.oscairn.effects.vocoder`, `vocoder-model`)
 

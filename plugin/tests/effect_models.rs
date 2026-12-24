@@ -533,10 +533,10 @@ fn all_shipped_yamaha_bridge_items_parse_and_match_registry() {
         (&REVERB_SPEC, 17usize),
         (&DELAY_SPEC, 11),
         (&EQ_SPEC, 14),
-        (&DYNAMICS_SPEC, 8),
+        (&DYNAMICS_SPEC, 9),
         (&TREMOLO_SPEC, 11),
         (&CHORUS_SPEC, 18),
-        (&AMP_SPEC, 20),
+        (&AMP_SPEC, 21),
         (&VOCODER_SPEC, 1),
     ];
     for (spec, count) in expected_counts {
@@ -1112,7 +1112,7 @@ fn models_without_a_mode_select_render_restore_and_stay_allocation_free() {
 #[test]
 fn slice10_dynamics_builtin_compressor_selects_compresses_and_stays_allocation_free() {
     let items = shipped_yamaha_bridge_items(&DYNAMICS_SPEC);
-    assert_eq!(items.len(), 8, "expected the eight shipped Dynamics bridge items");
+    assert_eq!(items.len(), 9, "expected the nine shipped Dynamics bridge items");
     let configure = |ratio: f64| {
         let h = Draft5EffectHost::new("org.oscairn.effects.dynamics", items.clone());
         let state = format!("oscairn-effects-1 org.oscairn.effects.dynamics\n1=2\n512=1\n513=10\n514=-12\n515={ratio}\n516=0\n517=123\n");
