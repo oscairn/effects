@@ -146,6 +146,9 @@ impl Kernel for LrDelay {
         let m = self.last[lr::TIME_L].max(self.last[lr::TIME_R]).max(self.last[lr::FB_TIME_1]).max(self.last[lr::FB_TIME_2]);
         m as f64 / 1000.0 + 0.1
     }
+    fn at_rest(&self) -> bool {
+        self.eq_out.settled()
+    }
 }
 
 pub mod lcr {
@@ -265,6 +268,9 @@ impl Kernel for LcrDelay {
     fn quiet_seconds(&self) -> f64 {
         let m = self.last[lcr::TIME_L].max(self.last[lcr::TIME_R]).max(self.last[lcr::TIME_C]).max(self.last[lcr::FB_TIME]);
         m as f64 / 1000.0 + 0.1
+    }
+    fn at_rest(&self) -> bool {
+        self.eq_out.settled()
     }
 }
 
@@ -388,5 +394,8 @@ impl Kernel for TempoMonoDelay {
     }
     fn quiet_seconds(&self) -> f64 {
         self.sec_l.max(self.sec_r) + 0.1
+    }
+    fn at_rest(&self) -> bool {
+        self.eq_out.settled()
     }
 }

@@ -86,9 +86,6 @@ What the C++ plugins do that the SDK cannot yet (oscairn/oscairn#403's next slic
 - parameters hidden by mode at run time (`CLAP_PARAM_IS_HIDDEN` and `oscairn.ui` hints for the selected mode only);
 - text to value for named steps (the SDK parses numbers only).
 
-And in this repository: the rate matcher's work on a worker thread (it matches on the audio thread now, as the C++
-build did offline).
-
 ## Cost
 
 The effects must not cost more CPU than the C++ build did on the device (a Cortex-A53). `tests/cost-gate.sh` counts the

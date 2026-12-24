@@ -62,6 +62,11 @@ impl<const N: usize, const P: usize> SeriesEq<N, P> {
         }
     }
 
+    /// No change of the design is still being worked on.
+    pub fn settled(&self) -> bool {
+        self.cascade.settled()
+    }
+
     pub fn process(
         &mut self,
         params: &[f32; MAX_PARAMS],
@@ -252,6 +257,10 @@ impl Kernel for FiveBandEq {
             right[i] = (self.network(1, xr as f64) * self.gain) as f32;
         }
     }
+
+    fn at_rest(&self) -> bool {
+        self.cascade.settled()
+    }
 }
 
 /// Two-band EQ (C++: `TwoBandEq`, EQ mode 2).
@@ -300,6 +309,10 @@ impl Kernel for TwoBandEq {
     fn process(&mut self, params: &[f32; MAX_PARAMS], _tempo: f64, _memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) {
         self.inner.process(params, left, right, design_two_band);
     }
+
+    fn at_rest(&self) -> bool {
+        self.inner.settled()
+    }
 }
 
 /// Three-band EQ (C++: `ThreeBandEq`, EQ mode 3).
@@ -338,6 +351,10 @@ impl Kernel for ThreeBandEq {
 
     fn process(&mut self, params: &[f32; MAX_PARAMS], _tempo: f64, _memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) {
         self.inner.process(params, left, right, design_three_band);
+    }
+
+    fn at_rest(&self) -> bool {
+        self.inner.settled()
     }
 }
 
@@ -384,6 +401,10 @@ impl Kernel for MasterEq {
 
     fn process(&mut self, params: &[f32; MAX_PARAMS], _tempo: f64, _memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) {
         self.inner.process(params, left, right, design_master);
+    }
+
+    fn at_rest(&self) -> bool {
+        self.inner.settled()
     }
 }
 

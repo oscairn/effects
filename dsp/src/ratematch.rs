@@ -17,6 +17,9 @@
 //!    transform. Poles above 20 kHz keep a damping of at least 0.05, and no pole is sharper than half the section's
 //!    sharpest.
 //!
+//! The fit is cut into steps ([`Matcher::run`]) of a few microseconds each, so that an audio thread can spread one over
+//! many blocks; the steps do the same operations in the same order as the C++ function that does it all at once.
+//!
 //! Fixed-size arrays only; nothing allocates. The complex arithmetic follows libc++'s std::complex as Apple clang
 //! builds it (the C++ build's) operation for operation, so the same libm gives the same fit.
 // Indexed loops and negated comparisons (NaN-aware) on purpose: the C++ line for line, to check the port against it.
@@ -213,82 +216,117 @@ fn sort(v: &mut [f64]) {
 
 // ---- polynomials ----
 
-/// Roots of c[0] x^n + c[1] x^(n-1) + ... + c[n] (n <= 8), by the Aberth-Ehrlich iteration.
-pub fn roots(c: &[f64], n: usize, out: &mut [C]) -> usize {
-    let (mut c, mut n) = (c, n as isize);
-    while n > 0 && c[0] == 0.0 {
-        c = &c[1..];
-        n -= 1;
-    }
-    if n <= 0 {
-        return 0;
-    }
-    let n = n as usize;
-    if n == 1 {
-        out[0] = C::real(-c[1] / c[0]);
-        return 1;
-    }
-    if n == 2 {
-        let d = C::real(c[1] * c[1] - 4.0 * c[0] * c[2]).sqrt();
-        // the numerically stable pair
-        let q = -0.5 * (c[1] + if c[1] >= 0.0 { d } else { -d });
-        out[0] = q / c[0];
-        out[1] = if q.abs() > 0.0 { c[2] / q } else { C::real(0.0) };
-        return 2;
-    }
-    let (mut a, mut da) = ([0.0; 9], [0.0; 9]);
-    for i in 0..=n {
-        a[i] = c[i] / c[0];
-    }
-    for i in 0..n {
-        da[i] = a[i] * (n - i) as f64;
-    }
-    // initial guesses on a circle of the roots' geometric mean radius
-    let r0 = math::powf(fmax(a[n].abs(), 1e-300), 1.0 / n as f64);
-    for i in 0..n {
-        out[i] = C::polar(r0 * (1.0 + 0.1 * i as f64 / n as f64), 2.0 * PI * (i as f64 + 0.25) / n as f64 + 0.4);
-    }
-    let mut done = [false; 8];
-    for _ in 0..200 {
-        let mut all = true;
+/// The Aberth-Ehrlich iteration for the roots of c[0] x^n + c[1] x^(n-1) + ... + c[n] (n <= 8), which can stop between
+/// two sweeps.
+struct Roots {
+    a: [f64; 9],
+    da: [f64; 9],
+    z: [C; 8],
+    done: [bool; 8],
+    n: usize,
+    left: usize, // sweeps to go at most
+}
+
+impl Roots {
+    const NEW: Roots = Roots { a: [0.0; 9], da: [0.0; 9], z: [C0; 8], done: [false; 8], n: 0, left: 0 };
+
+    fn new(c: &[f64], n: usize) -> Roots {
+        let mut r = Roots::NEW;
+        let (mut c, mut n) = (c, n);
+        while n > 0 && c[0] == 0.0 {
+            c = &c[1..];
+            n -= 1;
+        }
+        r.n = n;
+        if n == 1 {
+            r.z[0] = C::real(-c[1] / c[0]);
+        }
+        if n == 2 {
+            let d = C::real(c[1] * c[1] - 4.0 * c[0] * c[2]).sqrt();
+            // the numerically stable pair
+            let q = -0.5 * (c[1] + if c[1] >= 0.0 { d } else { -d });
+            r.z[0] = q / c[0];
+            r.z[1] = if q.abs() > 0.0 { c[2] / q } else { C::real(0.0) };
+        }
+        if n <= 2 {
+            return r;
+        }
+        for i in 0..=n {
+            r.a[i] = c[i] / c[0];
+        }
         for i in 0..n {
-            if done[i] {
-                continue;
+            r.da[i] = r.a[i] * (n - i) as f64;
+        }
+        // initial guesses on a circle of the roots' geometric mean radius
+        let r0 = math::powf(fmax(r.a[n].abs(), 1e-300), 1.0 / n as f64);
+        for i in 0..n {
+            r.z[i] = C::polar(r0 * (1.0 + 0.1 * i as f64 / n as f64), 2.0 * PI * (i as f64 + 0.25) / n as f64 + 0.4);
+        }
+        r.left = 200;
+        r
+    }
+
+    /// At most `sweeps` more sweeps; false when the roots are found.
+    fn run(&mut self, sweeps: usize) -> bool {
+        if self.left == 0 {
+            return false;
+        }
+        let (n, a, da, out, done) = (self.n, &self.a, &self.da, &mut self.z, &mut self.done);
+        for _ in 0..sweeps.min(self.left) {
+            self.left -= 1;
+            let mut all = true;
+            for i in 0..n {
+                if done[i] {
+                    continue;
+                }
+                let (mut p, mut dp) = (C::real(1.0), C::real(da[0]));
+                for k in 1..=n {
+                    p = p * out[i] + a[k];
+                }
+                for k in 1..n {
+                    dp = dp * out[i] + da[k];
+                }
+                if p.abs() == 0.0 {
+                    done[i] = true;
+                    continue;
+                }
+                let ratio = p / dp;
+                let mut sum = C::real(0.0);
+                for j in 0..n {
+                    if j != i {
+                        sum = sum + 1.0 / (out[i] - out[j]);
+                    }
+                }
+                let w = ratio / (1.0 - ratio * sum);
+                out[i] = out[i] - w;
+                done[i] = w.abs() <= 1e-13 * fmax(out[i].abs(), 1e-300);
+                all = all && done[i];
             }
-            let (mut p, mut dp) = (C::real(1.0), C::real(da[0]));
-            for k in 1..=n {
-                p = p * out[i] + a[k];
+            if all {
+                self.left = 0;
             }
-            for k in 1..n {
-                dp = dp * out[i] + da[k];
+            if self.left == 0 {
+                break;
             }
-            if p.abs() == 0.0 {
-                done[i] = true;
-                continue;
-            }
-            let ratio = p / dp;
-            let mut sum = C::real(0.0);
-            for j in 0..n {
-                if j != i {
-                    sum = sum + 1.0 / (out[i] - out[j]);
+        }
+        if self.left == 0 {
+            // conjugate symmetry: snap nearly real roots
+            for r in out.iter_mut().take(n) {
+                if r.im.abs() < 1e-12 * fmax(1.0, r.abs()) {
+                    *r = C::real(r.re);
                 }
             }
-            let w = ratio / (1.0 - ratio * sum);
-            out[i] = out[i] - w;
-            done[i] = w.abs() <= 1e-13 * fmax(out[i].abs(), 1e-300);
-            all = all && done[i];
         }
-        if all {
-            break;
-        }
+        self.left > 0
     }
-    // conjugate symmetry: snap nearly real roots
-    for r in out.iter_mut().take(n) {
-        if r.im.abs() < 1e-12 * fmax(1.0, r.abs()) {
-            *r = C::real(r.re);
-        }
-    }
-    n
+}
+
+/// Roots of c[0] x^n + c[1] x^(n-1) + ... + c[n] (n <= 8).
+pub fn roots(c: &[f64], n: usize, out: &mut [C]) -> usize {
+    let mut r = Roots::new(c, n);
+    while r.run(200) {}
+    out[..r.n].copy_from_slice(&r.z[..r.n]);
+    r.n
 }
 
 // ---- analog quadratics at the running rate: s^2 + 2 zeta w0 s + w0^2 ----
@@ -406,6 +444,7 @@ const ULTRA: usize = 64; // the check above 20 kHz
 /// The sections one match may hold (an EQ's slots).
 pub const MAX_SECTIONS: usize = 5;
 const GH: usize = MAX_GRID + MAX_HOLD;
+const ROOT_SWEEPS: usize = 10;
 
 /// The previous fit of each section, as a start for the next (parameter changes are mostly small steps).
 #[derive(Clone, Copy)]
@@ -422,7 +461,139 @@ impl Previous {
     const NEW: Previous = Previous { p: [0.0; MAX_PARAMS], dc: [false; MAX_QUADS], nq: 0, tier: 2, rate: 0.0, design: SECTION_ONE };
 }
 
-/// Fits 44.1 kHz sections at another rate. About 58 KB of scratch: keep it off a small stack.
+/// What the next step does.
+#[derive(Clone, Copy, PartialEq)]
+enum Stage {
+    Idle,
+    /// The whole EQ's peak.
+    Peak,
+    /// The section's grid and its response there.
+    Grid,
+    /// The rest of the section's targets and limits.
+    Limits,
+    /// The previous fit, kept or taken as the first start.
+    Previous,
+    /// The next of the five starts.
+    Start,
+    /// One pass of the Sanathanan-Koerner fit.
+    Reweight,
+    /// The roots of its numerator or denominator.
+    Roots,
+    /// The spectral factorisation from them.
+    Factor,
+    /// The start's parameters.
+    Place,
+    /// The candidate against the best so far.
+    Judge,
+    /// Levenberg-Marquardt: the normal equations.
+    Linearize,
+    /// Levenberg-Marquardt: one trial step.
+    Try,
+}
+
+/// The fit in progress, between two steps.
+struct Fit {
+    stage: Stage,
+    debt: u32, // spent over the last calls' budgets
+    rate: f64,
+    slots: [usize; MAX_SECTIONS],
+    at: usize, // the section
+    out: [[Section; MAX_QUADS]; MAX_SECTIONS],
+    counts: [usize; MAX_SECTIONS],
+    best_score: f64,
+    best_tier: i32,
+    best_nq: usize,
+    best_p: [f64; MAX_PARAMS],
+    best_dc: [bool; MAX_QUADS],
+    extra: i32,
+    start: usize,
+    polished: bool, // the candidate went through Levenberg-Marquardt
+    p: [f64; MAX_PARAMS],
+    nq: usize,
+    zq: [Quad; START_QUADS],
+    pq: [Quad; START_QUADS],
+    nz: usize,
+    np: usize,
+    // Levenberg-Marquardt
+    r: [f64; MAX_ROWS],
+    h: [[f64; MAX_PARAMS]; MAX_PARAMS],
+    g: [f64; MAX_PARAMS],
+    e: f64,
+    before: f64,
+    lambda: f64,
+    it: usize,
+    max_iter: usize,
+    tries: usize,
+    // Sanathanan-Koerner
+    m: usize,
+    pass: usize,
+    x: [f64; GH],
+    tt: [f64; GH],
+    dp: [f64; GH],
+    n: [f64; 7],
+    d: [f64; 7],
+    denominator: bool, // roots is the denominator's
+    roots: Roots,
+}
+
+impl Fit {
+    const NEW: Fit = Fit {
+        stage: Stage::Idle,
+        debt: 0,
+        rate: 0.0,
+        slots: [0; MAX_SECTIONS],
+        at: 0,
+        out: [[SECTION_ONE; MAX_QUADS]; MAX_SECTIONS],
+        counts: [0; MAX_SECTIONS],
+        best_score: 0.0,
+        best_tier: 0,
+        best_nq: 0,
+        best_p: [0.0; MAX_PARAMS],
+        best_dc: [false; MAX_QUADS],
+        extra: 0,
+        start: 0,
+        polished: false,
+        p: [0.0; MAX_PARAMS],
+        nq: 0,
+        zq: [Quad { w0: 0.0, ze: 0.0 }; START_QUADS],
+        pq: [Quad { w0: 0.0, ze: 0.0 }; START_QUADS],
+        nz: 0,
+        np: 0,
+        r: [0.0; MAX_ROWS],
+        h: [[0.0; MAX_PARAMS]; MAX_PARAMS],
+        g: [0.0; MAX_PARAMS],
+        e: 0.0,
+        before: 0.0,
+        lambda: 0.0,
+        it: 0,
+        max_iter: 0,
+        tries: 0,
+        m: 0,
+        pass: 0,
+        x: [0.0; GH],
+        tt: [0.0; GH],
+        dp: [0.0; GH],
+        n: [0.0; 7],
+        d: [0.0; 7],
+        denominator: false,
+        roots: Roots::NEW,
+    };
+}
+
+impl Fit {
+    fn begin_roots(&mut self, denominator: bool) {
+        let c = if denominator { &self.d } else { &self.n };
+        let mut desc = [0.0; 7];
+        for j in 0..=self.m {
+            desc[j] = c[self.m - j];
+        }
+        self.roots = Roots::new(&desc, self.m);
+        self.denominator = denominator;
+        self.stage = Stage::Roots;
+    }
+}
+
+/// Fits 44.1 kHz sections at another rate. About 65 KB of scratch: keep it off a small stack.
 pub struct Matcher {
     /// Last fit's score (the worst error over tolerance, <= 1 met) per section, for the tests.
     pub last_worst_score: f64,
@@ -453,6 +624,8 @@ pub struct Matcher {
     j: [[f64; MAX_PARAMS]; MAX_ROWS], // Jacobian scratch
     dcq: [bool; MAX_QUADS],           // the zero quadratics of the current fit that are s (s + c)
     prev: [Previous; MAX_SECTIONS],
+    dense_rate: f64, // the rate fd, zd44 and zd_r are for
+    fit: Fit,
 }
 
 impl Default for Matcher {
@@ -492,6 +665,8 @@ impl Matcher {
             j: [[0.0; MAX_PARAMS]; MAX_ROWS],
             dcq: [false; MAX_QUADS],
             prev: [Previous::NEW; MAX_SECTIONS],
+            dense_rate: 0.0,
+            fit: Fit::NEW,
         }
     }
 
@@ -500,43 +675,163 @@ impl Matcher {
     /// EQ, which keys the previous fit used as the next start (default: its index); `counts` (optional) receives the
     /// number of output sections of each input section.
     pub fn match_sections(&mut self, secs: &[Section], rate: f64, out: &mut [Section], slots: Option<&[usize]>, mut counts: Option<&mut [usize]>) -> usize {
-        let n = secs.len();
-        self.all[..n].copy_from_slice(secs);
-        self.n_all = n;
-        self.last_worst_score = 0.0;
-        // the dense check grid, and the whole EQ's peak on it for the 20 dB rule
-        let top = fmin(20000.0, 0.45 * rate);
-        self.peak = -1e300;
-        let mut tot = [0.0; DENSE];
-        for k in 0..DENSE {
-            self.fd[k] = 20.0 * math::powf(top / 20.0, k as f64 / (DENSE as f64 - 1.0));
-            self.zd44[k] = C::polar(1.0, -2.0 * PI * self.fd[k] / DESIGN_RATE);
-            self.zd_r[k] = C::polar(1.0, -2.0 * PI * self.fd[k] / rate);
-            tot[k] = response_db_z(secs, self.zd44[k]);
-            self.peak = fmax(self.peak, tot[k]);
-        }
-        for k in 0..DENSE {
-            self.told[k] = if tot[k] > self.peak - 20.0 { TOL_MAIN } else { TOL_DEEP };
-        }
+        self.begin(secs, rate, slots);
+        while self.run(u32::MAX) {}
         let mut count = 0;
-        let mut used = [false; MAX_SECTIONS];
-        for i in 0..n {
-            let slot = slots.map_or(i, |s| s[i]);
-            let c = self.fit_section(&secs[i], slot, rate, &mut out[count..]);
-            if slot < MAX_SECTIONS {
-                used[slot] = true;
-            }
+        for i in 0..secs.len() {
+            let c = self.fitted(i).len();
+            out[count..count + c].copy_from_slice(self.fitted(i));
             if let Some(counts) = counts.as_deref_mut() {
                 counts[i] = c;
             }
             count += c;
         }
+        count
+    }
+
+    /// Starts [`Matcher::match_sections`]'s work without doing any; [`Matcher::run`] does it. A fit in progress is
+    /// dropped.
+    pub fn begin(&mut self, secs: &[Section], rate: f64, slots: Option<&[usize]>) {
+        let n = secs.len();
+        self.all[..n].copy_from_slice(secs);
+        self.n_all = n;
+        self.last_worst_score = 0.0;
+        self.fit.rate = rate;
+        for i in 0..n {
+            self.fit.slots[i] = slots.map_or(i, |s| s[i]);
+        }
+        self.fit.at = 0;
+        self.fit.debt = 0;
+        self.fit.stage = Stage::Peak;
+    }
+
+    /// The next steps of the work, until they cost `budget`; what the last one costs over it, the next calls have
+    /// less. False when the work is all done. The unit is about 0.1 us on an Apple M5.
+    pub fn run(&mut self, budget: u32) -> bool {
+        let mut spent = self.fit.debt;
+        while self.fit.stage != Stage::Idle {
+            if spent >= budget {
+                self.fit.debt = spent - budget;
+                return true;
+            }
+            spent += self.cost();
+            self.step();
+        }
+        false
+    }
+
+    /// What the next step costs, in [`Matcher::run`]'s unit (measured).
+    fn cost(&self) -> u32 {
+        let (nq, m) = (self.fit.nq as u32, self.fit.m as u32);
+        match self.fit.stage {
+            Stage::Idle => 0,
+            Stage::Peak => 28,
+            Stage::Grid | Stage::Previous => 25,
+            Stage::Limits => 21,
+            Stage::Start | Stage::Factor => 2,
+            Stage::Reweight => 8 + 2 * m * m,
+            Stage::Roots => 5,
+            Stage::Place => 13,
+            Stage::Judge => 13 + 5 * nq,
+            Stage::Linearize => 8 * nq,
+            Stage::Try => 6 * nq,
+        }
+    }
+
+    fn step(&mut self) {
+        let rate = self.fit.rate;
+        match self.fit.stage {
+            Stage::Idle => {}
+            Stage::Peak => {
+                self.find_peak(rate);
+                self.next_section(0);
+            }
+            Stage::Grid => {
+                self.build_grid(&self.all[self.fit.at].clone(), rate);
+                self.fit.stage = Stage::Limits;
+            }
+            Stage::Limits => {
+                self.set_limits(&self.all[self.fit.at].clone(), rate);
+                self.fit.stage = Stage::Previous;
+            }
+            Stage::Previous => self.take_previous(),
+            Stage::Start => self.next_start(),
+            Stage::Reweight => self.sk_pass(),
+            Stage::Roots => {
+                if !self.fit.roots.run(ROOT_SWEEPS) {
+                    self.fit.stage = Stage::Factor;
+                }
+            }
+            Stage::Factor => {
+                let f = &mut self.fit;
+                if !f.denominator {
+                    f.nz = factor(&f.roots, rate, &mut f.zq);
+                    f.begin_roots(true);
+                } else {
+                    f.np = factor(&f.roots, rate, &mut f.pq);
+                    f.stage = if f.nz == 0 && f.np == 0 { Stage::Start } else { Stage::Place };
+                }
+            }
+            Stage::Place => {
+                let (mut zq, mut pq, mut p) = (self.fit.zq, self.fit.pq, self.fit.p);
+                self.fit.nq = self.init_params(&mut zq, self.fit.nz, &mut pq, self.fit.np, rate, &mut p);
+                self.fit.p = p;
+                self.fit.polished = false;
+                self.fit.stage = Stage::Judge;
+            }
+            Stage::Judge => {
+                if self.consider() {
+                    self.finish_section();
+                } else if self.fit.polished {
+                    self.fit.stage = Stage::Start;
+                } else {
+                    self.begin_lm(100);
+                }
+            }
+            Stage::Linearize => self.linearize(),
+            Stage::Try => self.try_step(),
+        }
+    }
+
+    /// The finished fit's sections for input section `i`.
+    pub fn fitted(&self, i: usize) -> &[Section] {
+        &self.fit.out[i][..self.fit.counts[i]]
+    }
+
+    fn next_section(&mut self, at: usize) {
+        self.fit.at = at;
+        if at < self.n_all {
+            self.fit.stage = Stage::Grid;
+            return;
+        }
         for i in 0..MAX_SECTIONS {
-            if !used[i] {
+            if !self.fit.slots[..self.n_all].contains(&i) {
                 self.prev[i].nq = 0;
             }
         }
-        count
+        self.fit.stage = Stage::Idle;
+    }
+
+    /// The dense check grid, and the whole EQ's peak on it for the 20 dB rule.
+    fn find_peak(&mut self, rate: f64) {
+        let top = fmin(20000.0, 0.45 * rate);
+        if self.dense_rate != rate {
+            self.dense_rate = rate;
+            for k in 0..DENSE {
+                self.fd[k] = 20.0 * math::powf(top / 20.0, k as f64 / (DENSE as f64 - 1.0));
+                self.zd44[k] = C::polar(1.0, -2.0 * PI * self.fd[k] / DESIGN_RATE);
+                self.zd_r[k] = C::polar(1.0, -2.0 * PI * self.fd[k] / rate);
+            }
+        }
+        self.peak = -1e300;
+        let mut tot = [0.0; DENSE];
+        for k in 0..DENSE {
+            tot[k] = response_db_z(&self.all[..self.n_all], self.zd44[k]);
+            self.peak = fmax(self.peak, tot[k]);
+        }
+        for k in 0..DENSE {
+            self.told[k] = if tot[k] > self.peak - 20.0 { TOL_MAIN } else { TOL_DEEP };
+        }
     }
 
     fn is_main(&self, z44: C) -> bool {
@@ -553,49 +848,33 @@ impl Matcher {
         roots(p, n, r)
     }
 
-    fn fit_section(&mut self, s: &Section, index: usize, rate: f64, out: &mut [Section]) -> usize {
-        self.build_grid(s, rate);
-        // unchanged: the previous result, if it still meets the (whole EQ's) tolerance
-        if index < MAX_SECTIONS && self.prev[index].nq > 0 && self.prev[index].rate == rate && self.prev[index].design == *s {
-            let pv = self.prev[index];
+    /// The section unchanged: the previous result, if it still meets the (whole EQ's) tolerance. Nearly unchanged: the
+    /// previous result as the first start.
+    fn take_previous(&mut self) {
+        let (s, index, rate) = (self.all[self.fit.at], self.fit.slots[self.fit.at], self.fit.rate);
+        let pv = if index < MAX_SECTIONS { self.prev[index] } else { Previous::NEW };
+        let usable = pv.nq > 0 && pv.rate == rate;
+        if usable && pv.design == s {
             let mut trial = [SECTION_ONE; MAX_QUADS];
             to_sections(&pv.p, pv.nq, rate, &mut trial, &pv.dc);
             let (sc, tier) = self.score(&trial[..pv.nq]);
             if sc <= 1.0 && tier <= pv.tier {
                 self.last_worst_score = fmax(self.last_worst_score, sc);
-                out[..pv.nq].copy_from_slice(&trial[..pv.nq]);
-                return pv.nq;
+                self.fit.out[self.fit.at] = trial;
+                self.fit.counts[self.fit.at] = pv.nq;
+                self.next_section(self.fit.at + 1);
+                return;
             }
         }
         // Candidates rank by: meeting the in-band tolerance, then their tier above 20 kHz, then the in-band score.
-        let mut best_score = 1e300;
-        let mut p = [0.0; MAX_PARAMS];
-        let mut best_p = [0.0; MAX_PARAMS];
-        let mut best_dc = [false; MAX_QUADS];
-        let (mut best_nq, mut best_tier, mut extra) = (0usize, 3i32, 0);
-        let mut consider = |m: &Matcher, p: &[f64; MAX_PARAMS], nq: usize| {
-            let mut trial = [SECTION_ONE; MAX_QUADS];
-            to_sections(p, nq, rate, &mut trial, &m.dcq);
-            let (sc, tier) = m.score(&trial[..nq]);
-            let (meets, best_meets) = (sc <= 1.0, best_score <= 1.0);
-            if (meets && !best_meets)
-                || (meets == best_meets && if meets { tier < best_tier || (tier == best_tier && sc < best_score) } else { sc < best_score })
-            {
-                best_score = sc;
-                best_tier = tier;
-                best_nq = nq;
-                best_p[..1 + 4 * nq].copy_from_slice(&p[..1 + 4 * nq]);
-                best_dc = m.dcq;
-            }
-            // done when the tolerance and the tight bound above 20 kHz are met, or two more starts after the
-            // tolerance alone was
-            best_score <= 1.0
-                && (best_tier == 0 || {
-                    extra += 1;
-                    extra > 2
-                })
-        };
-        let mut done = false;
+        self.fit.best_score = 1e300;
+        self.fit.best_tier = 3;
+        self.fit.best_nq = 0;
+        self.fit.best_p = [0.0; MAX_PARAMS];
+        self.fit.best_dc = [false; MAX_QUADS];
+        self.fit.extra = 0;
+        self.fit.start = 0;
+        self.fit.stage = Stage::Start;
         let near = |a: &Section, b: &Section| {
             let mut d: f64 = 0.0;
             for i in 0..3 {
@@ -605,61 +884,85 @@ impl Matcher {
             }
             d < 0.02
         };
-        if index < MAX_SECTIONS && self.prev[index].nq > 0 && self.prev[index].rate == rate && near(&self.prev[index].design, s) {
-            let nq = self.prev[index].nq;
-            p[..1 + 4 * nq].copy_from_slice(&self.prev[index].p[..1 + 4 * nq]);
-            self.dcq = self.prev[index].dc;
-            for i in nq..2 * nq {
-                p[2 + 2 * i] = fmax(p[2 + 2 * i], self.zmin);
+        if usable && near(&pv.design, &s) {
+            self.fit.nq = pv.nq;
+            self.fit.p = pv.p;
+            self.dcq = pv.dc;
+            for i in pv.nq..2 * pv.nq {
+                self.fit.p[2 + 2 * i] = fmax(self.fit.p[2 + 2 * i], self.zmin);
             }
-            self.lm(&mut p, nq, 10);
-            done = consider(self, &p, nq);
+            self.begin_lm(10);
         }
-        let mut zq = [Quad::default(); START_QUADS];
-        let mut pq = [Quad::default(); START_QUADS];
-        let mut start = 0;
-        while start < 5 && !done {
-            let (mut nz, mut np) = (0usize, 0usize);
-            match start {
-                0 => Self::warped_start(s, rate, &mut zq, &mut nz, &mut pq, &mut np),
-                1 => self.sk_start(2, rate, &mut zq, &mut nz, &mut pq, &mut np),
-                2 => {
-                    Self::warped_start(s, rate, &mut zq, &mut nz, &mut pq, &mut np);
-                    if nz < MAX_QUADS && np < MAX_QUADS {
-                        let wn = 2.0 * rate * math::tan(PI * fmin(22050.0, 0.45 * rate) / rate);
-                        zq[nz] = Quad { w0: wn, ze: 1.0 };
-                        nz += 1;
-                        pq[np] = Quad { w0: wn, ze: 0.3 };
-                        np += 1;
-                    }
+    }
+
+    /// Takes the candidate if it is the best so far; true when no other start is needed.
+    fn consider(&mut self) -> bool {
+        let nq = self.fit.nq;
+        let mut trial = [SECTION_ONE; MAX_QUADS];
+        to_sections(&self.fit.p, nq, self.fit.rate, &mut trial, &self.dcq);
+        let (sc, tier) = self.score(&trial[..nq]);
+        let f = &mut self.fit;
+        let (meets, best_meets) = (sc <= 1.0, f.best_score <= 1.0);
+        if (meets && !best_meets)
+            || (meets == best_meets && if meets { tier < f.best_tier || (tier == f.best_tier && sc < f.best_score) } else { sc < f.best_score })
+        {
+            f.best_score = sc;
+            f.best_tier = tier;
+            f.best_nq = nq;
+            f.best_p[..1 + 4 * nq].copy_from_slice(&f.p[..1 + 4 * nq]);
+            f.best_dc = self.dcq;
+        }
+        // done when the tolerance and the tight bound above 20 kHz are met, or two more starts after the
+        // tolerance alone was
+        f.best_score <= 1.0
+            && (f.best_tier == 0 || {
+                f.extra += 1;
+                f.extra > 2
+            })
+    }
+
+    fn next_start(&mut self) {
+        let (s, rate) = (self.all[self.fit.at], self.fit.rate);
+        let start = self.fit.start;
+        self.fit.start += 1;
+        let f = &mut self.fit;
+        match start {
+            0 | 2 => {
+                Self::warped_start(&s, rate, &mut f.zq, &mut f.nz, &mut f.pq, &mut f.np);
+                if start == 2 && f.nz < MAX_QUADS && f.np < MAX_QUADS {
+                    let wn = 2.0 * rate * math::tan(PI * fmin(22050.0, 0.45 * rate) / rate);
+                    f.zq[f.nz] = Quad { w0: wn, ze: 1.0 };
+                    f.nz += 1;
+                    f.pq[f.np] = Quad { w0: wn, ze: 0.3 };
+                    f.np += 1;
                 }
-                3 => self.sk_start(4, rate, &mut zq, &mut nz, &mut pq, &mut np),
-                _ => self.sk_start(6, rate, &mut zq, &mut nz, &mut pq, &mut np),
+                if f.nz > 0 || f.np > 0 {
+                    f.stage = Stage::Place;
+                }
             }
-            start += 1;
-            if nz == 0 && np == 0 {
-                continue;
-            }
-            let nq = self.init_params(&mut zq, nz, &mut pq, np, rate, &mut p);
-            if consider(self, &p, nq) {
-                // the start alone may already do
-                break;
-            }
-            self.lm(&mut p, nq, 100);
-            done = consider(self, &p, nq);
+            1 => self.begin_sk(2),
+            3 => self.begin_sk(4),
+            4 => self.begin_sk(6),
+            _ => self.finish_section(),
         }
-        self.last_worst_score = fmax(self.last_worst_score, best_score);
-        if index < MAX_SECTIONS {
-            let pv = &mut self.prev[index];
-            pv.nq = best_nq;
-            pv.rate = rate;
-            pv.design = *s;
-            pv.p[..1 + 4 * best_nq].copy_from_slice(&best_p[..1 + 4 * best_nq]);
-            pv.dc = best_dc;
-            pv.tier = best_tier;
+    }
+
+    fn finish_section(&mut self) {
+        let f = &mut self.fit;
+        self.last_worst_score = fmax(self.last_worst_score, f.best_score);
+        if f.slots[f.at] < MAX_SECTIONS {
+            let pv = &mut self.prev[f.slots[f.at]];
+            pv.nq = f.best_nq;
+            pv.rate = f.rate;
+            pv.design = self.all[f.at];
+            pv.p[..1 + 4 * f.best_nq].copy_from_slice(&f.best_p[..1 + 4 * f.best_nq]);
+            pv.dc = f.best_dc;
+            pv.tier = f.best_tier;
         }
-        to_sections(&best_p, best_nq, rate, out, &best_dc);
-        best_nq
+        to_sections(&f.best_p, f.best_nq, f.rate, &mut f.out[f.at], &f.best_dc);
+        f.counts[f.at] = f.best_nq;
+        let next = f.at + 1;
+        self.next_section(next);
     }
 
     fn build_grid(&mut self, s: &Section, rate: f64) {
@@ -700,6 +1003,12 @@ impl Matcher {
             self.sec_top = fmax(self.sec_top, self.t[k]);
             self.w[k] = 1.0 / if self.is_main(self.zg44[k]) { TOL_MAIN } else { TOL_DEEP };
         }
+    }
+
+    fn set_limits(&mut self, s: &Section, rate: f64) {
+        let top = fmin(20000.0, 0.45 * rate);
+        let mut r = [C0; 2];
+        let one = core::slice::from_ref(s);
         self.nh = 0;
         let mut hold_top = -1e300;
         let ng = self.ng;
@@ -825,52 +1134,62 @@ impl Matcher {
     }
 
     /// Sanathanan-Koerner fit of |H|^2 = N(x) / D(x), degree m, then spectral factorisation.
-    fn sk_start(&mut self, m: usize, rate: f64, zq: &mut [Quad], nz: &mut usize, pq: &mut [Quad], np: &mut usize) {
-        let rows = self.ng + self.nh;
-        let cols = 2 * m + 1;
-        let (mut x, mut tt, mut dp) = ([0.0; GH], [0.0; GH], [0.0; GH]);
-        for k in 0..rows {
+    fn begin_sk(&mut self, m: usize) {
+        let rate = self.fit.rate;
+        let f = &mut self.fit;
+        for k in 0..self.ng + self.nh {
             let sn = math::sin(PI * fmin(self.f[k], 0.5 * rate) / rate);
-            x[k] = sn * sn;
-            tt[k] = math::powf(10.0, self.t[k] / 10.0);
-            dp[k] = 1.0;
+            f.x[k] = sn * sn;
+            f.tt[k] = math::powf(10.0, self.t[k] / 10.0);
+            f.dp[k] = 1.0;
         }
-        let (mut n, mut d) = ([0.0; 7], [0.0; 7]);
-        for _ in 0..6 {
-            // rows: s (sum n_j x^j - T sum_{j>=1} d_j x^j) = s T, s = w / (T Dp)
-            let mut b = [0.0; GH];
-            for k in 0..rows {
-                let s = self.w[k] / (tt[k] * dp[k]);
-                let mut xp = 1.0;
-                for j in 0..=m {
-                    self.a[k][j] = s * xp;
-                    if j >= 1 {
-                        self.a[k][m + j] = -s * tt[k] * xp;
-                    }
-                    xp *= x[k];
+        (f.n, f.d) = ([0.0; 7], [0.0; 7]);
+        f.m = m;
+        f.pass = 0;
+        f.stage = Stage::Reweight;
+    }
+
+    fn sk_pass(&mut self) {
+        let rows = self.ng + self.nh;
+        let f = &mut self.fit;
+        let m = f.m;
+        let cols = 2 * m + 1;
+        // rows: s (sum n_j x^j - T sum_{j>=1} d_j x^j) = s T, s = w / (T Dp)
+        let mut b = [0.0; GH];
+        for k in 0..rows {
+            let s = self.w[k] / (f.tt[k] * f.dp[k]);
+            let mut xp = 1.0;
+            for j in 0..=m {
+                self.a[k][j] = s * xp;
+                if j >= 1 {
+                    self.a[k][m + j] = -s * f.tt[k] * xp;
                 }
-                b[k] = s * tt[k];
+                xp *= f.x[k];
             }
-            let mut sol = [0.0; 13];
-            if !least_squares(&mut self.a, &mut b, rows, cols, &mut sol) {
-                break;
-            }
-            n[..=m].copy_from_slice(&sol[..=m]);
-            d[0] = 1.0;
-            for j in 1..=m {
-                d[j] = sol[m + j];
-            }
-            for k in 0..rows {
-                let (mut v, mut xp) = (0.0, 1.0);
-                for j in 0..=m {
-                    v += d[j] * xp;
-                    xp *= x[k];
-                }
-                dp[k] = f64::abs(v);
-            }
+            b[k] = s * f.tt[k];
         }
-        *nz = factor(&n, m, rate, zq);
-        *np = factor(&d, m, rate, pq);
+        let mut sol = [0.0; 13];
+        if !least_squares(&mut self.a, &mut b, rows, cols, &mut sol) {
+            f.begin_roots(false);
+            return;
+        }
+        f.n[..=m].copy_from_slice(&sol[..=m]);
+        f.d[0] = 1.0;
+        for j in 1..=m {
+            f.d[j] = sol[m + j];
+        }
+        for k in 0..rows {
+            let (mut v, mut xp) = (0.0, 1.0);
+            for j in 0..=m {
+                v += f.d[j] * xp;
+                xp *= f.x[k];
+            }
+            f.dp[k] = f64::abs(v);
+        }
+        f.pass += 1;
+        if f.pass == 6 {
+            f.begin_roots(false);
+        }
     }
 
     /// Residuals and, with `jac`, their Jacobian (into self.j) for the parameters p (nq zero and nq pole quadratics).
@@ -986,81 +1305,29 @@ impl Matcher {
         nq
     }
 
-    /// Levenberg-Marquardt from p, at most max_iter iterations.
-    fn lm(&mut self, p: &mut [f64; MAX_PARAMS], nq: usize, max_iter: usize) {
+    /// Levenberg-Marquardt from the candidate, at most max_iter iterations; then it is judged.
+    fn begin_lm(&mut self, max_iter: usize) {
+        self.fit.max_iter = max_iter;
+        self.fit.it = 0;
+        self.fit.lambda = 1e-3;
+        self.fit.polished = true;
+        self.fit.stage = Stage::Linearize;
+    }
+
+    /// The residuals at the candidate; unless it is converged, the normal equations there.
+    fn linearize(&mut self) {
+        let (p, nq) = (self.fit.p, self.fit.nq);
+        let mut r = self.fit.r;
+        let rows = self.residuals(&p, nq, &mut r, true);
         let npar = 1 + 4 * nq;
-        let mut lo = [0.0; MAX_PARAMS];
-        lo[0] = -1e300;
-        for i in 0..2 * nq {
-            lo[1 + 2 * i] = -1e300;
-            lo[2 + 2 * i] = if i < nq { 0.0 } else { self.zmin };
-        }
-        let (mut r, mut rt) = ([0.0; MAX_ROWS], [0.0; MAX_ROWS]);
-        let mut q = [0.0; MAX_PARAMS];
-        let mut rows = self.residuals(p, nq, &mut r, true);
-        let mut e = 0.0;
-        for k in 0..rows {
-            e += r[k] * r[k];
-        }
-        let mut lambda: f64 = 1e-3;
-        let mut it = 0;
-        while it < max_iter && e > 1e-6 {
-            it += 1;
-            let e0 = e;
-            let mut h = [[0.0; MAX_PARAMS]; MAX_PARAMS];
-            let mut g = [0.0; MAX_PARAMS];
-            for i in 0..npar {
-                g[i] = 0.0;
-                for k in 0..rows {
-                    g[i] += self.j[k][i] * r[k];
-                }
-                for jj in 0..=i {
-                    let mut s = 0.0;
-                    for k in 0..rows {
-                        s += self.j[k][i] * self.j[k][jj];
-                    }
-                    h[i][jj] = s;
-                    h[jj][i] = s;
-                }
+        let f = &mut self.fit;
+        f.r = r;
+        if f.it == 0 {
+            f.e = 0.0;
+            for k in 0..rows {
+                f.e += r[k] * r[k];
             }
-            let mut improved = false;
-            let mut tries = 0;
-            while tries < 8 && !improved {
-                tries += 1;
-                let mut mm = [[0.0; MAX_PARAMS + 1]; MAX_PARAMS];
-                for i in 0..npar {
-                    for jj in 0..npar {
-                        mm[i][jj] = h[i][jj] + if i == jj { lambda * (h[i][i] + 1e-12) } else { 0.0 };
-                    }
-                    mm[i][npar] = -g[i];
-                }
-                let mut step = [0.0; MAX_PARAMS];
-                if !solve(&mut mm, npar, &mut step) {
-                    lambda *= 10.0;
-                    continue;
-                }
-                for i in 0..npar {
-                    q[i] = fmax(p[i] + step[i], lo[i]);
-                }
-                self.residuals(&q, nq, &mut rt, false);
-                let mut eq = 0.0;
-                for k in 0..rows {
-                    eq += rt[k] * rt[k];
-                }
-                if eq < e && f64::is_finite(eq) {
-                    p[..npar].copy_from_slice(&q[..npar]);
-                    e = eq;
-                    lambda = fmax(lambda / 3.0, 1e-9);
-                    improved = true;
-                } else {
-                    lambda *= 10.0;
-                }
-            }
-            if !improved {
-                break;
-            }
-            let before = e0;
-            rows = self.residuals(p, nq, &mut r, true);
+        } else {
             // converged: in-band errors within a third of their tolerance and no constraint active, or less than 0.1%
             // progress
             let (mut worst_band, mut worst_rest): (f64, f64) = (0.0, 0.0);
@@ -1079,26 +1346,90 @@ impl Matcher {
             for i in 0..nq {
                 worst_rest = fmax(worst_rest, r[rows - nq + i].abs());
             }
-            if (worst_band < 0.7 && worst_rest == 0.0) || e > 0.999 * before {
-                break;
+            if (worst_band < 0.7 && worst_rest == 0.0) || f.e > 0.999 * f.before {
+                f.stage = Stage::Judge;
+                return;
             }
+        }
+        if !(f.it < f.max_iter && f.e > 1e-6) {
+            f.stage = Stage::Judge;
+            return;
+        }
+        f.it += 1;
+        f.before = f.e;
+        f.h = [[0.0; MAX_PARAMS]; MAX_PARAMS];
+        f.g = [0.0; MAX_PARAMS];
+        // Row by row, so that the inner loop runs along memory; each sum still adds its rows in order.
+        for k in 0..rows {
+            let row = &self.j[k];
+            for i in 0..npar {
+                f.g[i] += row[i] * r[k];
+                for jj in 0..=i {
+                    f.h[i][jj] += row[i] * row[jj];
+                }
+            }
+        }
+        for i in 0..npar {
+            for jj in 0..i {
+                f.h[jj][i] = f.h[i][jj];
+            }
+        }
+        f.tries = 0;
+        f.stage = Stage::Try;
+    }
+
+    /// One damped step from the candidate, kept if it is better; at most eight per linearization.
+    fn try_step(&mut self) {
+        let nq = self.fit.nq;
+        let npar = 1 + 4 * nq;
+        let f = &mut self.fit;
+        f.tries += 1;
+        if f.tries == 8 {
+            f.stage = Stage::Judge; // unless this one is better
+        }
+        let mut mm = [[0.0; MAX_PARAMS + 1]; MAX_PARAMS];
+        for i in 0..npar {
+            for jj in 0..npar {
+                mm[i][jj] = f.h[i][jj] + if i == jj { f.lambda * (f.h[i][i] + 1e-12) } else { 0.0 };
+            }
+            mm[i][npar] = -f.g[i];
+        }
+        let mut step = [0.0; MAX_PARAMS];
+        if !solve(&mut mm, npar, &mut step) {
+            f.lambda *= 10.0;
+            return;
+        }
+        let mut q = f.p;
+        q[0] = fmax(f.p[0] + step[0], -1e300);
+        for i in 0..2 * nq {
+            q[1 + 2 * i] = fmax(f.p[1 + 2 * i] + step[1 + 2 * i], -1e300);
+            q[2 + 2 * i] = fmax(f.p[2 + 2 * i] + step[2 + 2 * i], if i < nq { 0.0 } else { self.zmin });
+        }
+        let mut rt = [0.0; MAX_ROWS];
+        let rows = self.residuals(&q, nq, &mut rt, false);
+        let mut eq = 0.0;
+        for k in 0..rows {
+            eq += rt[k] * rt[k];
+        }
+        let f = &mut self.fit;
+        if eq < f.e && f64::is_finite(eq) {
+            f.p = q;
+            f.e = eq;
+            f.lambda = fmax(f.lambda / 3.0, 1e-9);
+            f.stage = Stage::Linearize;
+        } else {
+            f.lambda *= 10.0;
         }
     }
 }
 
-/// Roots in x of a polynomial (increasing powers) moved off (0, 1) where they change the sign (adjacent pairs to a
+/// Roots in x of a polynomial moved off (0, 1) where they change the sign (adjacent pairs to a
 /// double root at their midpoint, a lone one to 1), then each mapped to its left-half-plane analog root at rate.
-fn factor(c: &[f64; 7], m: usize, rate: f64, q: &mut [Quad]) -> usize {
-    let mut desc = [0.0; 7];
-    for j in 0..=m {
-        desc[j] = c[m - j];
-    }
-    let mut r = [C0; 6];
-    let n = roots(&desc, m, &mut r);
+fn factor(r: &Roots, rate: f64, q: &mut [Quad]) -> usize {
     let mut kept = [C0; 6];
     let mut inside = [0.0; 6];
     let (mut nk, mut ni) = (0, 0);
-    for x in &r[..n] {
+    for x in &r.z[..r.n] {
         if x.im == 0.0 && x.re > 0.0 && x.re < 1.0 {
             inside[ni] = x.re;
             ni += 1;
