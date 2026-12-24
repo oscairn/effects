@@ -156,7 +156,10 @@ impl<K: Kernel + Send> Effect for Fx<K> {
 }
 
 fn make<K: Kernel + Send + 'static>(rate: f64) -> Box<dyn Effect> {
-    Box::new(Fx::<K> { framed: Framed::new(rate, [0.0; MAX_PARAMS]), memory: vec![0.0; K::memory(rate)] })
+    let mut memory = vec![0.0; K::memory(rate)];
+    // Every page touched here, on the main thread: a kernel need not clear a long line before it first writes there.
+    std::hint::black_box(&mut memory).fill(0.0);
+    Box::new(Fx::<K> { framed: Framed::new(rate, [0.0; MAX_PARAMS]), memory })
 }
 fn bytes<K: Kernel + Send + 'static>(rate: f64) -> u64 {
     (std::mem::size_of::<Fx<K>>() + 4 * K::memory(rate)) as u64
