@@ -9,8 +9,8 @@ line per parameter). No two package versions shipped the same plugin version, so
 Plugin versions by package version (0.1.0 and 0.1.1 read from the C++ sources' version strings, the others from each
 release's oscairn-release.json; they have no builds left, so no digests):
 
-| Package | reverb | eq | delay | dynamics | tremolo-rotary | chorus | amp-chain | org.oscairn.delay | org.oscairn.rotary |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Package | reverb | eq | delay | dynamics | tremolo-rotary | chorus | amp-chain | org.oscairn.delay | org.oscairn.rotary | vocoder |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0.1.0 | 0.5.0 | 0.1.0 | 0.1.0 | 0.2.0 | | | | | |
 | 0.1.1 | 0.5.1 | 0.1.1 | 0.1.1 | 0.2.1 | | | | | |
 | 0.2.0 | 0.5.2 | 0.1.2 | 0.2.0 | 0.2.2 | 0.2.0 | | | | |
@@ -26,6 +26,7 @@ release's oscairn-release.json; they have no builds left, so no digests):
 | 0.5.2 | 0.9.1 | 0.3.1 | 0.4.1 | 0.5.1 | 0.4.1 | 0.4.1 | 0.4.1 | 0.3.1 | 0.3.1 |
 | 0.6.0 | 0.10.0 | 0.4.0 | 0.5.0 | 0.6.0 | 0.5.0 | 0.5.0 | 0.5.0 | 0.4.0 | 0.4.0 |
 | 0.6.1 | 0.10.1 | 0.4.1 | 0.5.1 | 0.6.1 | 0.5.1 | 0.5.1 | 0.5.1 | 0.4.1 | 0.4.1 |
+| 0.7.1 | 0.11.0 | 0.5.0 | 0.6.0 | 0.7.0 | 0.6.0 | 0.6.0 | 0.6.0 | 0.5.0 | 0.5.0 | 0.1.1 |
 
 Per plugin: `default.state` (nothing changed), then non-default states. Reverb has
 `mode-N.state` for every mode that version has (Mode set, plus two of the mode's parameters
@@ -54,5 +55,9 @@ nearest later version loaded into that build and saved again (the 0.3.8 states i
 mode 2). The `.render` files come from `effects-compare render` on the same build; the
 package 0.3.8's, redone that way, came out byte for byte as they were. The 0.3.9 states are the
 0.3.8 states byte for byte (0.3.9 saves the same text).
+
+The package 0.7.1 states are the 0.6.1 states loaded into 0.7.1's published macOS arm64 build and saved again (its
+binary state), with `.render` files from that build. The vocoder, first published in 0.7.1, has only `default.state`
+(saved from the defaults).
 
 When a version is published, add its directory the same way and keep the older ones.

@@ -108,6 +108,8 @@ fn states_saved_by_published_versions_open_in_this_build() {
                 let Ok(mut h) = Harness::new(&clap_entry, &CString::new(id).unwrap(), 48000.0, 4096) else { continue };
                 assert!(h.load(&bytes), "{}", file.display());
                 let mut mode = 0;
+                // Plugins with no Mode parameter (1): every state with a digest is checked against it.
+                let modeless = ["org.oscairn.delay", "org.oscairn.rotary", "org.oscairn.effects.vocoder"].contains(&id);
                 if let Some(t) = text {
                     for line in t.lines().skip(1) {
                         let (k, v) = line.split_once('=').unwrap();
@@ -117,7 +119,7 @@ fn states_saved_by_published_versions_open_in_this_build() {
                             mode = v as u32;
                         }
                     }
-                } else if id != "org.oscairn.delay" && id != "org.oscairn.rotary" {
+                } else if !modeless {
                     mode = value(&h, 1) as u32;
                 }
                 let out = render(&mut h);
@@ -131,7 +133,7 @@ fn states_saved_by_published_versions_open_in_this_build() {
                 assert!(fresh.load(&bytes));
                 assert_eq!(render(&mut again), render(&mut fresh), "{} round trip", file.display());
                 let digest = file.with_extension("render");
-                if !digest.exists() || (id != "org.oscairn.delay" && id != "org.oscairn.rotary" && !PORTED.contains(&(id, mode))) {
+                if !digest.exists() || (!modeless && !PORTED.contains(&(id, mode))) {
                     continue;
                 }
                 let want: Vec<f64> = std::fs::read_to_string(&digest).unwrap().split_whitespace().map(|w| w.parse().unwrap()).collect();
@@ -146,5 +148,5 @@ fn states_saved_by_published_versions_open_in_this_build() {
     }
     eprintln!("{opened} states opened, {rendered} renders matched");
     assert!(opened > 0);
-    assert_eq!(rendered, 341);
+    assert_eq!(rendered, 370);
 }
