@@ -150,7 +150,7 @@ pub const ENCLOSURE_FIELDS: [&str; 23] = [
 ];
 
 /// Every allowed field of `cabinet.laws` (all optional: what a file leaves out is [`Laws::NEUTRAL`]'s).
-pub const LAWS_FIELDS: [&str; 11] = [
+pub const LAWS_FIELDS: [&str; 12] = [
     "tone_high_hz",
     "tone_high_db",
     "tone_low_hz",
@@ -159,6 +159,7 @@ pub const LAWS_FIELDS: [&str; 11] = [
     "tone_whole_steps",
     "drive_in_db",
     "drive_out_db",
+    "drive_even",
     "horn_up_rate",
     "horn_up_damping",
     "horn_up_kick",
@@ -759,11 +760,15 @@ fn parse_laws(x: &Value) -> Result<Laws, String> {
             }
         }
     }
-    for (key, into) in [("drive_in_db", &mut laws.drive_in_db), ("drive_out_db", &mut laws.drive_out_db)] {
+    for (key, min, max, into) in [
+        ("drive_in_db", -48.0, 48.0, &mut laws.drive_in_db),
+        ("drive_out_db", -48.0, 48.0, &mut laws.drive_out_db),
+        ("drive_even", -1.0, 1.0, &mut laws.drive_even),
+    ] {
         if let Some(v) = l.get(key) {
             let a = v.as_array().filter(|a| a.len() == 11).ok_or_else(|| format!("`cabinet.laws.{key}` is not an array of 11 numbers"))?;
             for (i, cell) in a.iter().enumerate() {
-                into[i] = number(cell, &format!("cabinet.laws.{key}[{i}]"), -48.0, 48.0)?;
+                into[i] = number(cell, &format!("cabinet.laws.{key}[{i}]"), min, max)?;
             }
         }
     }

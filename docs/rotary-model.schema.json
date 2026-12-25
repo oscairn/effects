@@ -259,6 +259,7 @@
         "tone_whole_steps": { "description": "Truncate the shelf steps to whole ones.", "type": "boolean" },
         "drive_in_db": { "description": "Gain into the drive curve at Drive 0, 0.1 ... 1.0, dB.", "type": "array", "minItems": 11, "maxItems": 11, "items": { "type": "number", "minimum": -48, "maximum": 48 } },
         "drive_out_db": { "description": "Gain out of the drive curve at Drive 0, 0.1 ... 1.0, dB.", "type": "array", "minItems": 11, "maxItems": 11, "items": { "type": "number", "minimum": -48, "maximum": 48 } },
+        "drive_even": { "description": "Even harmonics at Drive 0, 0.1 ... 1.0: how much of the input's magnitude to the power 1.25 is added to it before the band filters. Not used with a preamp (pre_drive_power).", "type": "array", "minItems": 11, "maxItems": 11, "items": { "type": "number", "minimum": -1, "maximum": 1 } },
         "horn_up_rate": { "description": "The horn speeding up: natural frequency times the Horn Accel time, rad.", "type": "number", "minimum": 0.01, "maximum": 10 },
         "horn_up_damping": { "description": "The horn speeding up: the speed's change lost per radian.", "type": "number", "minimum": 0, "maximum": 5 },
         "horn_up_kick": { "description": "The horn speeding up: its first change, as a fraction of the rate times the speed it leaves.", "type": "number", "minimum": 0, "maximum": 5 }
