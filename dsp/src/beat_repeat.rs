@@ -363,8 +363,8 @@ impl<const MEASURED: bool> Kernel for BeatRepeat<MEASURED> {
         }
     }
     fn quiet_seconds(&self) -> f64 {
-        // A cycle is a beat at most, 3 s at the slowest tempo.
-        3.1
+        // Backwards, a repeat reads as far back as the line goes.
+        LONGEST / DESIGN_RATE + 0.1
     }
     fn at_rest(&self) -> bool {
         !self.frozen
@@ -487,5 +487,34 @@ mod tests {
     fn off_is_the_sound_itself() {
         let out = run::<YamahaBeatRepeat>(44100.0, 9600, |_| with(&[(REPEAT, 0.0), (MIX, 0.0), (OUTPUT_LEVEL, 12.0)]), ramp);
         assert!(out.iter().enumerate().all(|(n, y)| y[0] == ramp(n)));
+    }
+
+    /// A click 1.9 s before a cycle that runs backwards comes 1.9 s into it, 3.8 s after it was played.
+    #[test]
+    fn a_slow_backward_repeat_is_not_cut_off() {
+        fn check<K: Kernel>() {
+            let rate = 44100.0;
+            let mut memory = vec![0.0; K::memory(rate)];
+            let mut framed = crate::block::Framed::<K>::new(rate, with(&[(LENGTH, 127.0), (PLAY_SPEED, -1.0)]));
+            framed.initialize(&mut memory);
+            // A beat is 3 s at 20 BPM.
+            let click = (1.1 * rate) as usize / BLOCK;
+            let mut heard = 0.0f32;
+            for b in 0..(6.0 * rate) as usize / BLOCK {
+                let mut l = [if b == click { 1.0 } else { 0.0 }; BLOCK];
+                let mut r = l;
+                framed.run(20.0, &mut memory, None, &mut l, &mut r);
+                if b > click + 1 {
+                    heard = l.iter().fold(heard, |a, x| a.max(x.abs()));
+                    // The host stops calling a plugin whose tail is over.
+                    if !framed.tail() {
+                        break;
+                    }
+                }
+            }
+            assert!(heard > 0.5, "{}: {heard}", core::any::type_name::<K>());
+        }
+        check::<YamahaBeatRepeat>();
+        check::<OscairnBeatRepeat>();
     }
 }

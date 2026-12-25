@@ -335,7 +335,14 @@ impl<const VARIATION: bool> Kernel for MultiFx<VARIATION> {
     }
 
     fn process(&mut self, params: &[f32; MAX_PARAMS], _tempo: f64, memory: &mut [f32], left: &mut [f32; BLOCK], right: &mut [f32; BLOCK]) {
+        let was_off = self.echo == Echo::Off;
         self.update(params);
+        if was_off && self.echo != Echo::Off {
+            // The line still holds what it did when the delay was switched off.
+            memory[..self.line_len].fill(0.0);
+            self.loop_low = [0.0; 2];
+            self.loop_high = 0.0;
+        }
         if !self.settled {
             self.glide();
         }

@@ -88,11 +88,13 @@ impl<'a> LineBuf<'a> {
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Ramp {
     pub(crate) v: f64,
+    target: f64,
     step: f64,
     left: i32,
 }
 impl Ramp {
     pub(crate) fn to(&mut self, t: f64, n: i32, now: bool) {
+        self.target = t;
         if now {
             self.v = t;
             self.left = 0;
@@ -104,8 +106,9 @@ impl Ramp {
     #[inline]
     pub(crate) fn next(&mut self) -> f64 {
         if self.left > 0 {
-            self.v += self.step;
             self.left -= 1;
+            // The steps' rounding adds up: the last one is the target itself.
+            self.v = if self.left == 0 { self.target } else { self.v + self.step };
         }
         self.v
     }
@@ -120,9 +123,11 @@ impl Ramp {
     }
     /// `n` samples on at once.
     pub(crate) fn advance(&mut self, n: i32) {
-        let n = n.min(self.left);
-        self.v += self.step * n as f64;
-        self.left -= n;
+        if self.left > 0 {
+            let n = n.min(self.left);
+            self.left -= n;
+            self.v = if self.left == 0 { self.target } else { self.v + self.step * n as f64 };
+        }
     }
 }
 
@@ -184,4 +189,26 @@ impl FirstOrder {
 /// C's roundf: halves away from zero.
 pub(crate) fn round_f32(x: f32) -> f32 {
     math::round(x as f64) as f32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Some kernels swap what they play when a ramp reads exactly 0.
+    #[test]
+    fn a_ramp_ends_on_its_target() {
+        for n in 1..=960 {
+            for (from, to) in [(1.0, 0.0), (0.0, 1.0), (0.3, 0.7)] {
+                let mut ramp = Ramp::default();
+                ramp.to(from, n, true);
+                ramp.to(to, n, false);
+                let mut at_once = ramp;
+                (0..n).for_each(|_| _ = ramp.next());
+                at_once.advance(n / 2);
+                at_once.advance(n);
+                assert_eq!((ramp.v, at_once.v), (to, to), "{n} frames from {from}");
+            }
+        }
+    }
 }

@@ -141,6 +141,16 @@ fn auto_synth_stands_still_without_depth() {
     assert!(gain_db::<OscairnAutoSynth>(44100.0, 1000.0, still).abs() < 0.1);
 }
 
+/// At Speed 0 a saw stands where it jumps, and is heard all the same.
+#[test]
+fn auto_synth_sounds_at_speed_0() {
+    for wave in 0..4 {
+        let p = with(SYNTH, &[(0, 0.0), (1, wave as f32), (2, 0.0), (8, 0.0)]);
+        assert!(gain_db::<YamahaAutoSynth>(44100.0, 1000.0, p).abs() < 0.1, "{wave}");
+        assert!(gain_db::<OscairnAutoSynth>(44100.0, 1000.0, p).abs() < 0.1, "{wave}");
+    }
+}
+
 /// An octave on, a spiral is where it was: the level of a sine goes round once a second at 1 Hz.
 #[test]
 fn a_spiral_returns_every_octave() {

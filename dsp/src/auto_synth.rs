@@ -251,8 +251,12 @@ impl<V: Voice> Kernel for AutoSynth<V> {
             self.cuts.step();
             let (phase, step) = (self.swing.phase, self.swing.step.v);
             let length = self.swing.next(V::POINTS);
-            // How far the saw is from its jump, against the fade.
-            let near = if V::FADE > 0.0 && self.swing.saw() { (phase.min(1.0 - phase) / (step * V::FADE * self.rate).clamp(1e-9, 0.1)).min(1.0) } else { 1.0 };
+            // How far the saw is from its jump, against the fade; one that stands still never jumps.
+            let near = if V::FADE > 0.0 && step > 0.0 && self.swing.saw() {
+                (phase.min(1.0 - phase) / (step * V::FADE * self.rate).clamp(1e-9, 0.1)).min(1.0)
+            } else {
+                1.0
+            };
             let pulse = self.pulse.next(V::POINTS);
             self.pulse_level += self.ease * (pulse - self.pulse_level);
             let (inverse, pulse_depth) = (self.inverse.next(), self.pulse_depth.next());
