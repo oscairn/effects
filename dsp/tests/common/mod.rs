@@ -30,6 +30,7 @@ fn laws(v: &Value) -> Laws {
         tone_whole_steps: v["tone_whole_steps"].as_bool().unwrap(),
         drive_in_db: arr(&v["drive_in_db"]),
         drive_out_db: arr(&v["drive_out_db"]),
+        drive_even: v.get("drive_even").map_or([0.0; 11], arr),
         horn_up_rate: f(v, "horn_up_rate"),
         horn_up_damping: f(v, "horn_up_damping"),
         horn_up_kick: f(v, "horn_up_kick"),

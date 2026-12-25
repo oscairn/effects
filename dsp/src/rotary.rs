@@ -221,10 +221,11 @@ pub struct Cabinet {
 /// 1 (linear between), the drum's and the horn's gains as powers of ten and the high and low shelves' steps over 64;
 /// the gains are taken against their value at step 64, where the cabinet's gains were measured, and the steps are
 /// truncated to whole ones when `tone_whole_steps`. Drive: the gain into the curve and the gain out of it, in dB, at
-/// Drive 0, 0.1 ... 1.0, linear between. The horn speeding up: a second-order rise toward the target, stopped there,
-/// its natural frequency times the Horn Accel time (rad) `horn_up_rate`, its damping (the speed's change lost per
-/// radian) `horn_up_damping`, and the speed's change when it starts as a fraction of the rate times the speed it
-/// leaves (none from Stop) `horn_up_kick`.
+/// Drive 0, 0.1 ... 1.0, linear between; `drive_even` at the same points is how much of the input's magnitude (to the
+/// power 1.25) is added to it before the band filters, which makes even harmonics alone (not used with a preamp). The
+/// horn speeding up: a second-order rise toward the target, stopped there, its natural frequency times the Horn Accel
+/// time (rad) `horn_up_rate`, its damping (the speed's change lost per radian) `horn_up_damping`, and the speed's
+/// change when it starts as a fraction of the rate times the speed it leaves (none from Stop) `horn_up_kick`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Laws {
     pub tone_high_hz: f64,
@@ -235,6 +236,7 @@ pub struct Laws {
     pub tone_whole_steps: bool,
     pub drive_in_db: [f64; 11],
     pub drive_out_db: [f64; 11],
+    pub drive_even: [f64; 11],
     pub horn_up_rate: f64,
     pub horn_up_damping: f64,
     pub horn_up_kick: f64,
@@ -252,6 +254,7 @@ impl Laws {
         tone_whole_steps: false,
         drive_in_db: [0.0; 11],
         drive_out_db: [0.0; 11],
+        drive_even: [0.0; 11],
         horn_up_rate: 1.0,
         horn_up_damping: 0.0,
         horn_up_kick: 1.0,
@@ -652,13 +655,18 @@ impl Rotary {
         let (horn_norm, drum_norm) = (1.0 / (horn_gain * DRIVE_SLOPE), 1.0 / (drum_gain * DRIVE_SLOPE));
         // The VCM drive law: the curve always in the path, before the band filters, Drive (times its trim) setting
         // the gain into it and the gain out of it from the measured tables; a quiet signal comes out at their product.
-        let vcm_law = |d: f32| {
+        let at_drive = |t: &[f64; 11], d: f32| {
             let x = (d as f64).clamp(0.0, 1.0) * 10.0;
             let i = (x as usize).min(9);
-            let f = x - i as f64;
-            let db = |t: &[f64; 11]| t[i] + f * (t[i + 1] - t[i]);
-            (math::powf(10.0, db(&laws.drive_in_db) / 20.0) as f32, math::powf(10.0, db(&laws.drive_out_db) / 20.0) as f32)
+            t[i] + (x - i as f64) * (t[i + 1] - t[i])
         };
+        let vcm_law = |d: f32| {
+            let gain = |t: &[f64; 11]| math::powf(10.0, at_drive(t, d) / 20.0) as f32;
+            (gain(&laws.drive_in_db), gain(&laws.drive_out_db))
+        };
+        // The even harmonics' share: none for a model without them, which leaves the preamp's path out.
+        let has_even = laws.drive_even != [0.0; 11];
+        let even = at_drive(&laws.drive_even, self.cur[DRIVE] as f32) as f32;
         let (vcm_horn, vcm_drum) = (vcm_law(horn_drive), vcm_law(drum_drive));
         // The reciprocals of each band's ceilings, above and below.
         let ceiling = |c: Option<&Cabinet>, horn: bool| {
@@ -770,6 +778,10 @@ impl Rotary {
                         let g = (pre * math::powff(level, pre_power)).min(63.9);
                         let out = pre_out * env * math::powff(level, pre_expand) / (g * pre_fundamental(g));
                         self.pre_drive.run(x, |z| soft(g * z / env, (1.0, 1.0)) * out) as f64
+                    } else if has_even {
+                        // (its constant part goes in the cabinet's high-pass)
+                        let bend = |z: f32| z + even * z.abs() * math::sqrtf(math::sqrtf(z.abs()));
+                        self.pre_drive.run(mono as f32, bend) as f64
                     } else {
                         mono
                     };
