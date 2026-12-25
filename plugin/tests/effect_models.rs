@@ -1353,6 +1353,79 @@ fn slice10_chorus_builtin_models_select_without_yamaha_and_stay_allocation_free(
     }
 }
 
+/// The item chosen on a plugin that is not processing, before or after activation, is the one that plays, whatever main
+/// thread calls and restarts come before the next block.
+#[test]
+fn a_choice_made_while_not_processing_stays() {
+    for spec in ALL_BRIDGE_SPECS {
+        let picker = if spec.plugin_id == TREMOLO_SPEC.plugin_id { TREMOLO_ROTARY_TREMOLO_PICKER_ID } else { DEFAULT_MODEL_PICKER_ID };
+        let items = shipped_yamaha_bridge_items(spec);
+        for item in &items {
+            for active in [true, false] {
+                let what = format!("{}, active: {active}", item.id);
+                let h = Draft5EffectHost::new(spec.plugin_id, items.clone());
+                // SAFETY: the plugin's own functions, on this thread, in the order CLAP asks for.
+                let (stop, restart) = unsafe {
+                    let p = &*h.plugin;
+                    (
+                        || {
+                            p.stop_processing.unwrap()(p);
+                            if !active {
+                                p.deactivate.unwrap()(p);
+                            }
+                        },
+                        || {
+                            if active {
+                                p.deactivate.unwrap()(p);
+                            }
+                            assert!(p.activate.unwrap()(p, 48000.0, 1, 4096) && p.start_processing.unwrap()(p));
+                        },
+                    )
+                };
+                stop();
+                h.set_item(picker, spec.format, Some(&make_oscairn_item(item))).unwrap();
+                let chosen = Some((item.id.clone(), item.sha256.clone()));
+                h.on_main_thread();
+                assert_eq!(h.get_item(picker), chosen, "{what}, after a main-thread call");
+                restart();
+                h.on_main_thread();
+                assert_eq!(h.get_item(picker), chosen, "{what}, after a restart");
+                let got = render_draft5(&h, 1024);
+                h.on_main_thread();
+                assert_eq!(h.get_item(picker), chosen, "{what}, after playing");
+                let want = Draft5EffectHost::new(spec.plugin_id, items.clone());
+                want.set_item(picker, spec.format, Some(&make_oscairn_item(item))).unwrap();
+                assert_eq!(got, render_draft5(&want, 1024), "{what}: another model plays");
+            }
+        }
+    }
+}
+
+/// A choice waiting for the audio thread is not lost to a main-thread call, and a Type set after it wins.
+#[test]
+fn a_waiting_choice_survives_a_main_thread_call_and_yields_to_a_later_type() {
+    let items = shipped_yamaha_bridge_items(&REVERB_SPEC);
+    let plate = items.iter().find(|i| i.id == "org.oscairn.reverb.yamaha-hd-plate").unwrap();
+    let h = Draft5EffectHost::new(REVERB_SPEC.plugin_id, items.clone());
+    h.set_item(DEFAULT_MODEL_PICKER_ID, REVERB_MODEL_FORMAT, Some(&make_oscairn_item(plate))).unwrap();
+    h.on_main_thread();
+    assert_eq!(h.get_item(DEFAULT_MODEL_PICKER_ID), Some((plate.id.clone(), plate.sha256.clone())));
+
+    let mut later = Harness::new(&clap_entry, c"org.oscairn.effects.reverb", 48000.0, 4096).unwrap();
+    // SAFETY: the item-choice table of a live plugin, called with valid strings and one item on the main thread.
+    unsafe {
+        let choice = later.extension::<OscairnPluginItemChoice>(OSCAIRN_EXT_ITEM_CHOICE.to_bytes_with_nul()).unwrap();
+        let (picker, ty) = (CString::new(DEFAULT_MODEL_PICKER_ID).unwrap(), CString::new(REVERB_MODEL_FORMAT).unwrap());
+        assert!(choice.set_item.unwrap()(later.plugin(), picker.as_ptr(), ty.as_ptr(), &make_oscairn_item(plate), null_mut(), 0));
+    }
+    let (mut i, mut o) = (vec![vec![0.0f32; 64]; 2], vec![vec![0.0f32; 64]; 2]);
+    later.process(&mut i, &mut o, &[oscairn_plugin::testing::Send::Param { time: 0, id: TYPE_PARAM_ID, value: 1.0 }]);
+    later.main_thread();
+    let saved = later.save().unwrap();
+    let pos = saved.windows(STATE_MODEL_MAGIC.len()).position(|w| w == STATE_MODEL_MAGIC).unwrap();
+    assert_eq!(decode_state_model_body(&saved[pos..]).unwrap().unwrap().effect_type, 1);
+}
+
 /// Every `(item id, Type, built-in id)`: the item selects, saves and loads, clearing it leaves the Type's built-in model,
 /// and neither allocates on the audio thread.
 fn models_select_save_and_stay_allocation_free(spec: &BridgeFormatSpec, rows: &[(&str, u32, &str)]) {

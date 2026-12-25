@@ -80,7 +80,7 @@ impl LrDelay {
         if !self.designed || g != self.damp_l.g {
             self.designed = true;
             self.damp_l.design(g, rate);
-            self.damp_r.design(g, rate);
+            self.damp_r.copy_design(&self.damp_l);
         }
         self.out_l.set_length(ms_line_seconds(last[lr::TIME_L] as f64) * rate);
         self.line_l.tap.set_length(ms_line_seconds(last[lr::FB_TIME_1] as f64) * rate - self.damp_l.k as f64);

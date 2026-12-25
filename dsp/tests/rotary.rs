@@ -495,3 +495,31 @@ fn set_model_switches_the_active_voicing() {
     rotary.set_model(models[0]);
     assert_ne!(render(&mut rotary, &mut memory, &p, 700.0, 0.5), last, "the two models render alike");
 }
+
+#[test]
+fn the_crossover_glides_as_fast_as_the_other_controls() {
+    // The horn alone, so a 1.5 kHz tone (between the two crossovers) falls in level when the crossover passes it.
+    // Its period is 32 frames, so each render goes on where the last one stopped.
+    let level = |out: &[f32]| (out.iter().map(|x| (*x as f64).powi(2)).sum::<f64>() / out.len() as f64).sqrt();
+    let mut p = horn_only();
+    let settled = |hz: f32| {
+        let (mut rotary, mut memory) = setup();
+        let mut p = horn_only();
+        p[CROSSOVER] = hz;
+        level(&render(&mut rotary, &mut memory, &p, 1500.0, 0.5)[12000..])
+    };
+    let (low, high) = (settled(800.0), settled(2000.0));
+    assert!(high < 0.6 * low, "{high} against {low}");
+    let (mut rotary, mut memory) = setup();
+    render(&mut rotary, &mut memory, &p, 1500.0, 0.5);
+    p[CROSSOVER] = 2000.0;
+    // 30 ms: the 20 ms glide and the filters' settling.
+    let glide = render(&mut rotary, &mut memory, &p, 1500.0, 0.03);
+    let after = level(&render(&mut rotary, &mut memory, &p, 1500.0, 0.1));
+    assert!((after / high - 1.0).abs() < 0.02, "30 ms after the change: {after}, settled {high}");
+    // No click: no step larger than the tone's own at its full level.
+    let step = |x: &[f32]| x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max);
+    let (mut rotary, mut memory) = setup();
+    let steady = step(&render(&mut rotary, &mut memory, &horn_only(), 1500.0, 0.5)[12000..]);
+    assert!(step(&glide) <= 1.05 * steady, "a step of {} in the glide, {steady} before it", step(&glide));
+}

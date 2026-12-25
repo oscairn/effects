@@ -212,6 +212,10 @@ impl Damping {
         self.hist = [0.0; 2 * DAMP_LEN];
         self.at = 0;
     }
+    /// `other`'s design, without solving for it again.
+    pub(crate) fn copy_design(&mut self, other: &Damping) {
+        (self.h, self.k, self.g, self.two_tap) = (other.h, other.k, other.g, other.two_tap);
+    }
     pub(crate) fn design(&mut self, coefficient: f64, rate: f64) {
         self.g = coefficient;
         self.two_tap = rate == DESIGN_RATE;
@@ -436,7 +440,7 @@ impl<M: CrossMode> CrossCore<M> {
         if !self.designed || g != self.damp_a.g {
             self.designed = true;
             self.damp_a.design(g, rate);
-            self.damp_b.design(g, rate);
+            self.damp_b.copy_design(&self.damp_a);
         }
         let e = M::EQ;
         self.eq_out.set(last[e] as f64, last[e + 1] as f64, last[e + 2] as f64, last[e + 3] as f64, rate);

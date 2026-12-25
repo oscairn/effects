@@ -15,7 +15,7 @@ use oscairn_effects_dsp::{
     dynamics, enhancer, ensemble, envelope_ring, eqs, flanger, high_gain_head, isolator, lead_stack, level_comp, lofi, mid_side, mini_filter, modulated_drive,
     monotank, multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate, presence, rev_x_hall,
     rev_x_room, reverb1, reverb2, ring_modulator, scooped_combo, shimmer, slice, spiral, stereo_optimizer, stereo_preamp, talking, tank, tech_modulation,
-    tremolo_rotary, turntable, two_channel_combo, vinyl_break, vocoder, wah, wave_folder, Kernel, MAX_PARAMS,
+    tremolo_rotary, turntable, two_channel_combo, vinyl_break, vocoder, wah, wave_folder, Kernel, BLOCK, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -156,7 +156,10 @@ impl<K: Kernel + Send> Effect for Fx<K> {
 }
 
 fn make<K: Kernel + Send + 'static>(rate: f64) -> Box<dyn Effect> {
-    Box::new(Fx::<K> { framed: Framed::new(rate, [0.0; MAX_PARAMS]), memory: vec![0.0; K::memory(rate)] })
+    let mut memory = vec![0.0; K::memory(rate)];
+    // Every page touched here, on the main thread: a kernel need not clear a long line before it first writes there.
+    std::hint::black_box(&mut memory).fill(0.0);
+    Box::new(Fx::<K> { framed: Framed::new(rate, [0.0; MAX_PARAMS]), memory })
 }
 fn bytes<K: Kernel + Send + 'static>(rate: f64) -> u64 {
     (std::mem::size_of::<Fx<K>>() + 4 * K::memory(rate)) as u64
@@ -839,6 +842,11 @@ impl ModeItemChoiceBridge {
         self.active.store(active, Ordering::Release);
     }
 
+    /// Main thread: a choice waits for the audio thread, so the main-thread state is newer than the plugin's.
+    fn has_pending(&self) -> bool {
+        !self.pending.load(Ordering::Acquire).is_null()
+    }
+
     /// Main thread: clear any unconsumed pending update and reclaim retired nodes.
     pub(crate) fn clear_pending(&self) {
         let prev = self.pending.swap(null_mut(), Ordering::AcqRel);
@@ -936,6 +944,24 @@ impl<C: Category> ModeFx<C> {
     fn default_model() -> &'static ModelEntry {
         C::PARAMS.iter().find(|p| p.id == MODE_PARAM_ID).and_then(|p| Self::model_by_legacy_mode(p.default.round() as u32)).unwrap_or(&C::MODELS[0])
     }
+    /// Take a choice published by `set_item`: its kernel, its values, and Type and Mode as the host reads them. False
+    /// when none waits.
+    fn take_choice(&mut self, params: &Params) -> bool {
+        let Some(sel) = self.bridge.as_ref().and_then(|bridge| bridge.take_pending_audio(&mut self.fx)) else { return false };
+        self.fx_model = sel.entry;
+        self.select_model(sel);
+        self.load_values();
+        if let Some(fx) = self.fx.as_mut() {
+            fx.initialize();
+        }
+        self.sync_params_for_selection(params, sel);
+        self.rescan |= CLAP_PARAM_RESCAN_VALUES;
+        if !self.asked {
+            self.asked = true;
+            self.host.request_callback();
+        }
+        true
+    }
     fn needs_rebuild(&self) -> bool {
         self.fx_model.map(|m| m.model_id) != self.wanted.entry.map(|m| m.model_id)
     }
@@ -1004,7 +1030,9 @@ impl<C: Category> ModeFx<C> {
         if id == MODE_PARAM_ID {
             let m = value.round() as u32;
             if let Some(entry) = Self::model_by_legacy_mode(m) {
-                self.select_model(ModelSelection::from_entry(entry, Sha256::EMPTY));
+                // The Mode of the model already chosen keeps the chosen item's sha256.
+                let same = self.wanted.entry.is_some_and(|e| e.model_id == entry.model_id);
+                self.select_model(if same { self.wanted } else { ModelSelection::from_entry(entry, Sha256::EMPTY) });
             }
             return;
         }
@@ -1141,6 +1169,10 @@ impl<C: Category> Plugin for ModeFx<C> {
     fn event(&mut self, event: &Event, block: &mut Block) {
         self.events.set(true);
         if let Event::Param { id, value, .. } = *event {
+            // A choice still waiting is older than this event: take it first, or its Type reads as a change of Type.
+            if (id == TYPE_PARAM_ID || id == MODE_PARAM_ID) && value.is_finite() && self.take_choice(block.params()) {
+                block.params().set(id, value);
+            }
             self.set(id, value);
             if id == MODE_PARAM_ID && value.is_finite() {
                 if let Some(entry) = Self::model_by_legacy_mode(value.round() as u32) {
@@ -1177,25 +1209,7 @@ impl<C: Category> Plugin for ModeFx<C> {
     }
     fn render(&mut self, block: &mut Block) {
         let _ftz = Ftz::new();
-        let pending_update = self.bridge.as_ref().and_then(|bridge| bridge.take_pending_audio(&mut self.fx));
-        if let Some(sel) = pending_update {
-            self.fx_model = sel.entry;
-            self.select_model(sel);
-            self.load_values();
-            if let Some(fx) = self.fx.as_mut() {
-                fx.initialize();
-            }
-            let params = block.params();
-            params.set(TYPE_PARAM_ID, sel.effect_type as f64);
-            if let Some(mode) = sel.legacy_mode() {
-                params.set(MODE_PARAM_ID, mode as f64);
-            }
-            self.rescan |= CLAP_PARAM_RESCAN_VALUES;
-            if !self.asked {
-                self.asked = true;
-                self.host.request_callback();
-            }
-        }
+        self.take_choice(block.params());
         if self.needs_rebuild() && !self.asked {
             self.asked = true;
             self.host.request_callback();
@@ -1256,12 +1270,16 @@ impl<C: Category> Plugin for ModeFx<C> {
         if self.active && self.needs_rebuild() {
             self.build();
         }
-        if let Some(ref bridge) = self.bridge {
+        if let Some(bridge) = self.bridge.as_ref().filter(|bridge| !bridge.has_pending()) {
             bridge.set_main(self.wanted);
         }
         if self.rescan != 0 {
             self.host.rescan_params(std::mem::take(&mut self.rescan));
         }
+    }
+    /// [`Framed`]'s block delay, the same for every model.
+    fn latency(&self) -> u32 {
+        BLOCK as u32
     }
     fn save(&self, body: &mut Vec<u8>) {
         let sel = if let Some(ref bridge) = self.bridge { bridge.snapshot() } else { self.wanted };

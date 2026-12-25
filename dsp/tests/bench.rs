@@ -2,6 +2,7 @@
 //! The rotary kernel's and the overdrive kernel's cost: 128-frame blocks at 48 kHz, in microseconds per block,
 //! with the drive off and on, and each Yamaha VCM model with its background noise off and on.
 //! Run with `cargo test --release --offline -p oscairn-effects-dsp --test bench -- --nocapture`.
+use oscairn_effects_dsp::eq::DESIGN_RATE;
 use oscairn_effects_dsp::overdrive::Overdrive;
 use oscairn_effects_dsp::rotary::*;
 use oscairn_effects_dsp::MAX_PARAMS;
@@ -173,4 +174,89 @@ fn bench_overdrive_kernel() {
     let off = bench_overdrive(0.0);
     let on = bench_overdrive(1.0);
     println!("overdrive, 128-frame blocks at 48 kHz: drive off {off:.3} us/block, drive on {on:.3} us/block (A53 not measured)");
+}
+
+/// The worst and the median time, in microseconds, of `run` over its inputs: each input's time is its best of five
+/// passes, so another program's work on the machine does not count.
+fn worst_and_median(inputs: usize, mut pass: impl FnMut(&mut dyn FnMut(usize, f64))) -> (f64, f64) {
+    let mut best = vec![f64::MAX; inputs];
+    for _ in 0..5 {
+        pass(&mut |i, us| best[i] = best[i].min(us));
+    }
+    best.sort_by(f64::total_cmp);
+    (best[inputs - 1], best[inputs / 2])
+}
+
+fn timed(f: impl FnOnce()) -> f64 {
+    let start = std::time::Instant::now();
+    f();
+    start.elapsed().as_secs_f64() * 1e6
+}
+
+/// What a parameter change costs on the audio thread at 48 kHz, where a design is fitted to its 44.1 kHz response.
+#[test]
+fn bench_rate_match() {
+    use oscairn_effects_dsp::delays::{lr, LrDelay};
+    use oscairn_effects_dsp::eq::{first_order_shelf, peaking, Biquad, MatchedCascade};
+    use oscairn_effects_dsp::{Kernel, BLOCK};
+    // A peaking section over the EQs' whole range: 40 Hz to 16 kHz, +-18 dB, Q 0.1 to 16, each setting far from the last.
+    let mut jumps = Vec::new();
+    for i in 0..16 {
+        for db in [-18.0, -6.0, 6.0, 18.0] {
+            for q in [0.1, 0.5, 2.0, 16.0] {
+                jumps.push((40.0 * 400f64.powf((i * 7 % 16) as f64 / 15.0), db, q));
+            }
+        }
+    }
+    // Automation: a sweep in small steps.
+    let steps: Vec<(f64, f64, f64)> = (0..400).map(|i| (1000.0 * 16f64.powf(i as f64 / 400.0), 12.0, 2.0)).collect();
+    let still = [(100.0, 6.0, 1.0), (400.0, -6.0, 2.0), (2500.0, 4.0, 1.0), (9000.0, -8.0, 0.7)];
+    for (name, settings) in [("jumps", &jumps), ("automation steps", &steps)] {
+        // The changing section alone, with four that stay, and all five changing (a preset, a change of Type).
+        for (sections, moving) in [(1, 1), (5, 1), (5, 5)] {
+            let (worst, median) = worst_and_median(settings.len(), |time| {
+                let mut c = MatchedCascade::<5>::default();
+                c.prepare(RATE);
+                for i in 0..settings.len() {
+                    let b: [Option<Biquad>; 5] = std::array::from_fn(|k| {
+                        let mut b = Biquad::default();
+                        let (hz, db, q) = if k < moving { settings[(i + 77 * k) % settings.len()] } else { still[k - 1] };
+                        peaking(&mut b, DESIGN_RATE, hz, db, q, true);
+                        (k < sections).then_some(b)
+                    });
+                    time(i, timed(|| c.set(std::array::from_fn(|k| b[k].as_ref()))));
+                }
+            });
+            println!("MatchedCascade::set, {moving} of {sections} peaking sections, {name}: worst {worst:.1} us, median {median:.1} us");
+        }
+    }
+    // The delays' output EQ: two first-order shelves.
+    let shelves: Vec<_> = jumps.iter().step_by(4).collect(); // one Q of each
+    let (worst, median) = worst_and_median(shelves.len(), |time| {
+        let mut c = MatchedCascade::<2>::default();
+        c.prepare(RATE);
+        for (i, &&(hz, db, _)) in shelves.iter().enumerate() {
+            let mut b = [Biquad::default(); 2];
+            first_order_shelf(&mut b[0], hz.min(2000.0), db, false);
+            first_order_shelf(&mut b[1], hz.max(500.0), -db, true);
+            time(i, timed(|| c.set([Some(&b[0]), Some(&b[1])])));
+        }
+    });
+    println!("MatchedCascade::set, two shelves, jumps: worst {worst:.1} us, median {median:.1} us");
+    // Damping::design through Delay LR: a block that changes the damping alone, less a block that changes nothing.
+    let mut p = [0.0f32; MAX_PARAMS];
+    p[..LrDelay::PARAMS].fill(1.0);
+    let mut memory = vec![0.0; LrDelay::memory(RATE)];
+    let mut delay = LrDelay::new(RATE);
+    delay.initialize(&p, &mut memory);
+    let (mut l, mut r) = ([0.0f32; BLOCK], [0.0f32; BLOCK]);
+    let mut block = |p: &[f32; MAX_PARAMS]| timed(|| delay.process(p, 120.0, &mut memory, &mut l, &mut r));
+    let (idle, _) = worst_and_median(64, |time| (0..64).for_each(|i| time(i, block(&p))));
+    let (worst, median) = worst_and_median(64, |time| {
+        for i in 0..64 {
+            p[lr::DAMPING] = 0.1 + 0.9 * (i * 37 % 64) as f32 / 63.0;
+            time(i, block(&p));
+        }
+    });
+    println!("Damping::design, Delay LR: worst {:.1} us, median {:.1} us (block without a change {idle:.1} us)", worst - idle, median - idle);
 }
