@@ -120,61 +120,62 @@ fn rs1_bands_stereo_and_modulation() {
     assert!(diff_db > -20.0, "RS1 drum should be stereo at 90 deg, L-R diff {diff_db:.1} dB");
 }
 
+/// Rotary Speaker 2 against tones through the reference at Mic Angle 180 (its most used), Tone 0.5: each rotor alone, its level against
+/// the dry tone (dB), the drum's amplitude swing, the tone control's steps, and what Drive adds.
 #[test]
-fn rs2_bands_mono_drum_tone_and_even_drive() {
-    // Drum alone: broad warm rolloff up to 3 kHz then steep
-    let mut pd = rs2_params();
-    pd[HORN_LEVEL] = 0.0;
-    let d125 = band_db(6, &pd, 125.0);
-    let d1600 = band_db(6, &pd, 1600.0);
-    let d6300 = band_db(6, &pd, 6300.0);
-    assert!((d125 - (-1.0)).abs() < 2.5, "RS2 drum 125 Hz: {d125:.1} dB (ref -1.0)");
-    assert!((d1600 - (-8.6)).abs() < 2.5, "RS2 drum 1600 Hz: {d1600:.1} dB (ref -8.6)");
-    assert!(d125 - d6300 > 22.0, "RS2 drum 6300 Hz rolloff: {:.1} dB", d125 - d6300);
+fn rs2_follows_the_reference() {
+    let mut drum = rs2_params();
+    drum[HORN_LEVEL] = 0.0;
+    let mut horn = rs2_params();
+    horn[DRUM_LEVEL] = 0.0;
+    horn[MIC_ANGLE] = 180.0;
+    for (rotor, p, hz, want, within) in [
+        ("drum", &drum, 110.0, 1.2, 1.5),
+        ("drum", &drum, 440.0, -2.5, 1.5),
+        ("drum", &drum, 1761.0, -6.8, 1.5),
+        ("drum", &drum, 3522.0, -10.7, 1.5),
+        ("horn", &horn, 440.0, -12.9, 1.5),
+        ("horn", &horn, 881.0, -1.2, 1.5),
+        ("horn", &horn, 1761.0, -0.7, 1.5),
+        ("horn", &horn, 3522.0, -5.3, 1.5),
+        ("horn", &horn, 5283.0, -14.8, 2.5),
+    ] {
+        let got = band_db(6, p, hz);
+        assert!((got - want).abs() < within, "RS2 {rotor} at {hz} Hz: {got:.1} dB (reference {want})");
+    }
 
-    // Horn alone: peaks near 1 kHz, rolls off steeply above 4 kHz
-    let mut ph = rs2_params();
-    ph[DRUM_LEVEL] = 0.0;
-    let h1000 = band_db(6, &ph, 1000.0);
-    let h4000 = band_db(6, &ph, 4000.0);
-    let h8000 = band_db(6, &ph, 8000.0);
-    assert!(h1000 - h4000 > 5.0 && h1000 - h4000 < 13.0, "RS2 horn 1k->4k: {:.1} dB (ref 8.8)", h1000 - h4000);
-    assert!(h1000 - h8000 > 24.0, "RS2 horn 1k->8k rolloff: {:.1} dB (ref 29.7)", h1000 - h8000);
+    // The drum is alike at both microphones and swings by 0.158 of its level at 110 Hz.
+    let out = render(6, &drum, 6.0, |t| AMP * (2.0 * PI * 110.0 * t).sin());
+    assert_eq!(out[0], out[1]);
+    let window = (RATE * 2.0 / 110.0) as usize;
+    let env: Vec<f64> = out[0][RATE as usize..].chunks_exact(window).map(|w| w.iter().map(|&x| (x as f64).powi(2)).sum::<f64>().sqrt()).collect();
+    let (lo, hi) = env.iter().fold((f64::MAX, 0.0f64), |(lo, hi), &x| (lo.min(x), hi.max(x)));
+    let swing = (hi - lo) / (hi + lo);
+    assert!((swing - 0.158).abs() < 0.03, "RS2 drum swing {swing:.3} (reference 0.158)");
 
-    // Drum is mono at Mic Angle 90 deg
-    let out = render(6, &pd, 2.0, |t| AMP * (2.0 * PI * 110.0 * t).sin());
-    let skip = (0.5 * RATE) as usize;
-    let max_diff = out[0][skip..].iter().zip(&out[1][skip..]).map(|(&l, &r)| (l - r).abs()).fold(0.0f32, f32::max);
-    assert!(max_diff < 1e-6, "RS2 drum should be mono, max L-R diff {max_diff}");
+    // Tone: the steps against Tone 0.5, on the drum.
+    for (tone, hz, want) in [(0.0, 550.0, -4.7), (0.0, 1761.0, -10.2), (0.25, 1761.0, -6.4), (0.75, 1761.0, 3.4), (1.0, 1761.0, 4.0), (1.0, 4403.0, 9.8)] {
+        let mut p = drum;
+        p[TONE] = tone;
+        let got = band_db(6, &p, hz) - band_db(6, &drum, hz);
+        assert!((got - want).abs() < 0.8, "RS2 Tone {tone} at {hz} Hz: {got:.1} dB (reference {want})");
+    }
 
-    // Tone shelf: Tone 0 cuts ~10-12 dB at 4 kHz, Tone 1 boosts ~9-11 dB at 4 kHz, flat at 100 Hz
-    let mut pt0 = rs2_params();
-    pt0[TONE] = 0.0;
-    let mut pt50 = rs2_params();
-    pt50[TONE] = 0.5;
-    let mut pt100 = rs2_params();
-    pt100[TONE] = 1.0;
-    let lo_diff = (band_db(6, &pt100, 100.0) - band_db(6, &pt0, 100.0)).abs();
-    let hi_cut = band_db(6, &pt0, 4000.0) - band_db(6, &pt50, 4000.0);
-    let hi_boost = band_db(6, &pt100, 4000.0) - band_db(6, &pt50, 4000.0);
-    assert!(lo_diff < 1.0, "RS2 Tone should leave 100 Hz flat, got {lo_diff:.2} dB");
-    assert!(hi_cut < -8.0 && hi_cut > -15.0, "RS2 Tone 0 at 4 kHz: {hi_cut:.1} dB (ref -11.7)");
-    assert!(hi_boost > 6.0 && hi_boost < 13.0, "RS2 Tone 1 at 4 kHz: {hi_boost:.1} dB (ref +9.4)");
-
-    // Drive: even-harmonic asymmetric drive with flat fundamental gain
-    let mut p_d0 = rs2_params();
-    p_d0[SPEED] = 0.0;
-    p_d0[HORN_LEVEL] = 0.0;
-    p_d0[DRIVE] = 0.0;
-    let mut p_d1 = p_d0;
-    p_d1[DRIVE] = 1.0;
-    let o0 = render(6, &p_d0, 1.5, |t| AMP * (2.0 * PI * 220.0 * t).sin());
-    let o1 = render(6, &p_d1, 1.5, |t| AMP * (2.0 * PI * 220.0 * t).sin());
-    let (thd0, a0) = harmonics_db(&o0[0], 220.0);
-    let (thd1, a1) = harmonics_db(&o1[0], 220.0);
-    let gain_shift = 20.0 * (a1[0] / a0[0]).log10();
-    assert!(thd0 > 0.005 && thd0 < 0.025, "RS2 Drive 0 THD: {:.2}% (ref 1.07%)", 100.0 * thd0);
-    assert!(thd1 > 0.05 && thd1 < 0.14, "RS2 Drive 1 THD: {:.2}% (ref 8.19%)", 100.0 * thd1);
-    assert!(a1[1] > a1[2], "RS2 Drive should be even-harmonic dominated (h2 > h3): h2={} h3={}", a1[1], a1[2]);
-    assert!(gain_shift.abs() < 1.5, "RS2 Drive fundamental should stay near flat: {gain_shift:+.2} dB");
+    // Drive: the 2nd harmonic against the fundamental; the 3rd stays under -65 dB. Through the horn too, whose fundamental its
+    // high-pass has taken down, so what is added goes in before the bands.
+    for (drive, second) in [(0.0, -42.0), (0.25, -36.6), (0.5, -31.4), (0.75, -27.1), (1.0, -24.6)] {
+        let mut p = drum;
+        p[DRIVE] = drive;
+        let (_, a) = harmonics_db(&render(6, &p, 3.0, |t| AMP * (2.0 * PI * 110.0 * t).sin())[0], 110.0);
+        let dbc = |k: usize| 20.0 * (a[k] / a[0]).log10();
+        assert!((dbc(1) - second).abs() < 1.0, "RS2 Drive {drive}: 2nd harmonic {:.1} dBc (reference {second})", dbc(1));
+        assert!(dbc(2) < -65.0, "RS2 Drive {drive}: 3rd harmonic {:.1} dBc", dbc(2));
+    }
+    horn[MIC_ANGLE] = 90.0;
+    horn[DRIVE] = 0.5;
+    let out = render(6, &horn, 3.0, |t| AMP * (2.0 * PI * 440.0 * t).sin());
+    // A turning horn spreads a tone over sidebands a rotation apart: their power together.
+    let power = |hz: f64| (-8..=8).map(|n| harmonics_db(&out[0], hz + n as f64 * horn[HORN_FAST] as f64).1[0].powi(2)).sum::<f64>();
+    let second = 10.0 * (power(880.0) / power(440.0)).log10();
+    assert!((second - -16.9).abs() < 3.0, "RS2 horn, Drive 0.5: 2nd harmonic {second:.1} dBc (reference -16.9)");
 }

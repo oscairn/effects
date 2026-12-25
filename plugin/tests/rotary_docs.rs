@@ -157,6 +157,7 @@ fn laws_value(l: &Laws, field: &str) -> String {
         "tone_whole_steps" => l.tone_whole_steps.to_string(),
         "drive_in_db" => format!("{:?}", l.drive_in_db),
         "drive_out_db" => format!("{:?}", l.drive_out_db),
+        "drive_even" => format!("{:?}", l.drive_even),
         "horn_up_rate" => l.horn_up_rate.to_string(),
         "horn_up_damping" => l.horn_up_damping.to_string(),
         "horn_up_kick" => l.horn_up_kick.to_string(),

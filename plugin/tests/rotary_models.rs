@@ -40,6 +40,7 @@ const PREV_LAWS_STUDIO: Laws = Laws {
     tone_whole_steps: true,
     drive_in_db: [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0],
     drive_out_db: [9.0, 6.0, 3.0, 1.0, -0.5, -2.0, -3.0, -5.0, -7.0, -10.0, -12.0],
+    drive_even: [0.0; 11],
     horn_up_rate: 0.997,
     horn_up_damping: 0.0395,
     horn_up_kick: 0.983,
