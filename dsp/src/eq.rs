@@ -238,8 +238,10 @@ pub fn master_high_shelf(f: &mut Biquad, rate: f64, hz: f64, gain_db: f64) {
 
 /// The 44.1 kHz design's replacement at any other rate (C++: MatchedCascade in effects/FiveBandEq.h): up to three
 /// biquads per section ([`crate::ratematch`]). Section i of the design keeps slot i, so its biquads keep their states
-/// when other sections come and go. A new design after the first is applied at the next block with a 2 ms crossfade
-/// from the previous cascade; the first is applied at once.
+/// when other sections come and go. The first design is fitted and applied at once: set it where a millisecond does not
+/// matter. A later one costs `set` nothing: each `process` does a small, bounded part of its fit, and the cascade
+/// before it plays on until the fit is done, then crossfades to it in 2 ms. A design set during a fit waits for its
+/// end, and only the newest waits.
 pub struct MatchedCascade<const N: usize> {
     st: Option<CascadeState<N>>,
 }
@@ -257,7 +259,6 @@ struct Request<const N: usize> {
 struct MatchResult<const N: usize> {
     s: [[ratematch::Section; 3]; N],
     cnt: [usize; N],
-    gen: u64,
 }
 
 #[derive(Clone, Copy)]
@@ -292,9 +293,9 @@ struct CascadeState<const N: usize> {
     matcher: ratematch::Matcher,
     rate: f64,
     want: Request<N>,
+    job: Request<N>, // the request in the matcher, or the last one it finished
+    busy: bool,      // the matcher is at work on it
     have: bool,
-    posted: u64,
-    applied: u64,
     result: MatchResult<N>,
     fresh: bool, // a result not yet taken
     cur: Cascade<N>,
@@ -311,6 +312,8 @@ impl<const N: usize> Default for MatchedCascade<N> {
 
 impl<const N: usize> MatchedCascade<N> {
     pub const FADE_SECONDS: f64 = 0.002;
+    /// How much of a fit one `process` does ([`ratematch::Matcher::run`]): about 4 us on an Apple M5.
+    pub const FIT_BUDGET: u32 = 40;
 
     /// For `rate`; at 44.1 kHz it holds nothing and must not be used (the design runs as it is).
     pub fn prepare(&mut self, rate: f64) {
@@ -320,14 +323,15 @@ impl<const N: usize> MatchedCascade<N> {
             return;
         }
         let none = ratematch::Section::default();
+        let request = Request { s: [none; N], slot: [0; N], count: 0, gen: 0 };
         self.st = Some(CascadeState {
             matcher: ratematch::Matcher::new(),
             rate,
-            want: Request { s: [none; N], slot: [0; N], count: 0, gen: 0 },
+            want: request,
+            job: request,
+            busy: false,
             have: false,
-            posted: 0,
-            applied: 0,
-            result: MatchResult { s: [[none; 3]; N], cnt: [0; N], gen: 0 },
+            result: MatchResult { s: [[none; 3]; N], cnt: [0; N] },
             fresh: false,
             cur: Cascade { sec: [[Biquad::default(); 3]; N], cnt: [0; N] },
             old: Cascade { sec: [[Biquad::default(); 3]; N], cnt: [0; N] },
@@ -337,23 +341,18 @@ impl<const N: usize> MatchedCascade<N> {
     }
 
     /// Clears the filters' states; the coefficients stay, but a result not yet applied is applied now, without a
-    /// crossfade (nothing is heard yet after a reset).
+    /// crossfade (nothing is heard yet after a reset). A fit in progress goes on.
     pub fn reset(&mut self) {
         let Some(s) = self.st.as_mut() else { return };
         s.cur.reset();
         s.old.reset();
         s.fade = 0;
         if s.fresh {
-            s.fresh = false;
-            if s.result.gen > s.applied {
-                let r = s.result;
-                s.apply(&r, false);
-            }
+            s.apply(false);
         }
     }
 
     /// The 44.1 kHz design, one entry per slot, None for a section left out (identity).
-    // shortcut: matches on the audio thread (the C++ offline path); a worker thread in the glue before switching realtime use
     pub fn set(&mut self, design: [Option<&Biquad>; N]) {
         let Some(s) = self.st.as_mut() else { return };
         let mut req = Request { s: [ratematch::Section::default(); N], slot: [0; N], count: 0, gen: 0 };
@@ -370,28 +369,29 @@ impl<const N: usize> MatchedCascade<N> {
         if s.have && same_design(&req, &s.want) {
             return;
         }
+        req.gen = s.want.gen + 1;
         s.want = req;
-        s.posted += 1;
-        req.gen = s.posted;
-        s.match_now(&req);
         if !s.have {
             // The first design: applied without a crossfade.
             s.have = true;
-            s.fresh = false;
-            let r = s.result;
-            s.apply(&r, false);
+            while !s.fresh {
+                s.advance(u32::MAX);
+            }
+            s.apply(false);
         }
     }
 
-    /// Runs `n` frames through the cascade in place, scaled by `gain`.
+    /// Whether the last design set is what plays: no fit, no result and no crossfade is left.
+    pub fn settled(&self) -> bool {
+        self.st.as_ref().is_none_or(|s| s.job.gen == s.want.gen && !s.busy && !s.fresh && s.fade == 0)
+    }
+
+    /// Runs `n` frames through the cascade in place, scaled by `gain`, after the next part of a fit in progress.
     pub fn process(&mut self, left: &mut [f32], right: &mut [f32], n: usize, gain: f64) {
         let Some(s) = self.st.as_mut() else { return };
+        s.advance(Self::FIT_BUDGET);
         if s.fade == 0 && s.fresh {
-            s.fresh = false;
-            if s.result.gen > s.applied {
-                let r = s.result;
-                s.apply(&r, true);
-            }
+            s.apply(true);
         }
         if s.fade == 0 && s.cur.empty() {
             // No sections: each sample passes unchanged, times the gain.
@@ -426,27 +426,36 @@ fn same_design<const N: usize>(a: &Request<N>, b: &Request<N>) -> bool {
 }
 
 impl<const N: usize> CascadeState<N> {
-    fn match_now(&mut self, req: &Request<N>) {
-        let mut flat = [ratematch::Section::default(); 3 * ratematch::MAX_SECTIONS];
-        let mut counts = [0usize; ratematch::MAX_SECTIONS];
-        if req.count > 0 {
-            self.matcher.match_sections(&req.s[..req.count], self.rate, &mut flat, Some(&req.slot[..req.count]), Some(&mut counts[..req.count]));
+    /// The next part of the fit in progress, or of the newest request's.
+    fn advance(&mut self, budget: u32) {
+        if !self.busy {
+            if self.job.gen == self.want.gen {
+                return;
+            }
+            self.job = self.want;
+            let n = self.job.count;
+            if n > 0 {
+                self.matcher.begin(&self.job.s[..n], self.rate, Some(&self.job.slot[..n]));
+            }
+            self.busy = n > 0;
         }
-        let out = &mut self.result;
-        out.cnt = [0; N];
-        let mut at = 0;
-        for i in 0..req.count {
-            out.cnt[req.slot[i]] = counts[i];
-            out.s[req.slot[i]][..counts[i]].copy_from_slice(&flat[at..at + counts[i]]);
-            at += counts[i];
+        if self.busy && self.matcher.run(budget) {
+            return;
         }
-        out.gen = req.gen;
+        self.busy = false;
+        self.result.cnt = [0; N];
+        for i in 0..self.job.count {
+            let (slot, fitted) = (self.job.slot[i], self.matcher.fitted(i));
+            self.result.cnt[slot] = fitted.len();
+            self.result.s[slot][..fitted.len()].copy_from_slice(fitted);
+        }
         self.fresh = true;
     }
 
-    /// A slot's biquads keep their states where they remain; new ones start from silence.
-    fn apply(&mut self, r: &MatchResult<N>, crossfade: bool) {
-        self.applied = r.gen;
+    /// Takes the result. A slot's biquads keep their states where they remain; new ones start from silence.
+    fn apply(&mut self, crossfade: bool) {
+        self.fresh = false;
+        let r = &self.result;
         if crossfade {
             self.old = self.cur;
             self.fade = self.fade_len;

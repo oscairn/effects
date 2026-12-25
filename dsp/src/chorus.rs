@@ -517,7 +517,7 @@ impl<const P: usize> Network<P> {
     }
 
     fn at_rest(&self) -> bool {
-        self.resting
+        self.resting && self.eq.settled()
     }
 }
 
@@ -1023,7 +1023,7 @@ impl Kernel for DualDetune {
     }
 
     fn at_rest(&self) -> bool {
-        self.resting
+        self.resting && self.eq.settled()
     }
 }
 

@@ -10,8 +10,11 @@
 //! each other from 20 Hz to the fitted band's top wherever the design is within 20 dB of its peak, 0.2 dB below.
 //! The same driver built with -ffp-contract=off wrote ratematch_expected_nofma.txt: on macOS arm64 (the same libm)
 //! the port matches it bit for bit, which shows the port is the same algorithm operation for operation.
-use oscairn_effects_dsp::eq::{first_order_shelf, Biquad, MatchedCascade};
+use oscairn_effects_dsp::block::Framed;
+use oscairn_effects_dsp::eq::{first_order_shelf, peaking, Biquad, MatchedCascade};
+use oscairn_effects_dsp::eqs::ThreeBandEq;
 use oscairn_effects_dsp::ratematch::{network_sections, response_db, Matcher, Section};
+use oscairn_effects_dsp::{Kernel, MAX_PARAMS};
 
 struct Reader {
     t: Vec<String>,
@@ -166,19 +169,23 @@ fn the_cascade_plays_the_matched_sections_and_crossfades_to_a_new_design() {
         secs[..n].iter().map(|s| Biquad { b0: s.b[0], b1: s.b[1], b2: s.b[2], a1: s.a[1], a2: s.a[2], ..Biquad::default() }).collect();
     let want: Vec<f32> = (0..256).map(|i| direct.iter_mut().fold(if i == 0 { 1.0 } else { 0.0 }, |x, b| b.run(0, x))).collect();
     assert_eq!(impulse_through(&mut c, 256), want);
-    // a new design: 2 ms (96 samples) from the old cascade's output to the new one's
+    // a new design: the old cascade plays on while it is fitted, then a crossfade leads to the new one
     let mut high = Biquad::default();
     first_order_shelf(&mut high, 4000.0, -6.0, true);
     c.reset();
     c.set([Some(&low), Some(&high)]);
-    let faded = impulse_through(&mut c, 256);
+    assert!(!c.settled());
+    let faded = impulse_through(&mut c, 2048);
+    assert!(c.settled());
+    c.reset();
+    let after = impulse_through(&mut c, 256);
     let mut fresh = Box::new(MatchedCascade::<2>::default());
     fresh.prepare(48000.0);
     fresh.set([Some(&low), Some(&high)]);
     let target = impulse_through(&mut fresh, 256);
-    assert_eq!(faded[0], want[0]); // the first sample is all the old cascade
-    assert_ne!(faded[50], target[50]);
-    assert_eq!(faded[96..], target[96..]);
+    assert_eq!(faded[..16], want[..16]);
+    assert_ne!(faded[..256], want);
+    assert_eq!(after, target);
     // nothing left: the input times the gain
     c.set([None, None]);
     let (mut l, mut r) = ([0.5f32; 16], [0.25f32; 16]);
@@ -188,4 +195,89 @@ fn the_cascade_plays_the_matched_sections_and_crossfades_to_a_new_design() {
         c.process(&mut l, &mut r, 16, 2.0);
     }
     assert_eq!((l, r), ([1.0; 16], [0.5; 16]));
+}
+
+/// Five peaking sections, `i` of a series in which each is far from the one before.
+fn five_peaks(i: usize) -> [Biquad; 5] {
+    std::array::from_fn(|k| {
+        let mut b = Biquad::default();
+        let hz = 40.0 * 400f64.powf(((i + 3 * k) * 7 % 16) as f64 / 15.0);
+        peaking(&mut b, 44100.0, hz, [-18.0, 6.0, 18.0, -6.0][(i + k) % 4], [0.1, 2.0, 0.5, 16.0][(i / 4 + k) % 4], true);
+        b
+    })
+}
+
+/// The cascade's response from its impulse response, against the design's.
+fn assert_plays(c: &mut MatchedCascade<5>, design: &[Biquad; 5]) {
+    c.reset();
+    let (mut l, mut r) = (vec![0f32; 1 << 16], vec![0f32; 1 << 16]);
+    l[0] = 1.0;
+    c.process(&mut l, &mut r, 1 << 16, 1.0);
+    let secs = design.map(|b| Section { b: [b.b0, b.b1, b.b2], a: [1.0, b.a1, b.a2] });
+    let db = |f: f64| {
+        let (mut re, mut im) = (0.0, 0.0);
+        for (i, x) in l.iter().enumerate() {
+            let w = std::f64::consts::TAU * f / 48000.0 * i as f64;
+            re += *x as f64 * w.cos();
+            im -= *x as f64 * w.sin();
+        }
+        10.0 * (re * re + im * im).log10()
+    };
+    for f in [50.0, 200.0, 1000.0, 5000.0, 12000.0, 18000.0] {
+        // 0.1 dB is the fit's loosest tolerance (a section), and a float's rounding between sections adds to it
+        let d = (db(f) - response_db(&secs, f, 44100.0)).abs();
+        assert!(d < 0.2, "{f} Hz: {d} dB off the design");
+    }
+}
+
+#[test]
+fn a_fit_spread_over_blocks_ends_soon_at_the_newest_design() {
+    let mut c = Box::new(MatchedCascade::<5>::default());
+    c.prepare(48000.0);
+    let (mut l, mut r) = ([0f32; 16], [0f32; 16]);
+    let mut longest = 0;
+    for i in 0..64 {
+        let d = five_peaks(i);
+        c.set(d.each_ref().map(Some));
+        let mut blocks = 0;
+        while !c.settled() {
+            c.process(&mut l, &mut r, 16, 1.0);
+            blocks += 1;
+        }
+        longest = longest.max(blocks);
+    }
+    println!("five sections, the longest fit and crossfade: {longest} blocks of 16");
+    assert!(longest < 450, "{longest} blocks"); // 150 ms at 48 kHz
+                                                // a new design every block: the fits in between do not keep the last one from being played
+    for i in 0..500 {
+        c.set(five_peaks(i).each_ref().map(Some));
+        c.process(&mut l, &mut r, 16, 1.0);
+    }
+    for _ in 0..900 {
+        c.process(&mut l, &mut r, 16, 1.0);
+    }
+    assert!(c.settled());
+    assert_plays(&mut c, &five_peaks(499));
+}
+
+#[test]
+fn an_eq_changed_in_silence_stays_awake_until_its_fit_is_done() {
+    let mut p = [0f32; MAX_PARAMS];
+    // Three-band: low and high shelf and a peak, all flat.
+    p[..7].copy_from_slice(&[200.0, 0.0, 1000.0, 0.0, 1.0, 5000.0, 0.0]);
+    let mut fx = Framed::<ThreeBandEq>::new(48000.0, p);
+    fx.initialize(&mut []);
+    let block = |fx: &mut Framed<ThreeBandEq>| {
+        fx.run(120.0, &mut [], None, &mut [0.0; 16], &mut [0.0; 16]);
+        (fx.tail(), fx.kernel.at_rest())
+    };
+    assert_eq!(block(&mut fx), (false, true));
+    (fx.params[1], fx.params[3], fx.params[6]) = (6.0, -12.0, 9.0);
+    assert_eq!(block(&mut fx), (true, false));
+    for _ in 0..2000 {
+        if !block(&mut fx).0 {
+            break;
+        }
+    }
+    assert_eq!(block(&mut fx), (false, true));
 }

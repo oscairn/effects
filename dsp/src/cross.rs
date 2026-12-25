@@ -330,6 +330,10 @@ impl OutputEq {
             self.cascade.set([self.on[0].then_some(b0), self.on[1].then_some(b1)]);
         }
     }
+    /// No change of the EQ is still being worked on.
+    pub(crate) fn settled(&self) -> bool {
+        self.cascade.settled()
+    }
     pub(crate) fn process(&mut self, l: &mut [f32; BLOCK], r: &mut [f32; BLOCK]) {
         if self.matched {
             return self.cascade.process(l, r, BLOCK, 1.0);
@@ -544,6 +548,9 @@ impl<M: CrossMode> Kernel for CrossCore<M> {
     }
     fn quiet_seconds(&self) -> f64 {
         self.sec_a.max(self.sec_b).max(self.out_sec_a).max(self.out_sec_b) + 0.1
+    }
+    fn at_rest(&self) -> bool {
+        self.eq_out.settled()
     }
 }
 

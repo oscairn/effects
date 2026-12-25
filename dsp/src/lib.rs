@@ -120,7 +120,8 @@ pub trait Kernel {
     fn quiet_seconds(&self) -> f64 {
         0.1
     }
-    /// Nothing moves on in silence but free-running LFOs, so sleeping leaves no stale state.
+    /// Nothing moves on in silence but free-running LFOs, so sleeping leaves no stale state. (An EQ's fit does, until
+    /// it is done.)
     fn at_rest(&self) -> bool {
         true
     }

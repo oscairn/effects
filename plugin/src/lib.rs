@@ -1019,7 +1019,11 @@ unsafe extern "C" fn mode_item_choice_set(
         };
         ModelSelection::from_entry(entry, Sha256::from_str(&sha256))
     };
-    bridge.set_from_choice(sel);
+    bridge.set_from_choice(sel, |id| {
+        let mut v = 0.0;
+        // SAFETY: `inner_params` is the inner plugin's table; `get_value` is a main-thread call, as this one.
+        unsafe { w.inner_params.as_ref() }.and_then(|p| p.get_value).is_some_and(|f| unsafe { f(w.inner, id, &mut v) }).then_some(v)
+    });
     if !w.processing {
         unsafe { flush_mode_type_mode(w, sel.effect_type, sel.legacy_mode()) };
     }

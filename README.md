@@ -52,8 +52,8 @@ models in [docs/models.md](docs/models.md); `plugin/tests/docs.rs` fails when th
   runs on a heap buffer here and could run on a static arena in firmware. The `Kernel` trait is the seam a later
   portable-DSP backend would implement. CI builds the crate for `thumbv7em-none-eabihf` to keep it that way.
 - **Glue** (`plugin`) is everything CLAP: the parameter tables, the Mode parameter and building a mode's kernel on
-  the main thread, the 16-frame block framing the C++ plugins had (its 16 frames are the reported latency), the C++
-  state formats (`load_foreign`), denormals flushed to zero.
+  the main thread, the 16-frame block framing the C++ plugins had (and its 16-frame latency), the C++ state formats
+  (`load_foreign`), denormals flushed to zero.
 
 ## Equal to the C++ build
 
@@ -82,14 +82,9 @@ target/release/effects-compare check ref/oscairn-delay-macos-arm64.clap target/r
 
 What the C++ plugins do that the SDK cannot yet (oscairn/oscairn#403's next slices):
 
-- native effect contexts (`oscairn.effect-contexts`), tail and render-mode extensions;
+- native effect contexts (`oscairn.effect-contexts`), latency (the 16 frames), tail and render-mode extensions;
 - parameters hidden by mode at run time (`CLAP_PARAM_IS_HIDDEN` and `oscairn.ui` hints for the selected mode only);
 - text to value for named steps (the SDK parses numbers only).
-
-And in this repository: the rate matcher's work on a worker thread (it matches on the audio thread now, as the C++
-build did offline). `cargo test --release -p oscairn-effects-dsp --test bench rate_match -- --nocapture` times it at
-48 kHz: on an Apple M5 Ultra one changed EQ section takes up to 0.7 ms (median 0.03 ms), five at once up to 1.3 ms,
-and a delay's damping 0.1 ms. Not measured on a Cortex-A53, where a 128-frame block lasts 2.7 ms.
 
 ## Cost
 
