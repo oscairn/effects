@@ -527,7 +527,7 @@ impl Kernel for RotarySpeaker {
     }
 
     fn at_rest(&self) -> bool {
-        !self.timer_on && self.still
+        !self.timer_on && self.still && self.shelf_match.iter().all(MatchedCascade::settled)
     }
 }
 
@@ -680,6 +680,10 @@ impl Kernel for AutoPan {
             self.phase -= math::floor(self.phase);
         }
     }
+
+    fn at_rest(&self) -> bool {
+        self.eq.settled()
+    }
 }
 
 // ---- Tremolo ----
@@ -782,5 +786,9 @@ impl Kernel for Tremolo {
             self.phase += inc;
             self.phase -= math::floor(self.phase);
         }
+    }
+
+    fn at_rest(&self) -> bool {
+        self.eq.settled()
     }
 }

@@ -778,14 +778,24 @@ impl ModeItemChoiceBridge {
     }
 
     /// Main thread: install a model selection chosen via `oscairn.item-choice/draft-1` (`set_item`).
-    /// When active, builds the compiled kernel on the main thread so the audio thread performs zero allocations.
-    pub(crate) fn set_from_choice(&self, sel: ModelSelection) {
+    /// When active, builds the compiled kernel on the main thread so the audio thread performs zero allocations, and
+    /// initializes it with the parameters as `value` reads them by id, so an EQ's first fit is done here too.
+    pub(crate) fn set_from_choice(&self, sel: ModelSelection, value: impl Fn(u32) -> Option<f64>) {
         if let Ok(mut guard) = self.main.lock() {
             *guard = sel;
         }
         let fx = if self.active.load(Ordering::Acquire) {
             let rate = f64::from_bits(self.rate_bits.load(Ordering::Acquire));
-            sel.entry.and_then(|e| e.make_effect(rate))
+            sel.entry.and_then(|e| {
+                let mut fx = e.make_effect(rate)?;
+                for (i, p) in fx.params().iter_mut().enumerate() {
+                    if let Some(v) = value(e.parameter_set << 8 | i as u32) {
+                        *p = v as f32;
+                    }
+                }
+                fx.initialize();
+                Some(fx)
+            })
         } else {
             None
         };

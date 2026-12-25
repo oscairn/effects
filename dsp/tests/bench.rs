@@ -80,6 +80,71 @@ fn bench_rotary() {
     }
 }
 
+/// What a change of the five-band EQ costs at 48 kHz, where its design is fitted to the 44.1 kHz response over many
+/// blocks: the dearest 128-frame block from the change to the end of its fit (each block's time the best of five
+/// passes, so another program's work does not count), and how long until the new design plays.
+#[test]
+fn bench_rate_match_blocks() {
+    use oscairn_effects_dsp::eqs::FiveBandEq;
+    use oscairn_effects_dsp::Kernel;
+    let table = |i: usize, bands: usize| {
+        let mut p = [0.0f32; MAX_PARAMS];
+        p[..14].copy_from_slice(&[100.0, 6.0, 1.0, 400.0, -6.0, 2.0, 2500.0, 4.0, 1.0, 6000.0, -8.0, 9000.0, 3.0, 0.0]);
+        for k in 0..bands {
+            // far from the setting before: frequency, gain and Q
+            let at = i + 5 * k;
+            let (f, g, q) = [(6, 7, 5), (3, 4, 2), (9, 10, 8), (0, 1, 1), (11, 12, 12)][k];
+            p[f] = 100.0 * 160f32.powf((at * 7 % 16) as f32 / 15.0);
+            if k < 3 {
+                p[q] = [0.5, 1.0, 4.0, 16.0][at / 4 % 4];
+            }
+            p[g] = [-12.0, -6.0, 6.0, 12.0][at % 4];
+        }
+        p
+    };
+    let (mut left, mut right) = ([0.1f32; 16], [0.1f32; 16]);
+    for bands in [1, 5] {
+        let mut worst: Vec<Vec<f64>> = vec![Vec::new(); 64];
+        let mut idle = f64::MAX;
+        for _ in 0..5 {
+            let mut eq = FiveBandEq::new(RATE);
+            eq.initialize(&table(63, bands), &mut []);
+            for (i, blocks) in worst.iter_mut().enumerate() {
+                let p = table(i, bands);
+                let mut n = 0;
+                loop {
+                    let start = std::time::Instant::now();
+                    for _ in 0..BLOCK / 16 {
+                        eq.process(&p, 120.0, &mut [], &mut left, &mut right);
+                    }
+                    let us = start.elapsed().as_secs_f64() * 1e6;
+                    if blocks.len() == n {
+                        blocks.push(us);
+                    }
+                    blocks[n] = blocks[n].min(us);
+                    n += 1;
+                    if eq.at_rest() && n > 2 {
+                        break;
+                    }
+                }
+                idle = idle.min(blocks[n - 1]);
+            }
+        }
+        let mut peaks: Vec<f64> = worst.iter().map(|b| b.iter().copied().fold(0.0, f64::max)).collect();
+        let mut lengths: Vec<usize> = worst.iter().map(Vec::len).collect();
+        peaks.sort_by(f64::total_cmp);
+        lengths.sort();
+        let ms = |blocks: usize| (blocks * BLOCK) as f64 / RATE * 1e3;
+        println!(
+            "five-band EQ, {bands} of 5 bands jump, dearest 128-frame block: worst {:.1} us, median {:.1} us (without a change {idle:.1} us); the new design plays after {:.0} ms at worst, median {:.0} ms",
+            peaks[63],
+            peaks[32],
+            ms(lengths[63]),
+            ms(lengths[32])
+        );
+    }
+}
+
 fn bench_overdrive(drive: f32) -> f64 {
     let mut p = [0.0f32; MAX_PARAMS];
     p[oscairn_effects_dsp::overdrive::DRIVE] = drive;
