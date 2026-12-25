@@ -9,12 +9,13 @@
 //! (0.01 dB within 20 dB of the EQ's peak, 0.1 dB below), so what is asserted is their responses: within 0.02 dB of
 //! each other from 20 Hz to the fitted band's top wherever the design is within 20 dB of its peak, 0.2 dB below.
 //! The same driver built with -ffp-contract=off wrote ratematch_expected_nofma.txt: on macOS arm64 (the same libm)
-//! the port matches it bit for bit, which shows the port is the same algorithm operation for operation.
+//! the port's fits match it bit for bit, which shows the port is the same algorithm operation for operation. The
+//! five-band networks are only the same response: the C++ way of factoring them fails for crowded low bands.
 use oscairn_effects_dsp::block::Framed;
-use oscairn_effects_dsp::eq::{first_order_shelf, peaking, Biquad, MatchedCascade};
-use oscairn_effects_dsp::eqs::ThreeBandEq;
-use oscairn_effects_dsp::ratematch::{network_sections, response_db, Matcher, Section};
-use oscairn_effects_dsp::{Kernel, MAX_PARAMS};
+use oscairn_effects_dsp::eq::{bandpass, first_order_shelf, network_biquads, peaking, Biquad, MatchedCascade};
+use oscairn_effects_dsp::eqs::{FiveBandEq, ThreeBandEq};
+use oscairn_effects_dsp::ratematch::{network_sections, response_db, Matcher, Section, C};
+use oscairn_effects_dsp::{Kernel, BLOCK, MAX_PARAMS};
 
 struct Reader {
     t: Vec<String>,
@@ -134,7 +135,67 @@ fn compare(text: &str, exact: bool) {
     );
     assert!(fits.fits > 100 && nets.fits == 15);
     if exact {
-        assert_eq!((fits.exact, nets.exact), (fits.fits, nets.fits));
+        assert_eq!(fits.exact, fits.fits);
+    }
+}
+
+/// Two bands crowded below 60 Hz: the network's roots once came out as four sections, an index out of bounds.
+#[test]
+fn crowded_low_bands_do_not_panic_the_five_band_eq() {
+    let mut p = [0.0; MAX_PARAMS];
+    p[..14]
+        .copy_from_slice(&[51.586292, 0.0, 4.2551503, 53.241516, 10.904116, 0.6091124, 30.490858, -8.010429, 1.8527348, 23.052567, 1.6426734, 500.0, 0.0, 0.0]);
+    for rate in [44100.0, 44104.41, 48000.0, 96000.0, 192000.0] {
+        let mut eq = Box::new(FiveBandEq::new(rate));
+        eq.initialize(&p, &mut []);
+        for b in 0..1000 {
+            let mut l = [if b == 0 { 1.0 } else { 0.0 }; BLOCK];
+            let mut r = l;
+            eq.process(&p, 120.0, &mut [], &mut l, &mut r);
+            assert!(l.iter().chain(&r).all(|x| x.abs() < 10.0), "rate {rate}, block {b}: {l:?}");
+        }
+    }
+}
+
+/// The biquads are the network (1 + boosts) / (1 + cuts) itself, and stable, for any setting in the parameter ranges:
+/// bands anywhere, bands crowded below 100 Hz, and bands that coincide, or all but, or sit at the ends of their ranges.
+#[test]
+fn the_network_biquads_are_the_network_for_any_setting() {
+    let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+    let mut random = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed >> 11) as f64 / (1u64 << 53) as f64
+    };
+    for n in 0..50_000 {
+        let (mut bp, mut weight, mut role) = ([Biquad::default(); 3], [0.0; 3], [0; 3]);
+        let mut set = [[0f32; 3]; 3];
+        for b in 0..3 {
+            let (f, g, q) = (random(), random(), random());
+            let (hz, db, q) = match n % 3 {
+                0 => (20.0 * 1000f64.powf(f), -18.0 + 36.0 * g, 0.5 * 32f64.powf(q)),
+                1 => (20.0 + 80.0 * f, -18.0 + 36.0 * g, 0.5 * 32f64.powf(q)),
+                _ => ([20.0, 50.0, 20000.0][(3.0 * f) as usize], [-18.0, -6.0, 0.0, 6.0, 18.0][(5.0 * g) as usize], [0.5, 0.7, 16.0][(3.0 * q) as usize]),
+            };
+            // the third kind: the same frequency, or up to 400 steps of an f32 below it
+            let hz = f32::from_bits((hz as f32).to_bits() - if n % 3 == 2 { [0, 1, 20, 400][(random() * 4.0) as usize] } else { 0 });
+            set[b] = [hz.max(20.0), db as f32, q as f32];
+            bandpass(&mut bp[b], 44100.0, set[b][0] as f64, set[b][2] as f64);
+            role[b] = if db > 0.0 { 1 } else { -((db < 0.0) as i32) };
+            weight[b] = 10f64.powf(set[b][1].abs() as f64 / 20.0) - 1.0;
+        }
+        let mut net = [Biquad::default(); 3];
+        let count = network_biquads(&bp, &weight, &role, &mut net);
+        assert!(net[..count].iter().all(|b| b.a2.abs() < 1.0 && b.a1.abs() < 1.0 + b.a2), "unstable: {set:?} {net:?}");
+        for k in 0..50 {
+            let z1 = C::polar(1.0, -2.0 * std::f64::consts::PI * 20.0 * 1000f64.powf(k as f64 / 49.0) / 44100.0);
+            let h = |b: &Biquad| (b.b0 + z1 * (b.b1 + z1 * b.b2)) / (1.0 + z1 * (b.a1 + z1 * b.a2));
+            let side = |s: i32| (0..3).filter(|&b| role[b] == s).fold(C::real(1.0), |acc, b| acc + weight[b] * h(&bp[b]));
+            let got = net[..count].iter().fold(1.0, |acc, b| acc * h(b).abs());
+            let d = 20.0 * (got * side(-1).abs() / side(1).abs()).log10();
+            assert!(d.abs() < if n % 3 == 2 { 0.005 } else { 1e-6 }, "{d} dB off: {set:?}");
+        }
     }
 }
 
