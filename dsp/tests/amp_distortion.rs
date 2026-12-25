@@ -13,7 +13,7 @@ use oscairn_effects_dsp::modulated_drive::{self, OscairnModulatedDrive, YamahaNo
 use oscairn_effects_dsp::multi_fx::{self, YamahaMultiFx};
 use oscairn_effects_dsp::turntable::{self, OscairnTurntable, YamahaDigitalTurntable};
 use oscairn_effects_dsp::wave_folder::{self, OscairnWaveFolder, YamahaWaveFolder};
-use oscairn_effects_dsp::Kernel;
+use oscairn_effects_dsp::{Kernel, BLOCK};
 
 /// Ordinary settings of each type, and each parameter's top.
 const SIMULATOR: &[f32] = &[9.0, 3.0, 14000.0, 100.0, 63.0];
@@ -140,4 +140,56 @@ fn the_full_chain_agrees_with_the_first_one() {
     let power = |x: &mut dyn Iterator<Item = f32>| x.map(|v| v as f64 * v as f64).sum::<f64>();
     let off = power(&mut first.iter().zip(&full).skip(8000).map(|(a, b)| a - b)) / power(&mut first.iter().skip(8000).copied());
     assert!(10.0 * off.log10() < -20.0, "{:.1} dB apart", 10.0 * off.log10());
+}
+
+/// After `from` changes to `to`, the sound is what it is with `to` from the start.
+fn arrives<K: Kernel>(from: Params, to: Params) {
+    for rate in [44100.0, 48000.0, 88200.0, 96000.0, 192000.0] {
+        let level = |x: Vec<f32>| x[(0.5 * rate) as usize..].iter().map(|v| (v * v) as f64).sum::<f64>().sqrt();
+        let direct = level(run::<K>(rate, 0.6, 1000.0, 0.01, |_| to));
+        let after = level(run::<K>(rate, 0.6, 1000.0, 0.01, |t| if t < 0.2 { from } else { to }));
+        assert!((after / direct - 1.0).abs() < 0.02, "{} {rate}: {after}, {direct} from the start", std::any::type_name::<K>());
+    }
+}
+
+#[test]
+fn an_amplifier_sounds_after_its_channel_changes() {
+    for channel in 0..6 {
+        arrives::<YamahaUsHighGain>(with(HEAD, &[(0, channel as f32)]), with(HEAD, &[(0, ((channel + 1) % 6) as f32)]));
+    }
+    for (from, to) in [(0.0, 2.0), (2.0, 0.0)] {
+        arrives::<YamahaBritishLegend>(with(LEGEND, &[(0, from)]), with(LEGEND, &[(0, to)]));
+    }
+}
+
+#[test]
+fn the_booster_boosts_after_its_band_changes() {
+    for (from, to) in [(0.0, 1.0), (1.0, 0.0)] {
+        arrives::<OscairnBooster>(with(BOOSTER, &[(3, from)]), with(BOOSTER, &[(3, to)]));
+        arrives::<YamahaMiniBooster>(with(BOOSTER, &[(3, from)]), with(BOOSTER, &[(3, to)]));
+    }
+}
+
+/// What the delay line held when Delay was switched off is gone when it comes back on.
+#[test]
+fn the_chains_delay_comes_back_empty() {
+    let rate = 48000.0;
+    for delay in 1..=10 {
+        let [on, off] = [delay as f32, 0.0].map(|d| with(CHAIN, &[(0, 0.0), (5, 0.0), (11, d), (13, 127.0)]));
+        let mut k = YamahaMultiFx::new(rate);
+        let mut memory = vec![0.0; YamahaMultiFx::memory(rate)];
+        k.initialize(&on, &mut memory);
+        let mut most = 0.0f32;
+        for b in 0..(2.5 * rate) as usize / BLOCK {
+            let t = (b * BLOCK) as f64 / rate;
+            // Sound for a second, off right after it, on again half a second later.
+            let mut l: [f32; BLOCK] = std::array::from_fn(|i| if t < 1.0 { 0.1 * (0.05 * (b * BLOCK + i) as f32).sin() } else { 0.0 });
+            let mut r = l;
+            k.process(if (1.0..1.5).contains(&t) { &off } else { &on }, 120.0, &mut memory, &mut l, &mut r);
+            if t >= 1.5 {
+                most = l.iter().chain(&r).fold(most, |a, x| a.max(x.abs()));
+            }
+        }
+        assert!(most < 1e-6, "Delay {delay}: {most}");
+    }
 }
