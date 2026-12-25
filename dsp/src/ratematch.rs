@@ -1588,22 +1588,56 @@ fn mul(a: &[f64], na: usize, b: &[f64], nb: usize, c: &mut [f64]) -> usize {
     na + nb
 }
 
+/// The roots of a real polynomial as conjugate pairs (the upper one of each) and real roots; returns their counts.
+/// Rounding can leave a root of a near-double real pair without its conjugate: the nearest to the axis is then real.
+fn split_roots(r: &mut [C], pairs: &mut [C; 3], reals: &mut [f64; 6]) -> (usize, usize) {
+    loop {
+        let excess = r.iter().filter(|x| x.im > 0.0).count() as i32 - r.iter().filter(|x| x.im < 0.0).count() as i32;
+        let side = excess.signum() as f64;
+        let Some(x) = r.iter_mut().filter(|x| x.im * side > 0.0).min_by(|a, b| a.im.abs().total_cmp(&b.im.abs())) else { break };
+        x.im = 0.0;
+    }
+    let (mut np, mut nr) = (0, 0);
+    for x in r.iter() {
+        if x.im > 0.0 {
+            pairs[np] = *x;
+            np += 1;
+        } else if x.im == 0.0 {
+            reals[nr] = x.re;
+            nr += 1;
+        }
+    }
+    (np, nr)
+}
+
 /// bp: the three band-passes at 44.1 kHz; weight: G - 1 for a boost, 1/G - 1 for a cut, role +1, -1 or 0. Writes up to
 /// three sections (their product is the network) and returns the count.
 pub fn network_sections(bp: &[Section; 3], weight: &[f64; 3], role: &[i32; 3], out: &mut [Section]) -> usize {
-    // polynomials in z^-1, up to degree 6
-    let part = |side: i32, num: &mut [f64; 7], den: &mut [f64; 7]| -> (usize, usize) {
+    // Polynomials in e = z - 1, up to degree 6, and only of what has no known factors. The C++ multiplies the whole
+    // numerator and denominator out in z: low bands put all roots near z = 1, where the expansion's rounding moves them
+    // by more than their distance from the unit circle, and bands alike give multiple roots, which `roots` can miss.
+    let at_one = |c: &[f64; 3]| [c[0], 2.0 * c[0] + c[1], c[0] + c[1] + c[2]];
+    let bp = bp.map(|s| Section { b: at_one(&s.b), a: at_one(&s.a) });
+    // bands on the same side whose denominators agree to 1e-6 are one band
+    let (mut weight, mut role) = (*weight, *role);
+    for i in 1..3 {
+        let alike = |j: &usize| role[*j] == role[i] && (1..3).all(|k| (bp[*j].a[k] - bp[i].a[k]).abs() <= 1e-6 * bp[i].a[k].abs());
+        if let Some(j) = (0..i).find(alike) {
+            weight[j] += weight[i];
+            role[i] = 0;
+        }
+    }
+    // 1 + the side's weighted band-passes, over the product of their denominators
+    let part = |side: i32, num: &mut [f64; 7]| -> usize {
         num[0] = 1.0;
-        den[0] = 1.0;
         let mut dd = 0;
         for i in 0..3 {
             if role[i] == side {
                 let mut tmp = [0.0; 7];
-                dd = mul(den, dd, &bp[i].a, 2, &mut tmp);
-                den[..=dd].copy_from_slice(&tmp[..=dd]);
+                dd = mul(num, dd, &bp[i].a, 2, &mut tmp);
+                *num = tmp;
             }
         }
-        num[..=dd].copy_from_slice(&den[..=dd]);
         for i in 0..3 {
             if role[i] == side {
                 let mut term = [weight[i] * bp[i].b[0], weight[i] * bp[i].b[1], weight[i] * bp[i].b[2], 0.0, 0.0, 0.0, 0.0];
@@ -1612,7 +1646,7 @@ pub fn network_sections(bp: &[Section; 3], weight: &[f64; 3], role: &[i32; 3], o
                     if j != i && role[j] == side {
                         let mut tmp = [0.0; 7];
                         dt = mul(&term, dt, &bp[j].a, 2, &mut tmp);
-                        term[..=dt].copy_from_slice(&tmp[..=dt]);
+                        term = tmp;
                     }
                 }
                 for k in 0..=dt {
@@ -1620,25 +1654,26 @@ pub fn network_sections(bp: &[Section; 3], weight: &[f64; 3], role: &[i32; 3], o
                 }
             }
         }
-        (dd, dd)
+        dd
     };
-    let (mut pb, mut db, mut pc, mut dc) = ([0.0; 7], [0.0; 7], [0.0; 7], [0.0; 7]);
-    let (mut num, mut den) = ([0.0; 13], [0.0; 13]);
-    let (n_pb, n_db) = part(1, &mut pb, &mut db);
-    let (n_pc, n_dc) = part(-1, &mut pc, &mut dc);
-    let nn = mul(&pb, n_pb, &dc, n_dc, &mut num);
-    let nd = mul(&db, n_db, &pc, n_pc, &mut den);
-    if nd == 0 {
+    let (mut boost, mut cut) = ([0.0; 7], [0.0; 7]);
+    let (n_boost, n_cut) = (part(1, &mut boost), part(-1, &mut cut));
+    if n_boost + n_cut == 0 {
         out[0] = Section::default();
-        out[0].b[0] = num[0];
         return 1;
     }
     let (mut zr, mut pr) = ([C0; 6], [C0; 6]);
-    let nzr = roots(&num, nn, &mut zr);
-    let npr = roots(&den, nd, &mut pr);
-    // Sections: each takes two poles and two zeros. Conjugate pairs stay together; real roots (zeros padded with
-    // roots at z = 0 up to the pole count) may go to any section. The grouping with the least root distance between
-    // each section's zeros and poles wins.
+    let mut nzr = roots(&boost, n_boost, &mut zr);
+    let mut npr = roots(&cut, n_cut, &mut pr);
+    for i in 0..3 {
+        if role[i] > 0 {
+            npr += roots(&bp[i].a, 2, &mut pr[npr..]);
+        } else if role[i] < 0 {
+            nzr += roots(&bp[i].a, 2, &mut zr[nzr..]);
+        }
+    }
+    // Sections: each takes two poles and two zeros. Conjugate pairs stay together; real roots may go to any
+    // section. The grouping with the least root distance between each section's zeros and poles wins.
     let mut st = Assign {
         pc: [C0; 3],
         zc: [C0; 3],
@@ -1659,36 +1694,12 @@ pub fn network_sections(bp: &[Section; 3], weight: &[f64; 3], role: &[i32; 3], o
         used_c: [false; 3],
         used_r: [false; 6],
     };
-    for x in &pr[..npr] {
-        if x.im > 0.0 {
-            st.pc[st.npc] = *x;
-            st.npc += 1;
-        } else if x.im == 0.0 {
-            st.prl[st.nprl] = x.re;
-            st.nprl += 1;
-        }
-    }
-    for x in &zr[..nzr] {
-        if x.im > 0.0 {
-            st.zc[st.nzc] = *x;
-            st.nzc += 1;
-        } else if x.im == 0.0 {
-            st.zrl[st.nzrl] = x.re;
-            st.nzrl += 1;
-        }
-    }
-    if st.nprl % 2 == 1 {
-        st.prl[st.nprl] = 0.0;
-        st.nprl += 1;
-    }
+    (st.npc, st.nprl) = split_roots(&mut pr[..npr], &mut st.pc, &mut st.prl);
+    (st.nzc, st.nzrl) = split_roots(&mut zr[..nzr], &mut st.zc, &mut st.zrl);
     st.npq = st.npc + st.nprl / 2;
-    while 2 * st.nzc + st.nzrl < 2 * st.npq && st.nzrl < 6 {
-        st.zrl[st.nzrl] = 0.0;
-        st.nzrl += 1;
-    }
     st.assign(0, 0.0);
     for k in 0..st.npq {
-        let (z, p) = (st.best_z[k], st.best_p[k]);
+        let (z, p) = (st.best_z[k].map(|e| e + 1.0), st.best_p[k].map(|e| e + 1.0));
         out[k].b[0] = 1.0;
         out[k].b[1] = -(z[0] + z[1]).re;
         out[k].b[2] = (z[0] * z[1]).re;
@@ -1696,7 +1707,7 @@ pub fn network_sections(bp: &[Section; 3], weight: &[f64; 3], role: &[i32; 3], o
         out[k].a[1] = -(p[0] + p[1]).re;
         out[k].a[2] = (p[0] * p[1]).re;
     }
-    let g = num[0] / den[0];
+    let g = boost[0] / cut[0];
     for b in out[0].b.iter_mut() {
         *b *= g;
     }
