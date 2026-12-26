@@ -241,7 +241,7 @@ impl Plugin for OscairnRotary {
         name: c"Oscairn Rotary",
         vendor: c"Oscairn",
         url: c"https://github.com/oscairn/effects",
-        version: c"0.5.2",
+        version: c"0.5.3",
         description: c"A rotary speaker: horn and drum rotors, Doppler and amplitude modulation, a cabinet tone",
         features: &[c"audio-effect", c"rotary", c"stereo"],
     };
