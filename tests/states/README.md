@@ -28,6 +28,7 @@ release's oscairn-release.json; they have no builds left, so no digests):
 | 0.6.1 | 0.10.1 | 0.4.1 | 0.5.1 | 0.6.1 | 0.5.1 | 0.5.1 | 0.5.1 | 0.4.1 | 0.4.1 |
 | 0.7.1 | 0.11.0 | 0.5.0 | 0.6.0 | 0.7.0 | 0.6.0 | 0.6.0 | 0.6.0 | 0.5.0 | 0.5.0 | 0.1.1 |
 | 0.7.4 | 0.11.1 | 0.5.1 | 0.6.1 | 0.7.1 | 0.6.1 | 0.6.1 | 0.6.1 | 0.5.1 | 0.5.1 | 0.1.2 |
+| 0.7.5 | 0.11.2 | 0.5.2 | 0.6.2 | 0.7.2 | 0.6.2 | 0.6.2 | 0.6.2 | 0.5.2 | 0.5.2 | 0.1.3 |
 
 Per plugin: `default.state` (nothing changed), then non-default states. Reverb has
 `mode-N.state` for every mode that version has (Mode set, plus two of the mode's parameters
@@ -63,5 +64,8 @@ binary state), with `.render` files from that build. The vocoder, first publishe
 
 The package 0.7.4 states are the 0.7.1 states loaded into 0.7.4's published macOS arm64 build and saved again, with
 `.render` files from that build (except reverb `mode-3.render`, written from the rebuilt Hall A in 0.7.5).
+
+The package 0.7.5 states are the 0.7.4 states loaded into 0.7.5's published macOS arm64 build and saved again, with
+`.render` files from that build.
 
 When a version is published, add its directory the same way and keep the older ones.
