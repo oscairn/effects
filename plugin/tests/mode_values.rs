@@ -62,3 +62,92 @@ fn a_state_load_while_running_reaches_the_kernel() {
     assert!(a.load(&state(2, &VALUES)));
     assert_ne!(run(&mut a, 8, &[]), run(&mut plain, 8, &[]), "the loaded values are used");
 }
+
+#[test]
+fn non_finite_transport_tempo_does_not_break_mode_effect() {
+    use oscairn_plugin::clap_sys::audio_buffer::clap_audio_buffer;
+    use oscairn_plugin::clap_sys::events::{
+        clap_event_header, clap_event_transport, clap_input_events, clap_output_events, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_TRANSPORT,
+        CLAP_TRANSPORT_HAS_TEMPO,
+    };
+    use oscairn_plugin::clap_sys::factory::plugin_factory::{clap_plugin_factory, CLAP_PLUGIN_FACTORY_ID};
+    use oscairn_plugin::clap_sys::host::clap_host;
+    use oscairn_plugin::clap_sys::process::clap_process;
+    use oscairn_plugin::CLAP_VERSION;
+    use std::ffi::c_void;
+    use std::ptr::{null, null_mut};
+
+    unsafe extern "C" fn in_size(_: *const clap_input_events) -> u32 {
+        0
+    }
+    unsafe extern "C" fn in_get(_: *const clap_input_events, _: u32) -> *const clap_event_header {
+        null()
+    }
+    unsafe extern "C" fn out_push(_: *const clap_output_events, _: *const clap_event_header) -> bool {
+        true
+    }
+
+    let host = clap_host {
+        clap_version: CLAP_VERSION,
+        host_data: null_mut(),
+        name: c"test".as_ptr(),
+        vendor: c"Oscairn".as_ptr(),
+        url: c"".as_ptr(),
+        version: c"0.1.0".as_ptr(),
+        get_extension: None,
+        request_restart: None,
+        request_process: None,
+        request_callback: None,
+    };
+    unsafe {
+        assert!((clap_entry.init.unwrap())(c"".as_ptr()));
+        let factory = (clap_entry.get_factory.unwrap())(CLAP_PLUGIN_FACTORY_ID.as_ptr()).cast::<clap_plugin_factory>();
+        let p = ((*factory).create_plugin.unwrap())(factory, &host, c"org.oscairn.effects.delay".as_ptr());
+        assert!(!p.is_null());
+        assert!(((*p).init.unwrap())(p));
+        assert!(((*p).activate.unwrap())(p, 48_000.0, 1, 256));
+        assert!(((*p).start_processing.unwrap())(p));
+
+        for bad_tempo in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+            let mut transport: clap_event_transport = std::mem::zeroed();
+            transport.header = clap_event_header {
+                size: std::mem::size_of::<clap_event_transport>() as u32,
+                time: 0,
+                space_id: CLAP_CORE_EVENT_SPACE_ID,
+                type_: CLAP_EVENT_TRANSPORT,
+                flags: 0,
+            };
+            transport.flags = CLAP_TRANSPORT_HAS_TEMPO;
+            transport.tempo = bad_tempo;
+
+            let mut in_l = [0.25f32; 128];
+            let mut in_r = [-0.25f32; 128];
+            let mut out_l = [0.0f32; 128];
+            let mut out_r = [0.0f32; 128];
+            let mut in_ch = [in_l.as_mut_ptr(), in_r.as_mut_ptr()];
+            let mut out_ch = [out_l.as_mut_ptr(), out_r.as_mut_ptr()];
+            let input = clap_audio_buffer { data32: in_ch.as_mut_ptr(), data64: null_mut(), channel_count: 2, latency: 0, constant_mask: 0 };
+            let mut output = clap_audio_buffer { data32: out_ch.as_mut_ptr(), data64: null_mut(), channel_count: 2, latency: 0, constant_mask: 0 };
+            let ins = clap_input_events { ctx: null_mut(), size: Some(in_size), get: Some(in_get) };
+            let outs = clap_output_events { ctx: null_mut(), try_push: Some(out_push) };
+            let proc = clap_process {
+                steady_time: -1,
+                frames_count: 128,
+                transport: &transport,
+                audio_inputs: &input,
+                audio_outputs: &mut output,
+                audio_inputs_count: 1,
+                audio_outputs_count: 1,
+                in_events: &ins,
+                out_events: &outs,
+            };
+            ((*p).process.unwrap())(p, &proc);
+            assert!(out_l.iter().chain(&out_r).all(|x| x.is_finite()), "non-finite output for tempo={bad_tempo}");
+        }
+
+        let _ = null::<c_void>();
+        ((*p).stop_processing.unwrap())(p);
+        ((*p).deactivate.unwrap())(p);
+        ((*p).destroy.unwrap())(p);
+    }
+}
