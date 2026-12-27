@@ -1,0 +1,36 @@
+{
+  "format": "org.oscairn.effects.chorus-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.chorus.roland-sbf-325",
+    "name": "Roland SBF-325 Stereo Flanger",
+    "description": "Data-driven stereo BBD flanger voicing inspired by the Roland SBF-325 rack flanger: inverted stereo LFO sweep, subtle cross-channel feedback, warm BBD anti-aliasing bandwidth, and soft compander saturation.",
+    "tags": [
+      "roland",
+      "flanger",
+      "bbd"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 3
+    }
+  },
+  "type": "Flanger",
+  "kernel": "bbd-flanger",
+  "voicing": {
+    "min_delay_ms": 0.35,
+    "max_delay_ms": 14.5,
+    "lfo_min_hz": 0.05,
+    "lfo_max_hz": 12.0,
+    "stereo_phase_deg": 180.0,
+    "cross_feedback": 0.18,
+    "feedback_limit": 0.91,
+    "bbd_low_cut_hz": 65.0,
+    "bbd_high_cut_hz": 5800.0,
+    "saturation_drive": 1.45
+  }
+}

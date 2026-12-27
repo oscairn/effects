@@ -1,0 +1,71 @@
+{
+  "format": "org.oscairn.effects.delay-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.delay.roland-re-201-space-echo",
+    "name": "Roland RE-201 Space Echo",
+    "description": "Data-driven multi-head tape echo voicing modelled after the Roland RE-201 Space Echo: three spaced playback heads, warm biased tape saturation, gentle capstan wow/flutter, and progressive tape high-end rolloff.",
+    "tags": [
+      "roland",
+      "delay",
+      "tape"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 4
+    }
+  },
+  "type": "Analog Delay",
+  "kernel": "tape-delay",
+  "voicing": {
+    "time_ms": [
+      60.0,
+      680.0
+    ],
+    "loop_gain": 0.94,
+    "head_ratios": [
+      0.34,
+      0.67,
+      1.0
+    ],
+    "head_modes": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.72,
+        0.72,
+        0.0
+      ],
+      [
+        0.58,
+        0.58,
+        0.58
+      ]
+    ],
+    "saturation_drive": 2.1,
+    "saturation_asymmetry": 0.045,
+    "low_cut_hz": 110.0,
+    "high_cut_hz": 3100.0,
+    "wow_hz": 0.48,
+    "wow_depth_ms": 0.45,
+    "flutter_hz": 7.2,
+    "flutter_depth_ms": 0.11
+  }
+}

@@ -1000,9 +1000,9 @@ unsafe extern "C" fn mode_item_choice_set(
         if path.is_empty() {
             return refuse(&format!("empty {label} model item path"));
         }
-        let registry_model_id = match picker_spec.read_item(w.spec.plugin_id, Path::new(&path)) {
-            Ok((parsed_id, reg_id)) if parsed_id == id => reg_id,
-            Ok((parsed_id, _)) => {
+        let (registry_model_id, voicing) = match picker_spec.read_item(w.spec.plugin_id, Path::new(&path)) {
+            Ok((parsed_id, reg_id, voicing)) if parsed_id == id => (reg_id, voicing),
+            Ok((parsed_id, _, _)) => {
                 let e = format!("{path}: its id is {parsed_id}, expected {id}");
                 log_mode_error(w, &format!("{label} model refused: {e}"));
                 return refuse(&e);
@@ -1017,7 +1017,7 @@ unsafe extern "C" fn mode_item_choice_set(
             log_mode_error(w, &e);
             return refuse(&e);
         };
-        ModelSelection::from_entry(entry, Sha256::from_str(&sha256))
+        ModelSelection::from_entry_with_voicing(entry, Sha256::from_str(&sha256), voicing)
     };
     bridge.set_from_choice(sel, |id| {
         let mut v = 0.0;
