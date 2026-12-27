@@ -10,6 +10,10 @@
 
 use crate::modes;
 use crate::rotary_model::{self, list_host_items, HostItem};
+use oscairn_effects_dsp::{
+    analog_phaser::AnalogPhaserVoicing, bbd_flanger::BbdFlangerVoicing, tape_delay::TapeDelayVoicing, voiced_clean_combo::CleanComboVoicing,
+    voiced_overdrive::OverdriveVoicing, EffectVoicing,
+};
 use oscairn_plugin::clap_sys::host::clap_host;
 use serde_json::{Map, Value};
 use std::io::Read;
@@ -41,8 +45,8 @@ pub const CHORUS_MODEL_FORMAT: &str = "org.oscairn.effects.chorus-model";
 pub const AMP_MODEL_FORMAT: &str = "org.oscairn.effects.amp-model";
 pub const VOCODER_MODEL_FORMAT: &str = "org.oscairn.effects.vocoder-model";
 
-/// Every allowed top-level field of an RFC 0052 compiled-kernel bridge model document.
-pub const FIELDS: [&str; 5] = ["format", "version", "info", "type", "kernel"];
+/// Every allowed top-level field of an RFC 0052 effect model document (`voicing` is only valid on data-driven kernels).
+pub const FIELDS: [&str; 6] = ["format", "version", "info", "type", "kernel", "voicing"];
 /// Allowed members of the `info` block (standard RFC 0023/0052 fields plus optional `fits`).
 const INFO_MEMBERS: [&str; 10] = ["id", "name", "description", "tags", "color", "revision", "parent", "hash", "origin", "fits"];
 /// Required members of the `info` block.
@@ -156,6 +160,7 @@ pub const DELAY_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("control-delay", "org.oscairn.delay.yamaha-control-delay"),
         ("beat-repeat", "org.oscairn.delay.yamaha-beat-repeat"),
         ("vinyl-break", "org.oscairn.delay.yamaha-vinyl-break"),
+        ("tape-delay", "org.oscairn.delay.roland-re-201-space-echo"),
     ],
 };
 
@@ -293,6 +298,8 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("gs1-ensemble-tremolo", "org.oscairn.chorus.yamaha-gs1-ensemble-tremolo"),
         ("control-flanger", "org.oscairn.chorus.yamaha-control-flanger"),
         ("control-phaser", "org.oscairn.chorus.yamaha-control-phaser"),
+        ("bbd-flanger", "org.oscairn.chorus.roland-sbf-325"),
+        ("analog-phaser", "org.oscairn.chorus.roland-ph-1"),
     ],
 };
 
@@ -341,6 +348,8 @@ pub const AMP_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("british-legend", "org.oscairn.amp.yamaha-british-legend"),
         ("multi-fx-full", "org.oscairn.amp.yamaha-multi-fx-full"),
         ("multi-fx-full-variation", "org.oscairn.amp.yamaha-multi-fx-full-variation"),
+        ("voiced-clean-combo", "org.oscairn.amp.roland-jc-120-clean"),
+        ("voiced-overdrive", "org.oscairn.amp.boss-od-1"),
     ],
 };
 
@@ -501,12 +510,12 @@ impl PickerSpec {
         self.effect_types.is_empty() || self.effect_types.contains(&effect_type)
     }
 
-    /// Read and validate an item file at `path`, returning `(item_id, registry_model_id)`.
-    pub fn read_item(&self, plugin_id: &str, path: &Path) -> Result<(String, &'static str), String> {
+    /// Read and validate an item file at `path`, returning `(item_id, registry_model_id, voicing)`.
+    pub fn read_item(&self, plugin_id: &str, path: &Path) -> Result<(String, &'static str, Option<EffectVoicing>), String> {
         match self.kind {
             PickerKind::Bridge(spec) => {
                 let parsed = read(spec, path)?;
-                Ok((parsed.id, parsed.registry_model_id))
+                Ok((parsed.id, parsed.registry_model_id, parsed.voicing))
             }
             PickerKind::RotaryData => {
                 let parsed = rotary_model::read(path)?;
@@ -516,7 +525,7 @@ impl PickerSpec {
                 if !self.matches_effect_type(entry.effect_type) {
                     return Err(format!("{}: rotary model '{}' does not match Rotary type", path.display(), parsed.id));
                 }
-                Ok((parsed.id, entry.model_id))
+                Ok((parsed.id, entry.model_id, None))
             }
         }
     }
@@ -539,8 +548,8 @@ impl PluginModelSpec {
     }
 }
 
-/// A validated compiled-kernel bridge model item.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A validated effect model item (compiled-kernel bridge or data-driven voiced kernel).
+#[derive(Clone, Debug, PartialEq)]
 pub struct EffectModelItem {
     pub id: String,
     pub name: String,
@@ -548,6 +557,7 @@ pub struct EffectModelItem {
     pub effect_type: u32,
     pub kernel: String,
     pub registry_model_id: &'static str,
+    pub voicing: Option<EffectVoicing>,
 }
 
 impl BridgeFormatSpec {
@@ -633,13 +643,246 @@ pub fn parse(spec: &BridgeFormatSpec, text: &str, label: &str) -> Result<EffectM
     }
 
     let kernel = str_field(obj, "kernel", label)?;
-    let registry_model_id = spec.kernel_to_model_id(kernel).ok_or_else(|| format!("{label}: unknown compiled {} kernel '{kernel}'", spec.log_label))?;
+    let default_model_id = spec.kernel_to_model_id(kernel).ok_or_else(|| format!("{label}: unknown compiled {} kernel '{kernel}'", spec.log_label))?;
+    // Data-driven kernels can back multiple model ids (e.g. two distinct overdrive pedals on `voiced-overdrive`).
+    let registry_model_id = match modes::model_by_id(spec.plugin_id, id) {
+        Some(by_id) if by_id.effect_type == effect_type => by_id.model_id,
+        _ => default_model_id,
+    };
     let entry = modes::model_by_id(spec.plugin_id, registry_model_id).ok_or_else(|| format!("{label}: kernel '{kernel}' has no registered model"))?;
     if entry.effect_type != effect_type {
         return Err(format!("{label}: kernel '{kernel}' belongs to effect type {}, not '{type_name}' ({effect_type})", entry.effect_type));
     }
 
-    Ok(EffectModelItem { id: id.to_owned(), name: name.to_owned(), sha256: String::new(), effect_type, kernel: kernel.to_owned(), registry_model_id })
+    let voicing = match obj.get("voicing") {
+        Some(v) => {
+            let v_obj = v.as_object().ok_or_else(|| format!("{label}: 'voicing' must be a JSON object"))?;
+            Some(parse_voicing(kernel, v_obj, label)?)
+        }
+        None => None,
+    };
+
+    Ok(EffectModelItem { id: id.to_owned(), name: name.to_owned(), sha256: String::new(), effect_type, kernel: kernel.to_owned(), registry_model_id, voicing })
+}
+
+fn num_in_range(obj: &Map<String, Value>, key: &str, lo: f64, hi: f64, label: &str) -> Result<f64, String> {
+    let v = obj.get(key).and_then(Value::as_f64).ok_or_else(|| format!("{label}: voicing missing finite number '{key}'"))?;
+    if !v.is_finite() || v < lo || v > hi {
+        return Err(format!("{label}: voicing '{key}' = {v} out of range [{lo}, {hi}]"));
+    }
+    Ok(v)
+}
+
+fn num_array<const N: usize>(obj: &Map<String, Value>, key: &str, lo: f64, hi: f64, label: &str) -> Result<[f64; N], String> {
+    let arr = obj.get(key).and_then(Value::as_array).ok_or_else(|| format!("{label}: voicing missing array '{key}'"))?;
+    if arr.len() != N {
+        return Err(format!("{label}: voicing '{key}' must have {N} elements"));
+    }
+    let mut out = [0.0; N];
+    for (i, item) in arr.iter().enumerate() {
+        let v = item.as_f64().ok_or_else(|| format!("{label}: voicing '{key}[{i}]' must be a finite number"))?;
+        if !v.is_finite() || v < lo || v > hi {
+            return Err(format!("{label}: voicing '{key}[{i}]' = {v} out of range [{lo}, {hi}]"));
+        }
+        out[i] = v;
+    }
+    Ok(out)
+}
+
+fn parse_voicing(kernel: &str, obj: &Map<String, Value>, label: &str) -> Result<EffectVoicing, String> {
+    match kernel {
+        "tape-delay" => {
+            const KEYS: [&str; 12] = [
+                "time_ms",
+                "loop_gain",
+                "head_ratios",
+                "head_modes",
+                "saturation_drive",
+                "saturation_asymmetry",
+                "low_cut_hz",
+                "high_cut_hz",
+                "wow_hz",
+                "wow_depth_ms",
+                "flutter_hz",
+                "flutter_depth_ms",
+            ];
+            check_keys(obj, &KEYS, label, "voicing")?;
+            let time_ms: [f64; 2] = num_array(obj, "time_ms", 10.0, 1150.0, label)?;
+            if time_ms[0] > time_ms[1] {
+                return Err(format!("{label}: voicing 'time_ms' min must be <= max"));
+            }
+            let modes_val = obj.get("head_modes").and_then(Value::as_array).ok_or_else(|| format!("{label}: voicing missing array 'head_modes'"))?;
+            if modes_val.len() != 5 {
+                return Err(format!("{label}: voicing 'head_modes' must have 5 entries"));
+            }
+            let mut head_modes = [[0.0; 3]; 5];
+            for (m, row) in modes_val.iter().enumerate() {
+                let row_arr = row.as_array().ok_or_else(|| format!("{label}: voicing 'head_modes[{m}]' must be an array"))?;
+                if row_arr.len() != 3 {
+                    return Err(format!("{label}: voicing 'head_modes[{m}]' must have 3 gains"));
+                }
+                for (h, g) in row_arr.iter().enumerate() {
+                    let v = g.as_f64().ok_or_else(|| format!("{label}: voicing 'head_modes[{m}][{h}]' must be a number"))?;
+                    if !v.is_finite() || !(0.0..=1.5).contains(&v) {
+                        return Err(format!("{label}: voicing 'head_modes[{m}][{h}]' = {v} out of range [0.0, 1.5]"));
+                    }
+                    head_modes[m][h] = v;
+                }
+            }
+            Ok(EffectVoicing::TapeDelay(TapeDelayVoicing {
+                time_ms,
+                loop_gain: num_in_range(obj, "loop_gain", 0.0, 0.98, label)?,
+                head_ratios: num_array(obj, "head_ratios", 0.05, 1.0, label)?,
+                head_modes,
+                saturation_drive: num_in_range(obj, "saturation_drive", 0.5, 6.0, label)?,
+                saturation_asymmetry: num_in_range(obj, "saturation_asymmetry", 0.0, 0.25, label)?,
+                low_cut_hz: num_in_range(obj, "low_cut_hz", 20.0, 1000.0, label)?,
+                high_cut_hz: num_in_range(obj, "high_cut_hz", 800.0, 16000.0, label)?,
+                wow_hz: num_in_range(obj, "wow_hz", 0.05, 4.0, label)?,
+                wow_depth_ms: num_in_range(obj, "wow_depth_ms", 0.0, 4.0, label)?,
+                flutter_hz: num_in_range(obj, "flutter_hz", 2.0, 25.0, label)?,
+                flutter_depth_ms: num_in_range(obj, "flutter_depth_ms", 0.0, 1.5, label)?,
+            }))
+        }
+        "bbd-flanger" => {
+            const KEYS: [&str; 10] = [
+                "min_delay_ms",
+                "max_delay_ms",
+                "lfo_min_hz",
+                "lfo_max_hz",
+                "stereo_phase_deg",
+                "cross_feedback",
+                "feedback_limit",
+                "bbd_low_cut_hz",
+                "bbd_high_cut_hz",
+                "saturation_drive",
+            ];
+            check_keys(obj, &KEYS, label, "voicing")?;
+            let min_delay_ms = num_in_range(obj, "min_delay_ms", 0.1, 5.0, label)?;
+            let max_delay_ms = num_in_range(obj, "max_delay_ms", 5.0, 40.0, label)?;
+            Ok(EffectVoicing::BbdFlanger(BbdFlangerVoicing {
+                min_delay_ms,
+                max_delay_ms,
+                lfo_min_hz: num_in_range(obj, "lfo_min_hz", 0.01, 1.0, label)?,
+                lfo_max_hz: num_in_range(obj, "lfo_max_hz", 1.0, 40.0, label)?,
+                stereo_phase_deg: num_in_range(obj, "stereo_phase_deg", -180.0, 180.0, label)?,
+                cross_feedback: num_in_range(obj, "cross_feedback", -0.5, 0.5, label)?,
+                feedback_limit: num_in_range(obj, "feedback_limit", 0.0, 0.95, label)?,
+                bbd_low_cut_hz: num_in_range(obj, "bbd_low_cut_hz", 20.0, 500.0, label)?,
+                bbd_high_cut_hz: num_in_range(obj, "bbd_high_cut_hz", 1500.0, 16000.0, label)?,
+                saturation_drive: num_in_range(obj, "saturation_drive", 0.5, 4.0, label)?,
+            }))
+        }
+        "analog-phaser" => {
+            const KEYS: [&str; 11] = [
+                "stages",
+                "min_hz",
+                "max_hz",
+                "lfo_min_hz",
+                "lfo_max_hz",
+                "feedback_limit",
+                "dry_mix",
+                "wet_mix",
+                "warmth_lp_hz",
+                "stereo_phase_deg",
+                "asymmetry",
+            ];
+            check_keys(obj, &KEYS, label, "voicing")?;
+            let stages = obj.get("stages").and_then(Value::as_u64).ok_or_else(|| format!("{label}: voicing missing integer 'stages'"))?;
+            if !(2..=12).contains(&stages) {
+                return Err(format!("{label}: voicing 'stages' = {stages} out of range [2, 12]"));
+            }
+            Ok(EffectVoicing::AnalogPhaser(AnalogPhaserVoicing {
+                stages: stages as u32,
+                min_hz: num_in_range(obj, "min_hz", 30.0, 1000.0, label)?,
+                max_hz: num_in_range(obj, "max_hz", 500.0, 12000.0, label)?,
+                lfo_min_hz: num_in_range(obj, "lfo_min_hz", 0.02, 1.0, label)?,
+                lfo_max_hz: num_in_range(obj, "lfo_max_hz", 1.0, 20.0, label)?,
+                feedback_limit: num_in_range(obj, "feedback_limit", 0.0, 0.90, label)?,
+                dry_mix: num_in_range(obj, "dry_mix", 0.0, 1.0, label)?,
+                wet_mix: num_in_range(obj, "wet_mix", 0.0, 1.0, label)?,
+                warmth_lp_hz: num_in_range(obj, "warmth_lp_hz", 1500.0, 18000.0, label)?,
+                stereo_phase_deg: num_in_range(obj, "stereo_phase_deg", 0.0, 180.0, label)?,
+                asymmetry: num_in_range(obj, "asymmetry", 0.0, 0.15, label)?,
+            }))
+        }
+        "voiced-clean-combo" => {
+            const KEYS: [&str; 16] = [
+                "preamp_gain_db",
+                "bright_hz",
+                "bright_db",
+                "bass_hz",
+                "mid_hz",
+                "treble_hz",
+                "high_treble_hz",
+                "cab_low_cut_hz",
+                "cab_high_cut_hz",
+                "cab_resonance_hz",
+                "cab_resonance_db",
+                "chorus_rate_hz",
+                "chorus_depth_ms",
+                "chorus_center_ms",
+                "clip_drive",
+                "clip_asymmetry",
+            ];
+            check_keys(obj, &KEYS, label, "voicing")?;
+            Ok(EffectVoicing::CleanCombo(CleanComboVoicing {
+                preamp_gain_db: num_in_range(obj, "preamp_gain_db", -12.0, 18.0, label)?,
+                bright_hz: num_in_range(obj, "bright_hz", 1000.0, 10000.0, label)?,
+                bright_db: num_in_range(obj, "bright_db", -6.0, 12.0, label)?,
+                bass_hz: num_in_range(obj, "bass_hz", 60.0, 400.0, label)?,
+                mid_hz: num_in_range(obj, "mid_hz", 250.0, 2000.0, label)?,
+                treble_hz: num_in_range(obj, "treble_hz", 1200.0, 6000.0, label)?,
+                high_treble_hz: num_in_range(obj, "high_treble_hz", 3000.0, 12000.0, label)?,
+                cab_low_cut_hz: num_in_range(obj, "cab_low_cut_hz", 40.0, 250.0, label)?,
+                cab_high_cut_hz: num_in_range(obj, "cab_high_cut_hz", 2500.0, 14000.0, label)?,
+                cab_resonance_hz: num_in_range(obj, "cab_resonance_hz", 80.0, 4000.0, label)?,
+                cab_resonance_db: num_in_range(obj, "cab_resonance_db", -6.0, 8.0, label)?,
+                chorus_rate_hz: num_in_range(obj, "chorus_rate_hz", 0.1, 4.0, label)?,
+                chorus_depth_ms: num_in_range(obj, "chorus_depth_ms", 0.2, 6.0, label)?,
+                chorus_center_ms: num_in_range(obj, "chorus_center_ms", 2.0, 12.0, label)?,
+                clip_drive: num_in_range(obj, "clip_drive", 0.5, 6.0, label)?,
+                clip_asymmetry: num_in_range(obj, "clip_asymmetry", 0.0, 0.20, label)?,
+            }))
+        }
+        "voiced-overdrive" => {
+            const KEYS: [&str; 12] = [
+                "pre_hp_hz",
+                "pre_mid_hz",
+                "pre_mid_db",
+                "pre_mid_q",
+                "drive_min_db",
+                "drive_max_db",
+                "clip_asymmetry",
+                "clip_hardness",
+                "post_lp_hz",
+                "post_low_shelf_hz",
+                "post_low_shelf_db",
+                "output_trim_db",
+            ];
+            check_keys(obj, &KEYS, label, "voicing")?;
+            let drive_min_db = num_in_range(obj, "drive_min_db", 0.0, 30.0, label)?;
+            let drive_max_db = num_in_range(obj, "drive_max_db", 12.0, 60.0, label)?;
+            if drive_min_db > drive_max_db {
+                return Err(format!("{label}: voicing 'drive_min_db' must be <= 'drive_max_db'"));
+            }
+            Ok(EffectVoicing::Overdrive(OverdriveVoicing {
+                pre_hp_hz: num_in_range(obj, "pre_hp_hz", 30.0, 1500.0, label)?,
+                pre_mid_hz: num_in_range(obj, "pre_mid_hz", 200.0, 3000.0, label)?,
+                pre_mid_db: num_in_range(obj, "pre_mid_db", -12.0, 12.0, label)?,
+                pre_mid_q: num_in_range(obj, "pre_mid_q", 0.3, 4.0, label)?,
+                drive_min_db,
+                drive_max_db,
+                clip_asymmetry: num_in_range(obj, "clip_asymmetry", 0.0, 0.50, label)?,
+                clip_hardness: num_in_range(obj, "clip_hardness", 0.8, 6.0, label)?,
+                post_lp_hz: num_in_range(obj, "post_lp_hz", 1500.0, 14000.0, label)?,
+                post_low_shelf_hz: num_in_range(obj, "post_low_shelf_hz", 60.0, 500.0, label)?,
+                post_low_shelf_db: num_in_range(obj, "post_low_shelf_db", -9.0, 9.0, label)?,
+                output_trim_db: num_in_range(obj, "output_trim_db", -12.0, 12.0, label)?,
+            }))
+        }
+        _ => Err(format!("{label}: kernel '{kernel}' does not accept a 'voicing' block")),
+    }
 }
 
 fn check_keys(obj: &Map<String, Value>, allowed: &[&str], label: &str, scope: &str) -> Result<(), String> {
@@ -663,6 +906,7 @@ pub(crate) enum HostResolution {
     Found {
         registry_model_id: &'static str,
         sha256: String,
+        voicing: Option<Box<EffectVoicing>>,
         /// True when matched by id alone while the saved sha256 differed (step 3).
         changed: bool,
     },
@@ -670,14 +914,19 @@ pub(crate) enum HostResolution {
     Missing,
 }
 
-fn try_load_host_item(plugin_id: &str, picker: &PickerSpec, item: &HostItem, refused: &mut Vec<String>) -> Option<(&'static str, String)> {
+fn try_load_host_item(
+    plugin_id: &str,
+    picker: &PickerSpec,
+    item: &HostItem,
+    refused: &mut Vec<String>,
+) -> Option<(&'static str, String, Option<EffectVoicing>)> {
     match picker.read_item(plugin_id, Path::new(&item.path)) {
-        Ok((parsed_id, registry_model_id)) => {
+        Ok((parsed_id, registry_model_id, voicing)) => {
             if parsed_id != item.id {
                 refused.push(format!("{}: id is {}, expected {}", item.path, parsed_id, item.id));
                 return None;
             }
-            Some((registry_model_id, item.sha256.clone()))
+            Some((registry_model_id, item.sha256.clone(), voicing))
         }
         Err(e) => {
             refused.push(e);
@@ -703,22 +952,22 @@ pub(crate) fn resolve_host_item(
     // Step 1: exact (id, sha256) match.
     if has_sha {
         for item in items.iter().filter(|i| i.id == wanted_id && i.sha256 == wanted_sha256) {
-            if let Some((registry_model_id, sha256)) = try_load_host_item(spec.plugin_id, picker, item, refused) {
-                return HostResolution::Found { registry_model_id, sha256, changed: false };
+            if let Some((registry_model_id, sha256, voicing)) = try_load_host_item(spec.plugin_id, picker, item, refused) {
+                return HostResolution::Found { registry_model_id, sha256, voicing: voicing.map(Box::new), changed: false };
             }
         }
         // Step 2: exact sha256 match (same content under another id).
         for item in items.iter().filter(|i| i.sha256 == wanted_sha256) {
-            if let Some((registry_model_id, sha256)) = try_load_host_item(spec.plugin_id, picker, item, refused) {
-                return HostResolution::Found { registry_model_id, sha256, changed: false };
+            if let Some((registry_model_id, sha256, voicing)) = try_load_host_item(spec.plugin_id, picker, item, refused) {
+                return HostResolution::Found { registry_model_id, sha256, voicing: voicing.map(Box::new), changed: false };
             }
         }
     }
     // Step 3: id match (report if sha256 changed).
     for item in items.iter().filter(|i| i.id == wanted_id) {
-        if let Some((registry_model_id, sha256)) = try_load_host_item(spec.plugin_id, picker, item, refused) {
+        if let Some((registry_model_id, sha256, voicing)) = try_load_host_item(spec.plugin_id, picker, item, refused) {
             let changed = has_sha && item.sha256 != wanted_sha256;
-            return HostResolution::Found { registry_model_id, sha256, changed };
+            return HostResolution::Found { registry_model_id, sha256, voicing: voicing.map(Box::new), changed };
         }
     }
     // Step 4: not installed.

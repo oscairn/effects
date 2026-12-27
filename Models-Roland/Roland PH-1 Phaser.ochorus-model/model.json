@@ -1,0 +1,37 @@
+{
+  "format": "org.oscairn.effects.chorus-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.chorus.roland-ph-1",
+    "name": "Roland PH-1 Phaser",
+    "description": "Data-driven 4-stage warm analog phaser voicing inspired by the Boss/Roland PH-1: gentle four-stage FET all-pass sweep, musical feedback ceiling, and warm upper-register rolloff.",
+    "tags": [
+      "roland",
+      "boss",
+      "phaser"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 4
+    }
+  },
+  "type": "Phaser",
+  "kernel": "analog-phaser",
+  "voicing": {
+    "stages": 4,
+    "min_hz": 140.0,
+    "max_hz": 3200.0,
+    "lfo_min_hz": 0.08,
+    "lfo_max_hz": 9.5,
+    "feedback_limit": 0.78,
+    "dry_mix": 0.72,
+    "wet_mix": 0.69,
+    "warmth_lp_hz": 7400.0,
+    "stereo_phase_deg": 90.0,
+    "asymmetry": 0.025
+  }
+}

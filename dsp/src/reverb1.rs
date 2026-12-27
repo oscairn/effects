@@ -274,43 +274,52 @@ impl Biquad {
         self.coeff_orfanidis_eq(omega, bw, g, gb, 1.0);
     }
     fn coeff_orfanidis_eq(&mut self, omega: f64, mut bw: f64, mut g: f64, gb: f64, g0: f64) {
-        let mut w0 = omega;
+        if !(omega.is_finite() && bw.is_finite() && g.is_finite() && gb.is_finite() && g0.is_finite()) {
+            self.set_coef(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+            return;
+        }
+        let mut w0 = omega.max(1e-6);
         bw = 0.0001f64.max(bw);
         let dww = 2.0 * w0 * math::sinh((math::ln(2.0) / 2.0) * bw);
         if (g - g0).abs() > 0.00001 {
-            let f = (g * g - gb * gb).abs();
-            let mut g00 = (g * g - g0 * g0).abs();
+            const FLOOR: f64 = 1e-18;
+            let f = (g * g - gb * gb).abs().max(FLOOR);
+            let mut g00 = (g * g - g0 * g0).abs().max(FLOOR);
             let mut f00 = (gb * gb - g0 * g0).abs();
             let num = g0 * g0 * square(w0 * w0 - (math::PI * math::PI)) + g * g * f00 * (math::PI * math::PI) * dww * dww / f;
-            let den = square(w0 * w0 - math::PI * math::PI) + f00 * math::PI * math::PI * dww * dww / f;
-            let g1 = math::sqrt(num / den);
-            if omega > math::PI {
+            let den = (square(w0 * w0 - math::PI * math::PI) + f00 * math::PI * math::PI * dww * dww / f).max(FLOOR);
+            let g1 = math::sqrt((num / den).max(0.0));
+            if omega >= math::PI {
                 g = g1 * 0.9999;
                 w0 = math::PI - 0.00001;
-                g00 = (g * g - g0 * g0).abs();
+                g00 = (g * g - g0 * g0).abs().max(FLOOR);
                 f00 = (gb * gb - g0 * g0).abs();
             }
             let g01 = (g * g - g0 * g1).abs();
             let g11 = (g * g - g1 * g1).abs();
             let f01 = (gb * gb - g0 * g1).abs();
-            let f11 = (gb * gb - g1 * g1).abs();
+            let f11 = (gb * gb - g1 * g1).abs().max(FLOOR);
             let w2 = math::sqrt(g11 / g00) * square(math::tan(w0 / 2.0));
             // The reference calls powf here, so its exponent is rounded to float first.
-            let w_lower = w0 * math::powff(2.0, (-0.5 * bw) as f32) as f64;
-            let w_upper = 2.0 * math::atan(math::sqrt(f00 / f11) * math::sqrt(g11 / g00) * square(math::tan(w0 / 2.0)) / math::tan(w_lower / 2.0));
-            let dw = (w_upper - w_lower).abs();
+            let w_lower = (w0 * math::powff(2.0, (-0.5 * bw) as f32) as f64).clamp(1e-6, math::PI - 1e-5);
+            let w_upper = 2.0 * math::atan(math::sqrt(f00 / f11) * math::sqrt(g11 / g00) * square(math::tan(w0 / 2.0)) / math::tan(w_lower / 2.0).max(FLOOR));
+            let dw = (w_upper - w_lower).abs().min(math::PI - 1e-5);
             let dw_big = (1.0 + math::sqrt(f00 / f11) * w2) * math::tan(dw / 2.0);
             let c = f11 * dw_big * dw_big - 2.0 * w2 * (f01 - math::sqrt(f00 * f11));
             let d = 2.0 * w2 * (g01 - math::sqrt(g00 * g11));
-            let a = math::sqrt((c + d) / f);
-            let b = math::sqrt((g * g * c + gb * gb * d) / f);
+            let a = math::sqrt(((c + d) / f).max(0.0));
+            let b = math::sqrt(((g * g * c + gb * gb * d) / f).max(0.0));
             let a0 = 1.0 + w2 + a;
             let a1 = -2.0 * (1.0 - w2);
             let a2 = 1.0 + w2 - a;
             let b0 = g1 + g0 * w2 + b;
             let b1 = -2.0 * (g1 - g0 * w2);
             let b2 = g1 - b + g0 * w2;
-            self.set_coef(a0, a1, a2, b0, b1, b2);
+            if a0.is_finite() && a1.is_finite() && a2.is_finite() && b0.is_finite() && b1.is_finite() && b2.is_finite() && a0.abs() > FLOOR {
+                self.set_coef(a0, a1, a2, b0, b1, b2);
+            } else {
+                self.set_coef(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+            }
         } else {
             self.set_coef(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
         }

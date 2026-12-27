@@ -1,0 +1,42 @@
+{
+  "format": "org.oscairn.effects.amp-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.amp.roland-jc-120-clean",
+    "name": "Roland JC-120 Clean",
+    "description": "Data-driven solid-state clean combo voicing inspired by the Roland JC-120: high-headroom clean preamp, crisp bright-switch shelf, dual-12 open-back cabinet voicing, and classic direct/modulated dimensional stereo chorus.",
+    "tags": [
+      "roland",
+      "amp",
+      "clean"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 1
+    }
+  },
+  "type": "Clean Combo",
+  "kernel": "voiced-clean-combo",
+  "voicing": {
+    "preamp_gain_db": 1.5,
+    "bright_hz": 3400.0,
+    "bright_db": 3.8,
+    "bass_hz": 135.0,
+    "mid_hz": 520.0,
+    "treble_hz": 2600.0,
+    "high_treble_hz": 7200.0,
+    "cab_low_cut_hz": 82.0,
+    "cab_high_cut_hz": 6800.0,
+    "cab_resonance_hz": 118.0,
+    "cab_resonance_db": 2.1,
+    "chorus_rate_hz": 0.56,
+    "chorus_depth_ms": 2.7,
+    "chorus_center_ms": 6.8,
+    "clip_drive": 1.35,
+    "clip_asymmetry": 0.015
+  }
+}
