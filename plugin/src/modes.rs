@@ -1218,7 +1218,7 @@ impl<C: Category> Plugin for ModeFx<C> {
             return; // a model without a compiled kernel: the input, already in the outputs, passes
         }
         self.unheard = false;
-        let tempo = block.transport().filter(|t| t.flags & CLAP_TRANSPORT_HAS_TEMPO != 0 && t.tempo > 0.0).map_or(120.0, |t| t.tempo);
+        let tempo = block.transport().filter(|t| t.flags & CLAP_TRANSPORT_HAS_TEMPO != 0 && t.tempo.is_finite() && t.tempo > 0.0).map_or(120.0, |t| t.tempo);
         if self.dirty {
             self.load_values();
         }
