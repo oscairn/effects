@@ -572,13 +572,13 @@ fn all_shipped_roland_items_parse_and_match_registry() {
             seen += 1;
         }
     }
-    assert_eq!(seen, 3);
+    assert_eq!(seen, 9);
     let mut refused = Vec::new();
     let rotaries = rotary_model::list(std::slice::from_ref(&dir), &mut refused);
     assert!(refused.is_empty(), "{refused:?}");
     assert_eq!(rotaries.iter().skip(1).map(|m| m.id.as_str()).collect::<Vec<_>>(), ["org.oscairn.rotary.roland-vk-rotary"]);
     // Nothing in the folder is left out by both.
-    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 4);
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 10);
 }
 
 #[test]
@@ -1568,4 +1568,55 @@ fn control_filter_models_select_save_and_stay_allocation_free() {
             ("org.oscairn.eq.yamaha-presence", 10, "org.oscairn.eq.oscairn-presence"),
         ],
     );
+}
+
+#[test]
+fn roland_data_driven_models_select_save_validate_and_stay_allocation_free() {
+    models_select_save_and_stay_allocation_free(&DELAY_SPEC, &[("org.oscairn.delay.roland-re-201-space-echo", 4, "org.oscairn.delay.oscairn-analog-delay")]);
+    models_select_save_and_stay_allocation_free(
+        &CHORUS_SPEC,
+        &[
+            ("org.oscairn.chorus.roland-sbf-325", 3, "org.oscairn.chorus.oscairn-flanger"),
+            ("org.oscairn.chorus.roland-ph-1", 4, "org.oscairn.chorus.oscairn-phaser"),
+        ],
+    );
+    models_select_save_and_stay_allocation_free(
+        &AMP_SPEC,
+        &[
+            ("org.oscairn.amp.roland-jc-120-clean", 1, "org.oscairn.amp-chain.oscairn-clean-combo"),
+            ("org.oscairn.amp.boss-od-1", 10, "org.oscairn.amp-chain.oscairn-comp-distortion"),
+            ("org.oscairn.amp.boss-ds-1", 10, "org.oscairn.amp-chain.oscairn-comp-distortion"),
+        ],
+    );
+
+    // Every new Roland data-driven model must carry a parsed voicing block.
+    for (spec, file) in [
+        (&DELAY_SPEC, "Roland RE-201 Space Echo.odelay-model/model.json"),
+        (&CHORUS_SPEC, "Roland SBF-325 Stereo Flanger.ochorus-model/model.json"),
+        (&CHORUS_SPEC, "Roland PH-1 Phaser.ochorus-model/model.json"),
+        (&AMP_SPEC, "Roland JC-120 Clean.oamp-model/model.json"),
+        (&AMP_SPEC, "Boss OD-1 Overdrive.oamp-model/model.json"),
+        (&AMP_SPEC, "Boss DS-1 Distortion.oamp-model/model.json"),
+    ] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Roland").join(file);
+        let parsed = effect_model::read(spec, &path).unwrap_or_else(|e| panic!("{file}: {e}"));
+        assert!(parsed.voicing.is_some(), "{file} must parse a data-driven voicing block");
+    }
+
+    // Compiled-only bridge kernels must refuse a `voicing` block.
+    let bad_reverb = r#"{
+        "format": "org.oscairn.effects.reverb-model",
+        "version": 1,
+        "info": { "id": "org.oscairn.reverb.yamaha-spx-hall", "name": "Yamaha SPX Hall", "fits": { "type": 0 } },
+        "type": "Hall",
+        "kernel": "tank-hall-b",
+        "voicing": {}
+    }"#;
+    assert!(effect_model::parse(&REVERB_SPEC, bad_reverb, "bad-voicing").is_err());
+
+    // Out-of-range voicing parameter must be refused.
+    let bad_od = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Models-Roland/Boss OD-1 Overdrive.oamp-model/model.json"))
+        .unwrap()
+        .replace("0.28", "9.99");
+    assert!(effect_model::parse(&AMP_SPEC, &bad_od, "bad-od-range").is_err());
 }

@@ -99,19 +99,23 @@ pub fn peaking_q_at(rate: f64, hz: f64, q: f64) -> f64 {
     if rate == DESIGN_RATE {
         return q;
     }
+    if !rate.is_finite() || rate <= 0.0 || !hz.is_finite() || hz <= 0.0 || !q.is_finite() || q <= 0.0 {
+        return if q.is_finite() { q.max(1e-6) } else { 1.0 };
+    }
     let u = 1.0 / q;
-    let k1 = math::tan(math::PI * hz / DESIGN_RATE);
+    let k1 = math::tan(math::PI * hz.min(0.49 * DESIGN_RATE) / DESIGN_RATE);
     let root = math::sqrt(u * u + 4.0);
-    let hi = DESIGN_RATE / math::PI * math::atan(k1 * (root + u) / 2.0);
-    let lo = DESIGN_RATE / math::PI * math::atan(k1 * (root - u) / 2.0);
-    let ratio = math::tan(math::PI * hi / rate) / math::tan(math::PI * lo / rate);
+    let hi = (DESIGN_RATE / math::PI * math::atan(k1 * (root + u) / 2.0)).min(0.499 * rate);
+    let lo = (DESIGN_RATE / math::PI * math::atan(k1 * (root - u) / 2.0)).clamp(1e-6, hi * 0.999999);
+    let ratio = (math::tan(math::PI * hi / rate) / math::tan(math::PI * lo / rate)).max(1.0 + 1e-12);
     1.0 / (2.0 * math::sinh(math::ln(ratio) / 2.0))
 }
 
 /// Peaking section; `widen` enables the five-band EQ's widening of high, narrow bands.
 pub fn peaking(f: &mut Biquad, rate: f64, hz: f64, gain_db: f64, q: f64, widen: bool) {
+    let rate = if rate.is_finite() && rate > 0.0 { rate } else { DESIGN_RATE };
     let a = math::powf(10.0, gain_db / 40.0);
-    let hz = hz.min(0.49 * DESIGN_RATE);
+    let hz = hz.min(0.49 * DESIGN_RATE.min(rate));
     let r = if widen { (1.25517 - 4.8172e-5 * hz - 0.1 * math::log10(q)).clamp(0.05, 1.0) } else { 1.0 };
     let qe = peaking_q_at(rate, hz, q * math::powf(10.0, -gain_db.abs() / 40.0) * r);
     let w0 = 2.0 * math::PI * hz / rate;

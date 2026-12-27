@@ -10,12 +10,13 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, amp_simulator, amp_simulator_2, analog_delay, auto_synth, bbd_chorus, beat_repeat, bit_crusher, booster, burst, channel_strip, chorus,
-    clean_combo, comb_room, comp, comp_distortion, control_delay, control_filter, control_sweep, cross, damper, delays, distortion_delay, dynamic_sweep,
-    dynamics, enhancer, ensemble, envelope_ring, eqs, flanger, high_gain_head, isolator, lead_stack, level_comp, lofi, mid_side, mini_filter, modulated_drive,
-    monotank, multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser, pitch_shift, plate, presence, rev_x_hall,
-    rev_x_room, reverb1, reverb2, ring_modulator, scooped_combo, shimmer, slice, spiral, stereo_optimizer, stereo_preamp, talking, tank, tech_modulation,
-    tremolo_rotary, turntable, two_channel_combo, vinyl_break, vocoder, wah, wave_folder, Kernel, BLOCK, MAX_PARAMS,
+    amp_chain, amp_simulator, amp_simulator_2, analog_delay, analog_phaser, auto_synth, bbd_chorus, bbd_flanger, beat_repeat, bit_crusher, booster, burst,
+    channel_strip, chorus, clean_combo, comb_room, comp, comp_distortion, control_delay, control_filter, control_sweep, cross, damper, delays,
+    distortion_delay, dynamic_sweep, dynamics, enhancer, ensemble, envelope_ring, eqs, flanger, high_gain_head, isolator, lead_stack, level_comp, lofi,
+    mid_side, mini_filter, modulated_drive, monotank, multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser,
+    pitch_shift, plate, presence, rev_x_hall, rev_x_room, reverb1, reverb2, ring_modulator, scooped_combo, shimmer, slice, spiral, stereo_optimizer,
+    stereo_preamp, talking, tank, tape_delay, tech_modulation, tremolo_rotary, turntable, two_channel_combo, vinyl_break, vocoder, voiced_clean_combo,
+    voiced_overdrive, wah, wave_folder, EffectVoicing, Kernel, BLOCK, MAX_PARAMS,
 };
 use oscairn_plugin::clap_sys::events::CLAP_TRANSPORT_HAS_TEMPO;
 use oscairn_plugin::clap_sys::ext::log::{clap_host_log, CLAP_EXT_LOG, CLAP_LOG_WARNING};
@@ -126,6 +127,7 @@ pub fn decode_state_model_body(body: &[u8]) -> Result<Option<StateModelChoice<'_
 /// A kernel with its memory, behind one interface for every model.
 trait Effect: Send {
     fn params(&mut self) -> &mut [f32; MAX_PARAMS];
+    fn set_voicing(&mut self, voicing: EffectVoicing);
     fn initialize(&mut self);
     fn run(&mut self, tempo: f64, side: Option<[&[f32]; 2]>, left: &mut [f32], right: &mut [f32]);
     fn tail(&self) -> bool;
@@ -140,6 +142,9 @@ struct Fx<K: Kernel> {
 impl<K: Kernel + Send> Effect for Fx<K> {
     fn params(&mut self) -> &mut [f32; MAX_PARAMS] {
         &mut self.framed.params
+    }
+    fn set_voicing(&mut self, voicing: EffectVoicing) {
+        self.framed.set_voicing(voicing);
     }
     fn initialize(&mut self) {
         self.framed.initialize(&mut self.memory);
@@ -378,6 +383,7 @@ impl Category for Delay {
         built_in_model_param_set::<analog_delay::OscairnAnalogDelay>(4, "org.oscairn.delay.oscairn-analog-delay", "Oscairn", 7, true),
         model_param_set::<analog_delay::YamahaAnalogDelayRetro>(4, "org.oscairn.delay.yamaha-analog-delay-retro", "Yamaha Analog Delay Retro", 7, true),
         model_param_set::<analog_delay::YamahaAnalogDelayModern>(4, "org.oscairn.delay.yamaha-analog-delay-modern", "Yamaha Analog Delay Modern", 7, true),
+        model_param_set::<tape_delay::TapeDelay>(4, "org.oscairn.delay.roland-re-201-space-echo", "Roland RE-201 Space Echo", 7, true),
         built_in_model_param_set::<control_delay::OscairnControlDelay>(5, "org.oscairn.delay.oscairn-control-delay", "Oscairn", 8, true),
         model_param_set::<control_delay::YamahaControlDelay>(5, "org.oscairn.delay.yamaha-control-delay", "Yamaha Control Delay", 8, true),
         built_in_model_param_set::<beat_repeat::OscairnBeatRepeat>(6, "org.oscairn.delay.oscairn-beat-repeat", "Oscairn", 9, false),
@@ -579,6 +585,8 @@ impl Category for Chorus {
         model_param_set::<ensemble::YamahaGs1Ensemble>(10, "org.oscairn.chorus.yamaha-gs1-ensemble-tremolo", "Yamaha GS1 Ensemble Tremolo", 18, false),
         model_param_set::<control_sweep::YamahaControlFlanger>(3, "org.oscairn.chorus.yamaha-control-flanger", "Yamaha Control Flanger", 19, false),
         model_param_set::<control_sweep::YamahaControlPhaser>(4, "org.oscairn.chorus.yamaha-control-phaser", "Yamaha Control Phaser", 20, false),
+        model_param_set::<bbd_flanger::BbdFlanger>(3, "org.oscairn.chorus.roland-sbf-325", "Roland SBF-325 Stereo Flanger", 7, false),
+        model_param_set::<analog_phaser::AnalogPhaser>(4, "org.oscairn.chorus.roland-ph-1", "Roland PH-1 Phaser", 9, false),
     ];
 }
 
@@ -605,6 +613,7 @@ impl Category for AmpChain {
         model_param_set::<multi_fx::YamahaMultiFxVariation>(0, "org.oscairn.amp.yamaha-multi-fx-full-variation", "Yamaha Multi FX Full Variation", 19, false),
         built_in_model_param_set::<clean_combo::OscairnCleanCombo>(1, "org.oscairn.amp-chain.oscairn-clean-combo", "Oscairn", 2, false),
         model_param_set::<clean_combo::YamahaJazzCombo>(1, "org.oscairn.amp.yamaha-jazz-combo", "Yamaha Jazz Combo", 2, false),
+        model_param_set::<voiced_clean_combo::VoicedCleanCombo>(1, "org.oscairn.amp.roland-jc-120-clean", "Roland JC-120 Clean", 2, false),
         built_in_model_param_set::<lofi::OscairnLoFi>(2, "org.oscairn.amp-chain.oscairn-lo-fi", "Oscairn", 3, false),
         model_param_set::<lofi::YamahaLoFi>(2, "org.oscairn.amp.yamaha-lo-fi", "Yamaha Lo-Fi", 3, false),
         built_in_model_param_set::<enhancer::OscairnEnhancer>(3, "org.oscairn.amp-chain.oscairn-harmonic-enhancer", "Oscairn", 4, false),
@@ -638,6 +647,8 @@ impl Category for AmpChain {
         ),
         built_in_model_param_set::<comp_distortion::OscairnCompDistortion>(10, "org.oscairn.amp-chain.oscairn-comp-distortion", "Oscairn", 11, false),
         model_param_set::<comp_distortion::YamahaCompDistortion>(10, "org.oscairn.amp.yamaha-comp-distortion", "Yamaha Comp Distortion", 11, false),
+        model_param_set::<voiced_overdrive::VoicedOverdrive>(10, "org.oscairn.amp.boss-od-1", "Boss OD-1 Overdrive", 11, false),
+        model_param_set::<voiced_overdrive::VoicedOverdrive>(10, "org.oscairn.amp.boss-ds-1", "Boss DS-1 Distortion", 11, false),
         built_in_model_param_set::<bit_crusher::OscairnBitCrusher>(11, "org.oscairn.amp-chain.oscairn-bit-crusher", "Oscairn", 12, false),
         model_param_set::<bit_crusher::YamahaBitCrusher>(11, "org.oscairn.amp.yamaha-bit-crusher", "Yamaha Bit Crusher", 12, false),
         built_in_model_param_set::<wave_folder::OscairnWaveFolder>(12, "org.oscairn.amp-chain.oscairn-wave-folder", "Oscairn", 13, false),
@@ -711,15 +722,21 @@ pub(crate) struct ModelSelection {
     pub(crate) effect_type: u32,
     /// Optional hex SHA-256 digest of the active model item (empty when built-in or unset).
     pub(crate) sha256: Sha256,
+    /// Optional data-driven voicing table loaded from the active model's `model.json`.
+    pub(crate) voicing: Option<EffectVoicing>,
 }
 
 impl ModelSelection {
     pub(crate) const fn from_entry(entry: &'static ModelEntry, sha256: Sha256) -> Self {
-        Self { entry: Some(entry), effect_type: entry.effect_type, sha256 }
+        Self { entry: Some(entry), effect_type: entry.effect_type, sha256, voicing: None }
+    }
+
+    pub(crate) const fn from_entry_with_voicing(entry: &'static ModelEntry, sha256: Sha256, voicing: Option<EffectVoicing>) -> Self {
+        Self { entry: Some(entry), effect_type: entry.effect_type, sha256, voicing }
     }
 
     pub(crate) const fn built_in_pass_through(effect_type: u32) -> Self {
-        Self { entry: None, effect_type, sha256: Sha256::EMPTY }
+        Self { entry: None, effect_type, sha256: Sha256::EMPTY, voicing: None }
     }
 
     pub(crate) const fn is_built_in(&self) -> bool {
@@ -788,6 +805,9 @@ impl ModeItemChoiceBridge {
             let rate = f64::from_bits(self.rate_bits.load(Ordering::Acquire));
             sel.entry.and_then(|e| {
                 let mut fx = e.make_effect(rate)?;
+                if let Some(voicing) = sel.voicing {
+                    fx.set_voicing(voicing);
+                }
                 for (i, p) in fx.params().iter_mut().enumerate() {
                     if let Some(v) = value(e.parameter_set << 8 | i as u32) {
                         *p = v as f32;
@@ -1007,12 +1027,12 @@ impl<C: Category> ModeFx<C> {
                     Self::built_in_selection(fallback_type)
                 }
             },
-            HostResolution::Found { registry_model_id, sha256, changed } => {
+            HostResolution::Found { registry_model_id, sha256, voicing, changed } => {
                 if changed {
                     log_warning(self.raw_host.0, &format!("{label} model '{wanted_id}' has changed since this state was saved; the installed one plays"));
                 }
                 match Self::model_by_id(registry_model_id) {
-                    Some(entry) => ModelSelection::from_entry(entry, Sha256::from_str(&sha256)),
+                    Some(entry) => ModelSelection::from_entry_with_voicing(entry, Sha256::from_str(&sha256), voicing.map(|v| *v)),
                     None => Self::built_in_selection(fallback_type),
                 }
             }
@@ -1064,6 +1084,9 @@ impl<C: Category> ModeFx<C> {
     fn build(&mut self) {
         self.fx_model = self.wanted.entry;
         self.fx = self.wanted.entry.and_then(|e| e.make_effect(self.rate));
+        if let (Some(fx), Some(voicing)) = (self.fx.as_mut(), self.wanted.voicing) {
+            fx.set_voicing(voicing);
+        }
         self.load_values();
         if let Some(fx) = self.fx.as_mut() {
             fx.initialize();

@@ -1,0 +1,38 @@
+{
+  "format": "org.oscairn.effects.amp-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.amp.boss-ds-1",
+    "name": "Boss DS-1 Distortion",
+    "description": "Data-driven silicon hard-clipping distortion voicing inspired by the Boss DS-1: wide low-end input, scooped midrange contour, hard symmetric silicon clipping, and bright cutting upper harmonics.",
+    "tags": [
+      "roland",
+      "boss",
+      "distortion"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 10
+    }
+  },
+  "type": "Comp Distortion",
+  "kernel": "voiced-overdrive",
+  "voicing": {
+    "pre_hp_hz": 160.0,
+    "pre_mid_hz": 900.0,
+    "pre_mid_db": -4.5,
+    "pre_mid_q": 0.85,
+    "drive_min_db": 18.0,
+    "drive_max_db": 52.0,
+    "clip_asymmetry": 0.05,
+    "clip_hardness": 3.6,
+    "post_lp_hz": 5200.0,
+    "post_low_shelf_hz": 140.0,
+    "post_low_shelf_db": 2.5,
+    "output_trim_db": -2.0
+  }
+}

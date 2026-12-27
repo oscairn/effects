@@ -1,0 +1,38 @@
+{
+  "format": "org.oscairn.effects.amp-model",
+  "version": 1,
+  "info": {
+    "id": "org.oscairn.amp.boss-od-1",
+    "name": "Boss OD-1 Overdrive",
+    "description": "Data-driven asymmetric overdrive voicing inspired by the Boss OD-1: tight pre-clip low cut, focused midrange push, asymmetric diode soft clipping for warm even harmonics, and smooth upper rolloff.",
+    "tags": [
+      "roland",
+      "boss",
+      "overdrive"
+    ],
+    "color": "",
+    "revision": "",
+    "parent": "",
+    "hash": "",
+    "origin": null,
+    "fits": {
+      "type": 10
+    }
+  },
+  "type": "Comp Distortion",
+  "kernel": "voiced-overdrive",
+  "voicing": {
+    "pre_hp_hz": 720.0,
+    "pre_mid_hz": 760.0,
+    "pre_mid_db": 6.5,
+    "pre_mid_q": 0.72,
+    "drive_min_db": 10.0,
+    "drive_max_db": 38.0,
+    "clip_asymmetry": 0.28,
+    "clip_hardness": 1.45,
+    "post_lp_hz": 4200.0,
+    "post_low_shelf_hz": 220.0,
+    "post_low_shelf_db": -2.0,
+    "output_trim_db": 0.0
+  }
+}

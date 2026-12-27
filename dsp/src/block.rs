@@ -3,7 +3,7 @@
 //! process and runBlock). The input of a block is gathered, the block runs when it is full, and its output plays
 //! during the next: a latency of [`BLOCK`] frames, the same at every host block size. It also keeps the tail: how
 //! long the output has been quiet against the kernel's quiet time.
-use crate::{Kernel, BLOCK, MAX_PARAMS};
+use crate::{EffectVoicing, Kernel, BLOCK, MAX_PARAMS};
 
 pub struct Framed<K: Kernel> {
     pub kernel: K,
@@ -49,6 +49,10 @@ impl<K: Kernel> Framed<K> {
             quiet_limit: 1,
             tail: false,
         }
+    }
+    /// Apply a data-driven voicing loaded from a model JSON file (main thread, before `initialize`).
+    pub fn set_voicing(&mut self, voicing: EffectVoicing) {
+        self.kernel.set_voicing(voicing);
     }
     /// The kernel as built, with the current parameters, and the block buffers empty.
     pub fn initialize(&mut self, memory: &mut [f32]) {

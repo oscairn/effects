@@ -14,8 +14,10 @@ pub mod amp_chain;
 pub mod amp_simulator;
 pub mod amp_simulator_2;
 pub mod analog_delay;
+pub mod analog_phaser;
 pub mod auto_synth;
 pub mod bbd_chorus;
+pub mod bbd_flanger;
 pub mod beat_repeat;
 pub mod bit_crusher;
 pub mod block;
@@ -86,12 +88,15 @@ pub mod stereo_optimizer;
 pub mod stereo_preamp;
 pub mod talking;
 pub mod tank;
+pub mod tape_delay;
 pub mod tech_modulation;
 pub mod tremolo_rotary;
 pub mod turntable;
 pub mod two_channel_combo;
 pub mod vinyl_break;
 pub mod vocoder;
+pub mod voiced_clean_combo;
+pub mod voiced_overdrive;
 pub mod wah;
 pub mod wave_folder;
 mod wave_folder_patterns;
@@ -100,6 +105,16 @@ mod wave_folder_patterns;
 pub const MAX_PARAMS: usize = 64;
 /// The block a kernel processes at once, in frames; the glue buffers the host's blocks into these.
 pub const BLOCK: usize = 16;
+
+/// Data-driven voicing table loaded from a model item's `"voicing"` JSON object.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum EffectVoicing {
+    TapeDelay(tape_delay::TapeDelayVoicing),
+    BbdFlanger(bbd_flanger::BbdFlangerVoicing),
+    AnalogPhaser(analog_phaser::AnalogPhaserVoicing),
+    CleanCombo(voiced_clean_combo::CleanComboVoicing),
+    Overdrive(voiced_overdrive::OverdriveVoicing),
+}
 
 /// An effect kernel, in the C++ effects' contract: built for a sample rate, initialized (cleared, parameters read),
 /// then run a [`BLOCK`] at a time in place.
@@ -110,6 +125,8 @@ pub trait Kernel {
     fn memory(rate: f64) -> usize;
     /// A kernel for `rate`, its memory not yet touched.
     fn new(rate: f64) -> Self;
+    /// Apply a data-driven voicing loaded from a model JSON file (main thread, before `initialize`).
+    fn set_voicing(&mut self, _voicing: EffectVoicing) {}
     /// As constructed: memory cleared, filters and ramps at rest, the parameters taken at once.
     fn initialize(&mut self, params: &[f32; MAX_PARAMS], memory: &mut [f32]);
     /// The side input's next block (a vocoder's modulator), before `process`; for the kernels that have one.
