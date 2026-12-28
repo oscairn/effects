@@ -1,44 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Interactive 8-band Parametric EQ response curve (RFC 0051, widget API version 1):
-// displays the combined frequency response across 24 log-spaced columns (lightweight rectangles,
-// zero Path rasterization, zero idle CPU) and 8 draggable band points on a 20 Hz..20 kHz / -18..+18 dB
-// grid, plus a bottom control strip for the selected band (Enabled, Type, Freq, Gain, Q).
-// Bound, 40 parameters in this order: band b (0 to 7) at 5*b + {Enabled, Type, Frequency, Gain, Q}.
+// Interactive 8-band Parametric EQ Frequency Response Graph (RFC 0051, widget API 1).
+// Bound, 40 parameters: band b (0..7) at 5*b + {Enabled, Type, Frequency, Gain, Q}.
 import { OscairnWidget, Theme, Stop } from "@oscairn/widget-1.slint";
-
-// One band's approximate response. Type: low shelf, bell, high shelf, low pass, high pass.
-component Band {
-    in property <bool> on;
-    in property <float> ty;
-    in property <float> fx; // the frequency's place on the log axis, 0 to 1
-    in property <float> gain; // dB
-    in property <float> q;
-    // 0 flat, 1 bell, 2 shelf, 3 pass; k: its slope, negative where it falls to the other side.
-    property <int> shape: !on || (gain == 0 && ty < 0.625) ? 0 : ty >= 0.125 && ty < 0.375 ? 1 : ty < 0.625 ? 2 : 3;
-    property <float> k: shape == 1 ? 4 + (0.1 + q * 11.9) * 2.5 : shape == 2 ? (ty < 0.125 ? 16 : -16) : (ty < 0.875 ? 60 : -60);
-
-    // Its dB at log-frequency position xn in 0 to 1.
-    pure public function db(xn: float) -> float {
-        if (shape == 0) {
-            return 0;
-        }
-        let t = (xn - fx) * k;
-        return shape == 1 ? gain / (1 + t * t) : shape == 2 ? gain / (1 + Math.exp(t)) : -max(0, min(18, t));
-    }
-}
+import { EqResponseCurve, StripCell } from "curve.slint";
 
 export component EqCurve inherits OscairnWidget {
     in property <[float]> values;
     in property <[string]> texts;
     in property <[int]> steps;
     in property <int> selected: -1;
+    in property <int> focused: -1;
     out property <[Stop]> stops: [
-        { x: 0.00, y: 0.80, w: 0.16, h: 0.20, label: "Band Enabled", kind: "adjust", index: 0 },
-        { x: 0.16, y: 0.80, w: 0.24, h: 0.20, label: "Band Type", kind: "adjust", index: 1 },
-        { x: 0.40, y: 0.80, w: 0.22, h: 0.20, label: "Band Frequency", kind: "adjust", index: 2 },
-        { x: 0.62, y: 0.80, w: 0.20, h: 0.20, label: "Band Gain", kind: "adjust", index: 3 },
-        { x: 0.82, y: 0.80, w: 0.18, h: 0.20, label: "Band Q", kind: "adjust", index: 4 }
+        { x: 0.00, y: 0.84, w: 0.16, h: 0.16, label: "Band Enabled", kind: "adjust", index: 0 },
+        { x: 0.16, y: 0.84, w: 0.24, h: 0.16, label: "Band Type", kind: "adjust", index: 1 },
+        { x: 0.40, y: 0.84, w: 0.22, h: 0.16, label: "Band Frequency", kind: "adjust", index: 2 },
+        { x: 0.62, y: 0.84, w: 0.20, h: 0.16, label: "Band Gain", kind: "adjust", index: 3 },
+        { x: 0.82, y: 0.84, w: 0.18, h: 0.16, label: "Band Q", kind: "adjust", index: 4 }
     ];
+    callback select(int);
     callback begin(int);
     callback set(int, float);
     callback end(int);
@@ -47,13 +26,13 @@ export component EqCurve inherits OscairnWidget {
     callback activate(int);
 
     property <int> sel: max(0, min(7, root.selected < 0 ? 0 : root.selected));
+    property <int> sel-base: root.sel * 5;
+    property <bool> sel-on: root.values[sel-base] >= 0.5;
+    property <[color]> band-col: [Theme.accent, #F2C94C, Theme.positive, #38BDF8, #60A5FA, #A78BFA, #F472B6, Theme.danger];
 
     adjust(stop, delta) => {
         root.begin(root.sel * 5 + stop);
-        root.set(
-            root.sel * 5 + stop,
-            max(0, min(1, root.values[root.sel * 5 + stop] + delta * (root.steps[root.sel * 5 + stop] > 0 ? 1 / root.steps[root.sel * 5 + stop] : 0.02)))
-        );
+        root.set(root.sel * 5 + stop, max(0, min(1, root.values[root.sel * 5 + stop] + delta * (root.steps[root.sel * 5 + stop] > 0 ? 1 / root.steps[root.sel * 5 + stop] : 0.02))));
         root.end(root.sel * 5 + stop);
     }
 
@@ -65,195 +44,209 @@ export component EqCurve inherits OscairnWidget {
         }
     }
 
-    // Map normalized linear frequency [0..1] (20..20000 Hz) to log-frequency X [0..1].
-    pure function freq-to-x(fnorm: float) -> float {
-        return max(0, min(1, Math.ln((20 + fnorm * 19980) / 20) / 6.907755));
-    }
+    pure function freq-to-x(fnorm: float) -> float { return max(0, min(1, Math.ln((20 + fnorm * 19980) / 20) / 6.907755)); }
+    pure function x-to-freq(xn: float) -> float { return max(0, min(1, (20 * Math.exp(max(0, min(1, xn)) * 6.907755) - 20) / 19980)); }
 
-    // Map log-frequency X [0..1] back to normalized linear frequency [0..1] (20..20000 Hz).
-    pure function x-to-freq(xn: float) -> float {
-        return max(0, min(1, (20 * Math.exp(max(0, min(1, xn)) * 6.907755) - 20) / 19980));
-    }
+    property <bool> compact: root.width < 680px || root.height < 320px;
+    property <length> pad-l: compact ? 28px : 36px;
+    property <length> pad-r: compact ? 10px : 14px;
+    property <length> hdr-h: compact ? 24px : 30px;
+    property <length> axis-h: compact ? 16px : 20px;
+    property <length> strip-h: compact ? 30px : 44px;
+    property <length> pw: max(80px, root.width - pad-l - pad-r);
+    property <length> ph: max(60px, root.height - hdr-h - axis-h - strip-h - 6px);
+    property <length> fs-sm: compact ? max(10px, Theme.small * 0.85) : Theme.small * 0.95;
+    property <length> fs-xs: compact ? max(8px, Theme.small * 0.72) : Theme.small * 0.80;
 
-    // Every band's curve, its settings read once a change: 24 columns of 8 bands then cost little to evaluate.
-    b0 := Band { on: root.values[0] >= 0.5; ty: root.values[1]; fx: root.freq-to-x(root.values[2]); gain: root.values[3] * 36 - 18; q: root.values[4]; }
-    b1 := Band { on: root.values[5] >= 0.5; ty: root.values[6]; fx: root.freq-to-x(root.values[7]); gain: root.values[8] * 36 - 18; q: root.values[9]; }
-    b2 := Band { on: root.values[10] >= 0.5; ty: root.values[11]; fx: root.freq-to-x(root.values[12]); gain: root.values[13] * 36 - 18; q: root.values[14]; }
-    b3 := Band { on: root.values[15] >= 0.5; ty: root.values[16]; fx: root.freq-to-x(root.values[17]); gain: root.values[18] * 36 - 18; q: root.values[19]; }
-    b4 := Band { on: root.values[20] >= 0.5; ty: root.values[21]; fx: root.freq-to-x(root.values[22]); gain: root.values[23] * 36 - 18; q: root.values[24]; }
-    b5 := Band { on: root.values[25] >= 0.5; ty: root.values[26]; fx: root.freq-to-x(root.values[27]); gain: root.values[28] * 36 - 18; q: root.values[29]; }
-    b6 := Band { on: root.values[30] >= 0.5; ty: root.values[31]; fx: root.freq-to-x(root.values[32]); gain: root.values[33] * 36 - 18; q: root.values[34]; }
-    b7 := Band { on: root.values[35] >= 0.5; ty: root.values[36]; fx: root.freq-to-x(root.values[37]); gain: root.values[38] * 36 - 18; q: root.values[39]; }
-
-    pure function total-db(xn: float) -> float {
-        return max(-18, min(18, b0.db(xn) + b1.db(xn) + b2.db(xn) + b3.db(xn) + b4.db(xn) + b5.db(xn) + b6.db(xn) + b7.db(xn)));
-    }
-
-    property <length> pad: 4px;
-    property <length> striph: max(28px, root.height * 0.20);
-    property <length> pw: max(1px, root.width - 2 * root.pad);
-    property <length> ph: max(1px, root.height - root.striph - 2 * root.pad);
-    property <length> midy: root.pad + root.ph * 0.5;
-
-    // Plot area background and gridlines.
+    // Outer surface container
     Rectangle {
-        x: root.pad;
-        y: root.pad;
-        width: root.pw;
-        height: root.ph;
-        background: Theme.surface;
-        border-radius: Theme.radius;
-        border-width: Theme.hair;
-        border-color: Theme.border;
-        clip: true;
+        width: root.width; height: root.height;
+        background: Theme.surface; border-radius: Theme.radius; border-width: Theme.hair; border-color: Theme.border; clip: true;
+    }
 
-        // Horizontal 0 dB and +/- 9 dB reference lines.
-        Rectangle { x: 0; y: parent.height * 0.5; width: parent.width; height: Theme.hair; background: Theme.border; }
-        Rectangle { x: 0; y: parent.height * 0.25; width: parent.width; height: Theme.hair; background: Theme.border.with-alpha(0.35); }
-        Rectangle { x: 0; y: parent.height * 0.75; width: parent.width; height: Theme.hair; background: Theme.border.with-alpha(0.35); }
+    // Header bar: title + clickable 8-band status pills
+    Text {
+        x: 10px; y: 2px; width: root.compact ? 130px : 210px; height: root.hdr-h - 2px;
+        text: root.compact ? "Parametric EQ" : "8-Band Parametric EQ";
+        color: Theme.ink; font-size: root.fs-sm; font-weight: 700; vertical-alignment: center;
+    }
+    for b in 8: Rectangle {
+        property <bool> on: root.values[b * 5] >= 0.5;
+        property <bool> is-sel: b == root.sel;
+        property <length> pill-w: root.compact ? 22px : 28px;
+        property <length> pill-h: root.compact ? 16px : 20px;
+        x: root.width - root.pad-r - (8 - b) * (pill-w + 4px) + 4px; y: (root.hdr-h - pill-h) / 2;
+        width: pill-w; height: pill-h; border-radius: 4px;
+        background: is-sel ? root.band-col[b] : (on ? root.band-col[b].with-alpha(0.22) : Theme.background);
+        border-width: Theme.hair; border-color: is-sel ? Theme.ink : (on ? root.band-col[b].with-alpha(0.75) : Theme.border.with-alpha(0.5));
+        Text { width: parent.width; height: parent.height; text: b + 1; color: is-sel ? Theme.on-accent : (on ? Theme.ink : Theme.muted); font-size: root.fs-xs; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { clicked => { root.choose(b); } }
+    }
 
-        // Vertical log-frequency gridlines at 100 Hz, 1 kHz, 10 kHz.
-        Rectangle { x: parent.width * 0.233; y: 0; width: Theme.hair; height: parent.height; background: Theme.border.with-alpha(0.35); }
-        Rectangle { x: parent.width * 0.566; y: 0; width: Theme.hair; height: parent.height; background: Theme.border.with-alpha(0.35); }
-        Rectangle { x: parent.width * 0.899; y: 0; width: Theme.hair; height: parent.height; background: Theme.border.with-alpha(0.35); }
+    // Plot area background + grid + smooth curves + draggable band nodes
+    Rectangle {
+        x: root.pad-l; y: root.hdr-h; width: root.pw; height: root.ph;
+        background: Theme.background; border-radius: 4px; border-width: Theme.hair; border-color: Theme.border.with-alpha(0.6); clip: true;
 
-        Text { x: parent.width * 0.233 + 2px; y: parent.height - 14px; color: Theme.muted; font-size: Theme.small * 0.85; text: "100"; }
-        Text { x: parent.width * 0.566 + 2px; y: parent.height - 14px; color: Theme.muted; font-size: Theme.small * 0.85; text: "1k"; }
-        Text { x: parent.width * 0.899 - 22px; y: parent.height - 14px; color: Theme.muted; font-size: Theme.small * 0.85; text: "10k"; }
+        // Horizontal dB lines: +12, +6, 0, -6, -12 dB
+        for r in [0.1667, 0.3333, 0.5, 0.6667, 0.8333]: Rectangle {
+            visible: !root.compact || r == 0.1667 || r == 0.5 || r == 0.8333;
+            x: 0; y: parent.height * r; width: parent.width; height: r == 0.5 ? 1px : Theme.hair;
+            background: r == 0.5 ? Theme.border.with-alpha(0.85) : (r == 0.1667 || r == 0.8333 ? Theme.border.with-alpha(0.38) : Theme.border.with-alpha(0.18));
+        }
 
-        // 24-column lightweight EQ response curve (no Path rasterization).
-        for c in 24: Rectangle {
-            property <float> xn: (c + 0.5) / 24;
-            property <float> db: root.total-db(xn);
-            property <length> cy: parent.height * (0.5 - db / 36);
-            x: parent.width * (c / 24);
-            y: min(cy, parent.height * 0.5);
-            width: max(2px, parent.width / 24 - 1px);
-            height: max(2px, abs(cy - parent.height * 0.5));
-            background: Theme.accent.with-alpha(0.28);
-            Rectangle {
-                x: 0;
-                y: db >= 0 ? 0 : parent.height - 2px;
-                width: parent.width;
-                height: 2px;
-                background: Theme.accent;
+        // Vertical log-frequency gridlines (50, 100, 200, 500, 1k, 2k, 5k, 10k Hz)
+        for u in [0.1326, 0.2330, 0.3333, 0.4660, 0.5663, 0.6667, 0.7993, 0.8997]: Rectangle {
+            visible: !root.compact || u == 0.2330 || u == 0.4660 || u == 0.5663 || u == 0.7993 || u == 0.8997;
+            x: parent.width * u; y: 0; width: Theme.hair; height: parent.height;
+            background: (u == 0.2330 || u == 0.5663 || u == 0.8997) ? Theme.border.with-alpha(0.35) : Theme.border.with-alpha(0.20);
+        }
+
+        EqResponseCurve {
+            width: 100%; height: 100%;
+            values: root.values; sel: root.sel; show-sel: root.sel-on;
+            stroke-col: Theme.accent; fill-col: Theme.accent.with-alpha(0.18);
+            sel-col: root.band-col[root.sel].with-alpha(0.68);
+            stroke-w: root.compact ? 2px : Theme.stroke;
+        }
+
+        // Selected band callout pill
+        Rectangle {
+            property <float> sx: root.freq-to-x(root.values[root.sel-base + 2]);
+            property <float> sy-n: root.values[root.sel-base + 1] >= 0.625 ? 0.5833 : (1 - root.values[root.sel-base + 3]);
+            property <length> bw: root.compact ? 128px : 156px;
+            property <length> bh: root.compact ? 18px : 20px;
+            property <length> raw-y: parent.height * sy-n - bh - 14px;
+            x: max(6px, min(parent.width - bw - 6px, parent.width * sx - bw / 2));
+            y: raw-y < 6px ? min(parent.height - bh - 6px, parent.height * sy-n + 14px) : raw-y;
+            width: bw; height: bh; background: Theme.surface.with-alpha(0.92);
+            border-radius: 4px; border-width: Theme.hair; border-color: root.band-col[root.sel];
+            Text {
+                width: parent.width; height: parent.height;
+                text: "B" + (root.sel + 1) + " · " + root.texts[root.sel-base + 2] + " · " + root.texts[root.sel-base + 3];
+                color: Theme.ink; font-size: root.fs-xs; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
             }
         }
 
-        // 8 draggable band control points.
+        // 8 draggable color-coded band nodes
         for b in 8: Rectangle {
             property <int> base: b * 5;
             property <bool> on: root.values[base] >= 0.5;
             property <bool> is-sel: b == root.sel;
+            property <bool> is-pass: root.values[base + 1] >= 0.625;
             property <float> bx: root.freq-to-x(root.values[base + 2]);
-            property <float> by: 1 - root.values[base + 3];
+            property <float> by: is-pass ? 0.5833 : (1 - root.values[base + 3]);
             property <float> x0;
             property <float> g0;
-            property <length> sz: is-sel ? 16px : 12px;
-            x: max(0px, min(parent.width - sz, parent.width * bx - sz / 2));
-            y: max(0px, min(parent.height - sz, parent.height * by - sz / 2));
-            width: sz;
-            height: sz;
-            border-radius: sz / 2;
-            background: on ? Theme.operators[b] : Theme.raised;
-            border-width: is-sel ? 2px : Theme.hair;
-            border-color: is-sel ? Theme.ink : (on ? Theme.ink.with-alpha(0.6) : Theme.muted);
-            Text {
-                width: parent.width;
-                height: parent.height;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                font-size: Theme.small * 0.75;
-                font-weight: 700;
-                color: on ? Theme.on-accent : Theme.muted;
-                text: b + 1;
+            property <length> hit: root.compact ? 28px : 34px;
+            property <length> sz: is-sel ? (root.compact ? 16px : 18px) : (on ? (root.compact ? 13px : 15px) : 10px);
+            x: max(0px, min(parent.width - hit, parent.width * bx - hit / 2));
+            y: max(0px, min(parent.height - hit, parent.height * by - hit / 2));
+            width: hit; height: hit;
+
+            Rectangle {
+                visible: is-sel; x: (parent.width - (sz + 8px)) / 2; y: (parent.height - (sz + 8px)) / 2;
+                width: sz + 8px; height: sz + 8px; border-radius: (sz + 8px) / 2; background: root.band-col[b].with-alpha(0.28);
+            }
+            Rectangle {
+                x: (parent.width - sz) / 2; y: (parent.height - sz) / 2;
+                width: sz; height: sz; border-radius: sz / 2;
+                background: on ? root.band-col[b] : Theme.raised;
+                border-width: is-sel ? 2px : Theme.hair; border-color: is-sel ? Theme.ink : (on ? Theme.ink.with-alpha(0.65) : Theme.muted);
+                Text { width: parent.width; height: parent.height; horizontal-alignment: center; vertical-alignment: center; font-size: root.fs-xs; font-weight: 700; color: on ? Theme.on-accent : Theme.muted; text: b + 1; }
             }
             TouchArea {
                 pointer-event(e) => {
                     if (e.kind == PointerEventKind.down) {
-                        root.choose(b);
-                        x0 = root.freq-to-x(root.values[base + 2]);
-                        g0 = root.values[base + 3];
-                        root.begin(base + 2);
-                        root.begin(base + 3);
+                        root.choose(b); x0 = root.freq-to-x(root.values[base + 2]); g0 = root.values[base + 3];
+                        root.begin(base + 2); root.begin(base + 3);
                     } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
-                        root.end(base + 2);
-                        root.end(base + 3);
+                        root.end(base + 2); root.end(base + 3);
                     }
                 }
                 moved => {
                     root.set(base + 2, root.x-to-freq(x0 + (self.mouse-x - self.pressed-x) / root.pw));
-                    root.set(base + 3, max(0, min(1, g0 - (self.mouse-y - self.pressed-y) / root.ph)));
+                    if (!is-pass) { root.set(base + 3, max(0, min(1, g0 - (self.mouse-y - self.pressed-y) / root.ph))); }
                 }
             }
         }
     }
 
-    // Selected-band summary strip at the bottom (5 cells matching stops 0..4).
-    bar := Rectangle {
-        x: root.pad;
-        y: root.height - root.striph;
-        width: root.pw;
-        height: root.striph - 2px;
-        background: Theme.raised;
-        border-radius: Theme.radius;
-        border-width: Theme.hair;
-        border-color: Theme.border;
+    // Y-axis dB labels (+12, 0, -12 dB)
+    for row in 3: Text {
+        x: 2px; y: root.hdr-h + root.ph * (0.1667 + row * 0.3333) - 7px;
+        width: root.pad-l - 6px; height: 14px;
+        text: row == 0 ? "+12" : (row == 1 ? "0" : "-12");
+        color: row == 1 ? Theme.ink : Theme.muted; font-size: root.fs-xs; font-weight: row == 1 ? 700 : 400;
+        horizontal-alignment: right; vertical-alignment: center;
+    }
 
-        property <int> base: root.sel * 5;
-        property <bool> on: root.values[base] >= 0.5;
+    // X-axis log-frequency labels (under plot area, zero overlap)
+    Text { x: root.pad-l; y: root.hdr-h + root.ph + 1px; width: 32px; height: root.axis-h; text: "20Hz"; color: Theme.muted; font-size: root.fs-xs; vertical-alignment: center; }
+    for tick in [
+        { u: 0.1326, t: "50", d: true }, { u: 0.2330, t: "100", d: false }, { u: 0.3333, t: "200", d: true },
+        { u: 0.4660, t: "500", d: false }, { u: 0.5663, t: "1k", d: false }, { u: 0.6667, t: "2k", d: true },
+        { u: 0.7993, t: "5k", d: false }, { u: 0.8997, t: "10k", d: true }
+    ]: Text {
+        visible: !root.compact || !tick.d;
+        x: root.pad-l + root.pw * tick.u - 14px; y: root.hdr-h + root.ph + 1px; width: 28px; height: root.axis-h;
+        text: tick.t; color: Theme.muted; font-size: root.fs-xs; horizontal-alignment: center; vertical-alignment: center;
+    }
+    Text { x: root.pad-l + root.pw - 26px; y: root.hdr-h + root.ph + 1px; width: 26px; height: root.axis-h; text: "20k"; color: Theme.muted; font-size: root.fs-xs; horizontal-alignment: right; vertical-alignment: center; }
 
-        // Cell 0: Band number + Enabled toggle.
+    // Selected-band bottom control strip (5 cells matching stops 0..4)
+    Rectangle {
+        x: 6px; y: root.height - root.strip-h - 4px; width: root.width - 12px; height: root.strip-h;
+        background: Theme.raised; border-radius: Theme.radius; border-width: Theme.hair; border-color: Theme.border;
+
         Rectangle {
-            x: 2px; y: 2px; width: parent.width * 0.16 - 4px; height: parent.height - 4px;
-            border-radius: 4px;
-            background: parent.on ? Theme.operators[root.sel].with-alpha(0.25) : Theme.surface;
-            Text {
-                width: parent.width; height: parent.height;
-                horizontal-alignment: center; vertical-alignment: center;
-                font-size: Theme.small; font-weight: 700;
-                color: bar.on ? Theme.ink : Theme.muted;
-                text: "B" + (root.sel + 1) + " " + root.texts[bar.base];
-            }
+            x: 3px; y: 3px; width: parent.width * 0.16 - 6px; height: parent.height - 6px; border-radius: 4px;
+            background: root.sel-on ? root.band-col[root.sel].with-alpha(0.28) : Theme.surface;
+            border-width: Theme.hair; border-color: root.sel-on ? root.band-col[root.sel] : Theme.border;
+            Text { width: parent.width; height: parent.height; horizontal-alignment: center; vertical-alignment: center; font-size: root.fs-sm; font-weight: 700; color: root.sel-on ? Theme.ink : Theme.muted; text: "B" + (root.sel + 1) + " · " + root.texts[root.sel-base]; }
+            TouchArea { clicked => { root.begin(root.sel-base); root.set(root.sel-base, root.sel-on ? 0 : 1); root.end(root.sel-base); } }
+        }
+
+        Rectangle {
+            x: parent.width * 0.16; y: 0; width: parent.width * 0.24; height: parent.height;
+            Text { visible: !root.compact; x: 0; y: 2px; width: parent.width; height: 12px; horizontal-alignment: center; vertical-alignment: center; font-size: root.fs-xs; color: Theme.muted; text: "TYPE"; }
+            Text { x: 0; y: root.compact ? 0 : 12px; width: parent.width; height: root.compact ? parent.height : parent.height - 14px; horizontal-alignment: center; vertical-alignment: center; font-size: root.fs-sm; font-weight: 600; color: Theme.ink; text: root.texts[root.sel-base + 1]; }
             TouchArea {
                 clicked => {
-                    root.begin(root.sel * 5);
-                    root.set(root.sel * 5, root.values[root.sel * 5] >= 0.5 ? 0 : 1);
-                    root.end(root.sel * 5);
+                    let cur = Math.round(root.values[root.sel-base + 1] * 4);
+                    root.begin(root.sel-base + 1); root.set(root.sel-base + 1, (cur >= 4 ? 0 : cur + 1) / 4.0); root.end(root.sel-base + 1);
                 }
             }
         }
 
-        // Cell 1: Filter Type.
-        Text {
-            x: parent.width * 0.16; y: 0; width: parent.width * 0.24; height: parent.height;
-            horizontal-alignment: center; vertical-alignment: center;
-            font-size: Theme.small; color: Theme.ink;
-            text: root.texts[parent.base + 1];
-        }
-
-        // Cell 2: Frequency.
-        Text {
+        StripCell {
             x: parent.width * 0.40; y: 0; width: parent.width * 0.22; height: parent.height;
-            horizontal-alignment: center; vertical-alignment: center;
-            font-size: Theme.small; font-weight: 700; color: Theme.ink;
-            text: root.texts[parent.base + 2];
+            compact: root.compact; lbl: "FREQ"; val-text: root.texts[root.sel-base + 2];
+            lbl-col: Theme.muted; val-col: Theme.ink; fs-sm: root.fs-sm; fs-xs: root.fs-xs;
+            start-val: root.freq-to-x(root.values[root.sel-base + 2]);
+            begin => { root.begin(root.sel-base + 2); }
+            moved-to(v) => { root.set(root.sel-base + 2, root.x-to-freq(v)); }
+            end => { root.end(root.sel-base + 2); }
         }
 
-        // Cell 3: Gain.
-        Text {
+        StripCell {
             x: parent.width * 0.62; y: 0; width: parent.width * 0.20; height: parent.height;
-            horizontal-alignment: center; vertical-alignment: center;
-            font-size: Theme.small; font-weight: 700; color: Theme.accent;
-            text: root.texts[parent.base + 3];
+            compact: root.compact; lbl: "GAIN"; val-text: root.texts[root.sel-base + 3];
+            lbl-col: Theme.muted; val-col: Theme.accent; fs-sm: root.fs-sm; fs-xs: root.fs-xs;
+            start-val: root.values[root.sel-base + 3];
+            begin => { root.begin(root.sel-base + 3); }
+            moved-to(v) => { root.set(root.sel-base + 3, v); }
+            end => { root.end(root.sel-base + 3); }
         }
 
-        // Cell 4: Q.
-        Text {
+        StripCell {
             x: parent.width * 0.82; y: 0; width: parent.width * 0.18; height: parent.height;
-            horizontal-alignment: center; vertical-alignment: center;
-            font-size: Theme.small; color: Theme.muted;
-            text: "Q " + root.texts[parent.base + 4];
+            compact: root.compact; lbl: "Q"; val-text: root.compact ? ("Q " + root.texts[root.sel-base + 4]) : root.texts[root.sel-base + 4];
+            lbl-col: Theme.muted; val-col: Theme.ink; fs-sm: root.fs-sm; fs-xs: root.fs-xs; val-weight: 600;
+            start-val: root.values[root.sel-base + 4];
+            begin => { root.begin(root.sel-base + 4); }
+            moved-to(v) => { root.set(root.sel-base + 4, v); }
+            end => { root.end(root.sel-base + 4); }
         }
     }
 }
