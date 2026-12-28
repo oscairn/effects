@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Smooth 40-segment Parametric EQ response curves + reusable bottom strip cell.
+
+component Band {
+    in property <bool> on;
+    in property <float> ty;
+    in property <float> fx;
+    in property <float> gain;
+    in property <float> q;
+
+    property <int> shape: !on ? 0 : ty < 0.125 ? 1 : ty < 0.375 ? 2 : ty < 0.625 ? 3 : ty < 0.875 ? 4 : 5;
+    property <float> bk: 3.5 + (0.1 + q * 11.9) * 3.0;
+
+    pure public function db(xn: float) -> float {
+        if (shape == 0) { return 0; }
+        if (shape == 2) { let t = (xn - fx) * bk; return gain / (1 + t * t); }
+        if (shape == 1) { return gain / (1 + Math.exp(max(-14, min(14, (xn - fx) * 18)))); }
+        if (shape == 3) { return gain / (1 + Math.exp(max(-14, min(14, (fx - xn) * 18)))); }
+        if (shape == 4) { return -4.3429 * Math.ln(1 + Math.exp(max(-14, min(14, (xn - fx) * 13.8155)))); }
+        return -4.3429 * Math.ln(1 + Math.exp(max(-14, min(14, (fx - xn) * 13.8155))));
+    }
+}
+
+export component StripCell inherits Rectangle {
+    in property <bool> compact;
+    in property <string> lbl;
+    in property <string> val-text;
+    in property <color> lbl-col;
+    in property <color> val-col;
+    in property <length> fs-sm;
+    in property <length> fs-xs;
+    in property <int> val-weight: 700;
+    in property <float> start-val;
+    callback begin();
+    callback moved-to(float);
+    callback end();
+    property <float> v0;
+
+    Text {
+        visible: !root.compact; x: 0; y: 2px; width: parent.width; height: 12px;
+        horizontal-alignment: center; vertical-alignment: center;
+        font-size: root.fs-xs; color: root.lbl-col; text: root.lbl;
+    }
+    Text {
+        x: 0; y: root.compact ? 0 : 12px; width: parent.width;
+        height: root.compact ? parent.height : parent.height - 14px;
+        horizontal-alignment: center; vertical-alignment: center;
+        font-size: root.fs-sm; font-weight: root.val-weight; color: root.val-col;
+        text: root.val-text;
+    }
+    TouchArea {
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { v0 = root.start-val; root.begin(); }
+            else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { root.end(); }
+        }
+        moved => { root.moved-to(max(0, min(1, v0 + (self.mouse-x - self.pressed-x) / max(60px, parent.width)))); }
+    }
+}
+
+export component EqResponseCurve {
+    in property <[float]> values;
+    in property <int> sel;
+    in property <bool> show-sel;
+    in property <color> stroke-col;
+    in property <color> fill-col;
+    in property <color> sel-col;
+    in property <length> stroke-w: 2px;
+
+    property <float> w: max(1, root.width / 1px);
+    property <float> h: max(1, root.height / 1px);
+
+    pure function f2x(f: float) -> float { return max(0, min(1, Math.ln((20 + f * 19980) / 20) / 6.907755)); }
+
+    b0 := Band { on: values[0] >= 0.5; ty: values[1]; fx: f2x(values[2]); gain: values[3] * 36 - 18; q: values[4]; }
+    b1 := Band { on: values[5] >= 0.5; ty: values[6]; fx: f2x(values[7]); gain: values[8] * 36 - 18; q: values[9]; }
+    b2 := Band { on: values[10] >= 0.5; ty: values[11]; fx: f2x(values[12]); gain: values[13] * 36 - 18; q: values[14]; }
+    b3 := Band { on: values[15] >= 0.5; ty: values[16]; fx: f2x(values[17]); gain: values[18] * 36 - 18; q: values[19]; }
+    b4 := Band { on: values[20] >= 0.5; ty: values[21]; fx: f2x(values[22]); gain: values[23] * 36 - 18; q: values[24]; }
+    b5 := Band { on: values[25] >= 0.5; ty: values[26]; fx: f2x(values[27]); gain: values[28] * 36 - 18; q: values[29]; }
+    b6 := Band { on: values[30] >= 0.5; ty: values[31]; fx: f2x(values[32]); gain: values[33] * 36 - 18; q: values[34]; }
+    b7 := Band { on: values[35] >= 0.5; ty: values[36]; fx: f2x(values[37]); gain: values[38] * 36 - 18; q: values[39]; }
+
+    pure function cy(u: float) -> float {
+        return h * max(0.02, min(0.98, 0.5 - max(-18, min(18, b0.db(u) + b1.db(u) + b2.db(u) + b3.db(u) + b4.db(u) + b5.db(u) + b6.db(u) + b7.db(u))) / 36.0));
+    }
+
+    pure function sy(u: float) -> float {
+        return h * max(0.02, min(0.98, 0.5 - max(-18, min(18,
+            sel == 0 ? b0.db(u) : sel == 1 ? b1.db(u) : sel == 2 ? b2.db(u) : sel == 3 ? b3.db(u) :
+            sel == 4 ? b4.db(u) : sel == 5 ? b5.db(u) : sel == 6 ? b6.db(u) : b7.db(u))) / 36.0));
+    }
+
+    Path {
+        width: 100%; height: 100%; fill: fill-col;
+        viewbox-width: w; viewbox-height: h;
+        MoveTo { x: 0; y: h * 0.5; }
+        LineTo { x: 0; y: cy(0.0); }
+        LineTo { x: w * 0.025; y: cy(0.025); } LineTo { x: w * 0.05; y: cy(0.05); }
+        LineTo { x: w * 0.075; y: cy(0.075); } LineTo { x: w * 0.1; y: cy(0.1); }
+        LineTo { x: w * 0.125; y: cy(0.125); } LineTo { x: w * 0.15; y: cy(0.15); }
+        LineTo { x: w * 0.175; y: cy(0.175); } LineTo { x: w * 0.2; y: cy(0.2); }
+        LineTo { x: w * 0.225; y: cy(0.225); } LineTo { x: w * 0.25; y: cy(0.25); }
+        LineTo { x: w * 0.275; y: cy(0.275); } LineTo { x: w * 0.3; y: cy(0.3); }
+        LineTo { x: w * 0.325; y: cy(0.325); } LineTo { x: w * 0.35; y: cy(0.35); }
+        LineTo { x: w * 0.375; y: cy(0.375); } LineTo { x: w * 0.4; y: cy(0.4); }
+        LineTo { x: w * 0.425; y: cy(0.425); } LineTo { x: w * 0.45; y: cy(0.45); }
+        LineTo { x: w * 0.475; y: cy(0.475); } LineTo { x: w * 0.5; y: cy(0.5); }
+        LineTo { x: w * 0.525; y: cy(0.525); } LineTo { x: w * 0.55; y: cy(0.55); }
+        LineTo { x: w * 0.575; y: cy(0.575); } LineTo { x: w * 0.6; y: cy(0.6); }
+        LineTo { x: w * 0.625; y: cy(0.625); } LineTo { x: w * 0.65; y: cy(0.65); }
+        LineTo { x: w * 0.675; y: cy(0.675); } LineTo { x: w * 0.7; y: cy(0.7); }
+        LineTo { x: w * 0.725; y: cy(0.725); } LineTo { x: w * 0.75; y: cy(0.75); }
+        LineTo { x: w * 0.775; y: cy(0.775); } LineTo { x: w * 0.8; y: cy(0.8); }
+        LineTo { x: w * 0.825; y: cy(0.825); } LineTo { x: w * 0.85; y: cy(0.85); }
+        LineTo { x: w * 0.875; y: cy(0.875); } LineTo { x: w * 0.9; y: cy(0.9); }
+        LineTo { x: w * 0.925; y: cy(0.925); } LineTo { x: w * 0.95; y: cy(0.95); }
+        LineTo { x: w * 0.975; y: cy(0.975); } LineTo { x: w; y: cy(1.0); }
+        LineTo { x: w; y: h * 0.5; }
+        Close {}
+    }
+
+    Path {
+        visible: show-sel;
+        width: 100%; height: 100%; stroke: sel-col; stroke-width: 1.5px;
+        viewbox-width: w; viewbox-height: h;
+        MoveTo { x: 0; y: sy(0.0); }
+        LineTo { x: w * 0.025; y: sy(0.025); } LineTo { x: w * 0.05; y: sy(0.05); }
+        LineTo { x: w * 0.075; y: sy(0.075); } LineTo { x: w * 0.1; y: sy(0.1); }
+        LineTo { x: w * 0.125; y: sy(0.125); } LineTo { x: w * 0.15; y: sy(0.15); }
+        LineTo { x: w * 0.175; y: sy(0.175); } LineTo { x: w * 0.2; y: sy(0.2); }
+        LineTo { x: w * 0.225; y: sy(0.225); } LineTo { x: w * 0.25; y: sy(0.25); }
+        LineTo { x: w * 0.275; y: sy(0.275); } LineTo { x: w * 0.3; y: sy(0.3); }
+        LineTo { x: w * 0.325; y: sy(0.325); } LineTo { x: w * 0.35; y: sy(0.35); }
+        LineTo { x: w * 0.375; y: sy(0.375); } LineTo { x: w * 0.4; y: sy(0.4); }
+        LineTo { x: w * 0.425; y: sy(0.425); } LineTo { x: w * 0.45; y: sy(0.45); }
+        LineTo { x: w * 0.475; y: sy(0.475); } LineTo { x: w * 0.5; y: sy(0.5); }
+        LineTo { x: w * 0.525; y: sy(0.525); } LineTo { x: w * 0.55; y: sy(0.55); }
+        LineTo { x: w * 0.575; y: sy(0.575); } LineTo { x: w * 0.6; y: sy(0.6); }
+        LineTo { x: w * 0.625; y: sy(0.625); } LineTo { x: w * 0.65; y: sy(0.65); }
+        LineTo { x: w * 0.675; y: sy(0.675); } LineTo { x: w * 0.7; y: sy(0.7); }
+        LineTo { x: w * 0.725; y: sy(0.725); } LineTo { x: w * 0.75; y: sy(0.75); }
+        LineTo { x: w * 0.775; y: sy(0.775); } LineTo { x: w * 0.8; y: sy(0.8); }
+        LineTo { x: w * 0.825; y: sy(0.825); } LineTo { x: w * 0.85; y: sy(0.85); }
+        LineTo { x: w * 0.875; y: sy(0.875); } LineTo { x: w * 0.9; y: sy(0.9); }
+        LineTo { x: w * 0.925; y: sy(0.925); } LineTo { x: w * 0.95; y: sy(0.95); }
+        LineTo { x: w * 0.975; y: sy(0.975); } LineTo { x: w; y: sy(1.0); }
+    }
+
+    Path {
+        width: 100%; height: 100%; stroke: stroke-col; stroke-width: stroke-w;
+        viewbox-width: w; viewbox-height: h;
+        MoveTo { x: 0; y: cy(0.0); }
+        LineTo { x: w * 0.025; y: cy(0.025); } LineTo { x: w * 0.05; y: cy(0.05); }
+        LineTo { x: w * 0.075; y: cy(0.075); } LineTo { x: w * 0.1; y: cy(0.1); }
+        LineTo { x: w * 0.125; y: cy(0.125); } LineTo { x: w * 0.15; y: cy(0.15); }
+        LineTo { x: w * 0.175; y: cy(0.175); } LineTo { x: w * 0.2; y: cy(0.2); }
+        LineTo { x: w * 0.225; y: cy(0.225); } LineTo { x: w * 0.25; y: cy(0.25); }
+        LineTo { x: w * 0.275; y: cy(0.275); } LineTo { x: w * 0.3; y: cy(0.3); }
+        LineTo { x: w * 0.325; y: cy(0.325); } LineTo { x: w * 0.35; y: cy(0.35); }
+        LineTo { x: w * 0.375; y: cy(0.375); } LineTo { x: w * 0.4; y: cy(0.4); }
+        LineTo { x: w * 0.425; y: cy(0.425); } LineTo { x: w * 0.45; y: cy(0.45); }
+        LineTo { x: w * 0.475; y: cy(0.475); } LineTo { x: w * 0.5; y: cy(0.5); }
+        LineTo { x: w * 0.525; y: cy(0.525); } LineTo { x: w * 0.55; y: cy(0.55); }
+        LineTo { x: w * 0.575; y: cy(0.575); } LineTo { x: w * 0.6; y: cy(0.6); }
+        LineTo { x: w * 0.625; y: cy(0.625); } LineTo { x: w * 0.65; y: cy(0.65); }
+        LineTo { x: w * 0.675; y: cy(0.675); } LineTo { x: w * 0.7; y: cy(0.7); }
+        LineTo { x: w * 0.725; y: cy(0.725); } LineTo { x: w * 0.75; y: cy(0.75); }
+        LineTo { x: w * 0.775; y: cy(0.775); } LineTo { x: w * 0.8; y: cy(0.8); }
+        LineTo { x: w * 0.825; y: cy(0.825); } LineTo { x: w * 0.85; y: cy(0.85); }
+        LineTo { x: w * 0.875; y: cy(0.875); } LineTo { x: w * 0.9; y: cy(0.9); }
+        LineTo { x: w * 0.925; y: cy(0.925); } LineTo { x: w * 0.95; y: cy(0.95); }
+        LineTo { x: w * 0.975; y: cy(0.975); } LineTo { x: w; y: cy(1.0); }
+    }
+}
