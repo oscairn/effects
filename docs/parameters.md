@@ -98,33 +98,33 @@ Damper Resonance and Early Reflection.
 | 1543 | ER/Rev Balance | -63.0 | 63.0 | 9.0 | yes | -63 to 63 | Yamaha R3 Hall | no | no | Yamaha R3 Hall's ER/Rev Balance control, processed by the Rust port (`dsp/src/tank.rs`). |
 | 1544 | High Damp | 0.10000000149011612 | 1.0 | 0.8999999761581421 | no | 0.1 to 1.0 | Yamaha R3 Hall | no | no | Yamaha R3 Hall's High Damp control, processed by the Rust port (`dsp/src/tank.rs`). |
 | 1545 | Mix | -63.0 | 63.0 | 63.0 | yes | D63>W to D<W63 | Yamaha R3 Hall | no | no | Yamaha R3 Hall's Mix: dry and wet both at unity at 0; towards either end the other side falls as the square of its distance to it (`ms_balance`). |
-| 1792 | Reverb Time | 0.30000001192092896 | 30.0 | 2.4000000953674316 | no | 0.3 s to 30.0 s | Yamaha HD Hall | no | no | Yamaha HD Hall's Reverb Time control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 1793 | Room Size | 0.0 | 4.0 | 2.0 | yes | 0, 1, 2, 3, 4 | Yamaha HD Hall | no | no | Yamaha HD Hall's Room Size control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 1794 | Initial Delay | 0.10000000149011612 | 200.0 | 37.900001525878906 | no | 0.1 ms to 200.0 ms | Yamaha HD Hall | no | no | Yamaha HD Hall's Initial Delay control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 1795 | High Damp Freq | 1000.0 | 20000.0 | 6300.0 | no | 1000 Hz to 20000 Hz | Yamaha HD Hall | no | no | Yamaha HD Hall's High Damp Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 1796 | High Ratio | 0.0 | 1.0 | 0.800000011920929 | no | 0.0 to 1.0 | Yamaha HD Hall | no | no | Yamaha HD Hall's High Ratio control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 1797 | EQ Low Freq | 22.0 | 1000.0 | 45.0 | no | 22 Hz to 1000 Hz | Yamaha HD Hall | no | no | Yamaha HD Hall's EQ Low Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 1798 | EQ Low Gain | -12.0 | 12.0 | 1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Hall | no | no | Yamaha HD Hall's EQ Low Gain control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 1799 | EQ High Freq | 500.0 | 18000.0 | 16000.0 | no | 500 Hz to 18000 Hz | Yamaha HD Hall | no | no | Yamaha HD Hall's EQ High Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 1800 | EQ High Gain | -12.0 | 12.0 | 2.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Hall | no | no | Yamaha HD Hall's EQ High Gain control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2048 | Reverb Time | 0.30000001192092896 | 30.0 | 1.2000000476837158 | no | 0.3 s to 30.0 s | Yamaha HD Room | no | no | Yamaha HD Room's Reverb Time control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2049 | Room Size | 0.0 | 4.0 | 2.0 | yes | 0, 1, 2, 3, 4 | Yamaha HD Room | no | no | Yamaha HD Room's Room Size control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2050 | Initial Delay | 0.10000000149011612 | 200.0 | 6.400000095367432 | no | 0.1 ms to 200.0 ms | Yamaha HD Room | no | no | Yamaha HD Room's Initial Delay control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2051 | High Damp Freq | 1000.0 | 20000.0 | 6300.0 | no | 1000 Hz to 20000 Hz | Yamaha HD Room | no | no | Yamaha HD Room's High Damp Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2052 | High Ratio | 0.0 | 1.0 | 0.6000000238418579 | no | 0.0 to 1.0 | Yamaha HD Room | no | no | Yamaha HD Room's High Ratio control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2053 | EQ Low Freq | 22.0 | 1000.0 | 40.0 | no | 22 Hz to 1000 Hz | Yamaha HD Room | no | no | Yamaha HD Room's EQ Low Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2054 | EQ Low Gain | -12.0 | 12.0 | 1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Room | no | no | Yamaha HD Room's EQ Low Gain control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2055 | EQ High Freq | 500.0 | 18000.0 | 18000.0 | no | 500 Hz to 18000 Hz | Yamaha HD Room | no | no | Yamaha HD Room's EQ High Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2056 | EQ High Gain | -12.0 | 12.0 | 2.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Room | no | no | Yamaha HD Room's EQ High Gain control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2304 | Reverb Time | 0.30000001192092896 | 30.0 | 2.4000000953674316 | no | 0.3 s to 30.0 s | Yamaha HD Plate | no | no | Yamaha HD Plate's Reverb Time control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2305 | Plate Type | 0.0 | 2.0 | 1.0 | yes | 0, 1, 2 | Yamaha HD Plate | no | no | Yamaha HD Plate's Plate Type control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2306 | Initial Delay | 0.10000000149011612 | 200.0 | 12.699999809265137 | no | 0.1 ms to 200.0 ms | Yamaha HD Plate | no | no | Yamaha HD Plate's Initial Delay control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2307 | High Damp Freq | 1000.0 | 20000.0 | 8000.0 | no | 1000 Hz to 20000 Hz | Yamaha HD Plate | no | no | Yamaha HD Plate's High Damp Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2308 | High Ratio | 0.0 | 1.0 | 0.800000011920929 | no | 0.0 to 1.0 | Yamaha HD Plate | no | no | Yamaha HD Plate's High Ratio control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2309 | EQ Low Freq | 22.0 | 1000.0 | 80.0 | no | 22 Hz to 1000 Hz | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ Low Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2310 | EQ Low Gain | -12.0 | 12.0 | -1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ Low Gain control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2311 | EQ High Freq | 500.0 | 18000.0 | 2500.0 | no | 500 Hz to 18000 Hz | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ High Freq control, processed by the Rust port (`dsp/src/monotank.rs`). |
-| 2312 | EQ High Gain | -12.0 | 12.0 | 1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ High Gain control, processed by the Rust port (`dsp/src/monotank.rs`). |
+| 1792 | Reverb Time | 0.30000001192092896 | 30.0 | 2.4000000953674316 | no | 0.3 s to 30.0 s | Yamaha HD Hall | no | no | Yamaha HD Hall's Reverb Time control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 1793 | Room Size | 0.0 | 4.0 | 2.0 | yes | 0, 1, 2, 3, 4 | Yamaha HD Hall | no | no | Yamaha HD Hall's Room Size control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 1794 | Initial Delay | 0.10000000149011612 | 200.0 | 37.900001525878906 | no | 0.1 ms to 200.0 ms | Yamaha HD Hall | no | no | Yamaha HD Hall's Initial Delay control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 1795 | High Damp Freq | 1000.0 | 20000.0 | 6300.0 | no | 1000 Hz to 20000 Hz | Yamaha HD Hall | no | no | Yamaha HD Hall's High Damp Freq control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 1796 | High Ratio | 0.0 | 1.0 | 0.800000011920929 | no | 0.0 to 1.0 | Yamaha HD Hall | no | no | Yamaha HD Hall's High Ratio control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 1797 | EQ Low Freq | 22.0 | 1000.0 | 45.0 | no | 22 Hz to 1000 Hz | Yamaha HD Hall | no | no | Yamaha HD Hall's EQ Low Freq control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 1798 | EQ Low Gain | -12.0 | 12.0 | 1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Hall | no | no | Yamaha HD Hall's EQ Low Gain control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 1799 | EQ High Freq | 500.0 | 18000.0 | 16000.0 | no | 500 Hz to 18000 Hz | Yamaha HD Hall | no | no | Yamaha HD Hall's EQ High Freq control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 1800 | EQ High Gain | -12.0 | 12.0 | 2.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Hall | no | no | Yamaha HD Hall's EQ High Gain control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2048 | Reverb Time | 0.30000001192092896 | 30.0 | 1.2000000476837158 | no | 0.3 s to 30.0 s | Yamaha HD Room | no | no | Yamaha HD Room's Reverb Time control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2049 | Room Size | 0.0 | 4.0 | 2.0 | yes | 0, 1, 2, 3, 4 | Yamaha HD Room | no | no | Yamaha HD Room's Room Size control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2050 | Initial Delay | 0.10000000149011612 | 200.0 | 6.400000095367432 | no | 0.1 ms to 200.0 ms | Yamaha HD Room | no | no | Yamaha HD Room's Initial Delay control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2051 | High Damp Freq | 1000.0 | 20000.0 | 6300.0 | no | 1000 Hz to 20000 Hz | Yamaha HD Room | no | no | Yamaha HD Room's High Damp Freq control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2052 | High Ratio | 0.0 | 1.0 | 0.6000000238418579 | no | 0.0 to 1.0 | Yamaha HD Room | no | no | Yamaha HD Room's High Ratio control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2053 | EQ Low Freq | 22.0 | 1000.0 | 40.0 | no | 22 Hz to 1000 Hz | Yamaha HD Room | no | no | Yamaha HD Room's EQ Low Freq control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2054 | EQ Low Gain | -12.0 | 12.0 | 1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Room | no | no | Yamaha HD Room's EQ Low Gain control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2055 | EQ High Freq | 500.0 | 18000.0 | 18000.0 | no | 500 Hz to 18000 Hz | Yamaha HD Room | no | no | Yamaha HD Room's EQ High Freq control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2056 | EQ High Gain | -12.0 | 12.0 | 2.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Room | no | no | Yamaha HD Room's EQ High Gain control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2304 | Reverb Time | 0.30000001192092896 | 30.0 | 2.4000000953674316 | no | 0.3 s to 30.0 s | Yamaha HD Plate | no | no | Yamaha HD Plate's Reverb Time control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2305 | Plate Type | 0.0 | 2.0 | 1.0 | yes | 0, 1, 2 | Yamaha HD Plate | no | no | Yamaha HD Plate's Plate Type control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2306 | Initial Delay | 0.10000000149011612 | 200.0 | 12.699999809265137 | no | 0.1 ms to 200.0 ms | Yamaha HD Plate | no | no | Yamaha HD Plate's Initial Delay control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2307 | High Damp Freq | 1000.0 | 20000.0 | 8000.0 | no | 1000 Hz to 20000 Hz | Yamaha HD Plate | no | no | Yamaha HD Plate's High Damp Freq control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2308 | High Ratio | 0.0 | 1.0 | 0.800000011920929 | no | 0.0 to 1.0 | Yamaha HD Plate | no | no | Yamaha HD Plate's High Ratio control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2309 | EQ Low Freq | 22.0 | 1000.0 | 80.0 | no | 22 Hz to 1000 Hz | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ Low Freq control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2310 | EQ Low Gain | -12.0 | 12.0 | -1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ Low Gain control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2311 | EQ High Freq | 500.0 | 18000.0 | 2500.0 | no | 500 Hz to 18000 Hz | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ High Freq control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
+| 2312 | EQ High Gain | -12.0 | 12.0 | 1.0 | no | -12.0 dB to 12.0 dB | Yamaha HD Plate | no | no | Yamaha HD Plate's EQ High Gain control, processed by the Rust port (`dsp/src/hd_reverb.rs`). |
 | 2560 | Reverb Time | 0.30000001192092896 | 10.0 | 0.5 | no | 0.3 s to 10.0 s | Yamaha REV-X Room | no | no | Yamaha REV-X Room Reverb Time: the decay time of the late part (`dsp/src/rev_x_room.rs`). |
 | 2561 | Diffusion | 0.0 | 10.0 | 10.0 | yes | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Yamaha REV-X Room | no | no | Yamaha REV-X Room Diffusion: crossfades the diffused input in (`dsp/src/rev_x_room.rs`). |
 | 2562 | Initial Delay | 0.10000000149011612 | 200.0 | 0.10000000149011612 | no | 0.1 ms to 200.0 ms | Yamaha REV-X Room | no | no | Yamaha REV-X Room Initial Delay: the time before the reverb (`dsp/src/rev_x_room.rs`). |
