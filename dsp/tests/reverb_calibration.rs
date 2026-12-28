@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Hall A's decay and the tank modes' Mix against values measured on the reference (oscairn/effects#23, #22).
+use oscairn_effects_dsp::hd_reverb::{HallD, PlateA, RoomA};
 use oscairn_effects_dsp::rev_x_hall::RevXHall;
 use oscairn_effects_dsp::tank::{HallB, StageA};
 use oscairn_effects_dsp::{Kernel, BLOCK, MAX_PARAMS};
@@ -149,4 +150,80 @@ fn tank_mix_follows_the_reference() {
     }
     check::<HallB>();
     check::<StageA>();
+}
+
+#[test]
+fn hd_reverbs_decay_the_same_at_other_rates() {
+    fn check<K: Kernel>(name: &str, settings: &[f32], seconds: f64) {
+        let base = impulse_at::<K>(RATE, settings, seconds);
+        for rate in [48000.0, 96000.0] {
+            let x = impulse_at::<K>(rate, settings, seconds);
+            for hz in [250.0, 1000.0, 4000.0] {
+                let (want, got) = (decay(&base, hz), decay_at(rate, &x, hz));
+                assert!((got / want - 1.0).abs() < 0.06, "{name} at {rate} Hz, {hz} Hz: {got:.2} s against {want:.2} s");
+            }
+        }
+    }
+    check::<HallD>("Hall D", &[2.4, 2.0, 37.9, 6300.0, 0.8, 45.0, 1.0, 16000.0, 2.0], 7.0);
+    check::<RoomA>("Room A", &[1.2, 2.0, 6.4, 6300.0, 0.6, 40.0, 1.0, 18000.0, 2.0], 4.0);
+    check::<PlateA>("Plate A", &[2.4, 1.0, 12.7, 8000.0, 0.8, 80.0, -1.0, 2500.0, 1.0], 7.0);
+}
+
+#[test]
+fn hd_reverbs_room_size_and_plate_type_move_the_response() {
+    fn check<K: Kernel>(name: &str, base: [f32; 9], sizes: usize) {
+        let mut irs = Vec::new();
+        for s in 0..sizes {
+            let mut q = base;
+            q[1] = s as f32;
+            irs.push(impulse::<K>(&q, 0.4));
+        }
+        for i in 0..sizes {
+            for j in i + 1..sizes {
+                let diff: f64 = irs[i][0].iter().zip(&irs[j][0]).map(|(&a, &b)| ((a - b) as f64).powi(2)).sum();
+                let ref_e: f64 = irs[i][0].iter().map(|&a| (a as f64).powi(2)).sum();
+                assert!(diff > 0.01 * ref_e, "{name} sizes {i} and {j} are too close ({diff} vs {ref_e})");
+            }
+        }
+    }
+    check::<HallD>("Hall D", [2.4, 2.0, 37.9, 6300.0, 0.8, 45.0, 1.0, 16000.0, 2.0], 5);
+    check::<RoomA>("Room A", [1.2, 2.0, 6.4, 6300.0, 0.6, 40.0, 1.0, 18000.0, 2.0], 5);
+    check::<PlateA>("Plate A", [2.4, 1.0, 12.7, 8000.0, 0.8, 80.0, -1.0, 2500.0, 1.0], 3);
+}
+
+#[test]
+fn hd_reverbs_initial_delay_shifts_onset_under_40ms() {
+    let onset = |ms: f32| -> usize {
+        let x = impulse::<HallD>(&[2.4, 2.0, ms, 6300.0, 0.8, 45.0, 1.0, 16000.0, 2.0], 0.1);
+        x[0].iter().position(|&v| v.abs() > 1e-4).unwrap()
+    };
+    let o0 = onset(0.1);
+    let o6 = onset(6.4);
+    let o12 = onset(12.7);
+    let o38 = onset(37.9);
+    assert!((o6 as isize - o0 as isize - 281).abs() <= 4, "6.4 ms shift: {} -> {}", o0, o6);
+    assert!((o12 as isize - o0 as isize - 559).abs() <= 4, "12.7 ms shift: {} -> {}", o0, o12);
+    assert!((o38 as isize - o0 as isize - 1670).abs() <= 4, "37.9 ms shift: {} -> {}", o0, o38);
+}
+
+#[test]
+fn hd_reverbs_die_away_at_longest_settings() {
+    fn check<K: Kernel>(name: &str, base: [f32; 9], sizes: usize) {
+        for s in 0..sizes {
+            let mut q = base;
+            q[0] = 30.0;
+            q[1] = s as f32;
+            q[3] = 20000.0;
+            q[4] = 1.0;
+            q[6] = 12.0;
+            q[8] = 12.0;
+            let x = impulse::<K>(&q, 35.0);
+            assert!(x[0].iter().chain(&x[1]).all(|v| v.is_finite()), "{name} size {s} non-finite");
+            let energy = |from: usize| x[0][from * 44100..(from + 5) * 44100].iter().map(|&v| (v as f64).powi(2)).sum::<f64>();
+            assert!(energy(25) < 0.5 * energy(5), "{name} size {s}: {} then {}", energy(5), energy(25));
+        }
+    }
+    check::<HallD>("Hall D", [2.4, 2.0, 37.9, 6300.0, 0.8, 45.0, 1.0, 16000.0, 2.0], 5);
+    check::<RoomA>("Room A", [1.2, 2.0, 6.4, 6300.0, 0.6, 40.0, 1.0, 18000.0, 2.0], 5);
+    check::<PlateA>("Plate A", [2.4, 1.0, 12.7, 8000.0, 0.8, 80.0, -1.0, 2500.0, 1.0], 3);
 }

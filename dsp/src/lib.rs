@@ -47,6 +47,7 @@ pub mod eq;
 pub mod eqs;
 pub mod flanger;
 pub mod hall;
+pub mod hd_reverb;
 pub mod high_gain_head;
 pub mod insert;
 pub mod isolator;

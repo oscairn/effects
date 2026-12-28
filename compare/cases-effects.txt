@@ -4,7 +4,7 @@
 # the C++ build's compiler may fuse a multiply and an add into one rounding (Apple clang and GCC on arm64 do by
 # default; Rust never does), which moves a double's last bit; through a feedback loop that stays near the float
 # output's own resolution (about 1e-7 of full scale). Measured in CI: Linux x86_64 bit for bit, macOS and Linux arm64 at most 6.8e-8.
-# Reverb modes 3, 4 and 6 are recalibrated since (Hall A's tank, Hall B's and C's level) and are not compared; mode 5 is, fully wet
+# Reverb modes 3, 4, 6 and 7-9 are recalibrated since (Hall A's tank, Hall B's and C's level, and Hall D / Room A / Plate A's FDN) and are not compared; mode 5 is, fully wet
 # (the tank modes' Mix law changed). tests/states' digests hold this build's sound for them.
 # Chorus mode 1's PM Depth follows the reference's own table since, one sample off the C++ build's line at some values; the cases
 # compared use depths where the two are equal (94 in chorus-a-mono-eq).
@@ -27,13 +27,6 @@ states/tempo-mono-tweak.state 44100 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-1.state 44100 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 44100 1e-6
 states/tank-stage-a-long.state 44100 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-7.state 44100 1e-6
-states/monotank-hall-d-eq.state 44100 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-8.state 44100 1e-6
-states/monotank-room-a-tweak.state 44100 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-9.state 44100 1e-6
-states/monotank-plate-a-type0.state 44100 1e-6
-states/monotank-plate-a-type2.state 44100 1e-6
 ../tests/states/org.oscairn.effects.delay/0.2.10/default.state 48000 1e-6
 ../tests/states/org.oscairn.effects.delay/0.2.10/tweak-mode-1.state 48000 1e-6
 states/delay-shelves.state 48000 1e-6
@@ -52,13 +45,6 @@ states/tempo-mono-tweak.state 48000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-1.state 48000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 48000 1e-6
 states/tank-stage-a-long.state 48000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-7.state 48000 1e-6
-states/monotank-hall-d-eq.state 48000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-8.state 48000 1e-6
-states/monotank-room-a-tweak.state 48000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-9.state 48000 1e-6
-states/monotank-plate-a-type0.state 48000 1e-6
-states/monotank-plate-a-type2.state 48000 1e-6
 ../tests/states/org.oscairn.effects.delay/0.2.10/default.state 96000 1e-6
 ../tests/states/org.oscairn.effects.delay/0.2.10/tweak-mode-1.state 96000 1e-6
 states/delay-shelves.state 96000 1e-6
@@ -77,13 +63,6 @@ states/tempo-mono-tweak.state 96000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-1.state 96000 1e-6
 ../tests/states/org.oscairn.effects.reverb/0.7.0/mode-2.state 96000 1e-6
 states/tank-stage-a-long.state 96000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-7.state 96000 1e-6
-states/monotank-hall-d-eq.state 96000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-8.state 96000 1e-6
-states/monotank-room-a-tweak.state 96000 1e-6
-../tests/states/org.oscairn.effects.reverb/0.7.0/mode-9.state 96000 1e-6
-states/monotank-plate-a-type0.state 96000 1e-6
-states/monotank-plate-a-type2.state 96000 1e-6
 ../tests/states/org.oscairn.effects.eq/0.1.12/default.state 44100 1e-6
 ../tests/states/org.oscairn.effects.eq/0.1.12/tweak-mode-1.state 44100 1e-6
 ../tests/states/org.oscairn.effects.eq/0.1.12/mode-4.state 44100 1e-6
