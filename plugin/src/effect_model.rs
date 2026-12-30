@@ -730,6 +730,11 @@ fn parse_voicing(kernel: &str, obj: &Map<String, Value>, label: &str) -> Result<
                     head_modes[m][h] = v;
                 }
             }
+            let low_cut_hz = num_in_range(obj, "low_cut_hz", 20.0, 1000.0, label)?;
+            let high_cut_hz = num_in_range(obj, "high_cut_hz", 800.0, 16000.0, label)?;
+            if low_cut_hz > high_cut_hz {
+                return Err(format!("{label}: voicing 'low_cut_hz' ({low_cut_hz}) must be <= 'high_cut_hz' ({high_cut_hz})"));
+            }
             Ok(EffectVoicing::TapeDelay(TapeDelayVoicing {
                 time_ms,
                 loop_gain: num_in_range(obj, "loop_gain", 0.0, 0.98, label)?,
@@ -737,8 +742,8 @@ fn parse_voicing(kernel: &str, obj: &Map<String, Value>, label: &str) -> Result<
                 head_modes,
                 saturation_drive: num_in_range(obj, "saturation_drive", 0.5, 6.0, label)?,
                 saturation_asymmetry: num_in_range(obj, "saturation_asymmetry", 0.0, 0.25, label)?,
-                low_cut_hz: num_in_range(obj, "low_cut_hz", 20.0, 1000.0, label)?,
-                high_cut_hz: num_in_range(obj, "high_cut_hz", 800.0, 16000.0, label)?,
+                low_cut_hz,
+                high_cut_hz,
                 wow_hz: num_in_range(obj, "wow_hz", 0.05, 4.0, label)?,
                 wow_depth_ms: num_in_range(obj, "wow_depth_ms", 0.0, 4.0, label)?,
                 flutter_hz: num_in_range(obj, "flutter_hz", 2.0, 25.0, label)?,
@@ -805,10 +810,15 @@ fn parse_voicing(kernel: &str, obj: &Map<String, Value>, label: &str) -> Result<
             if !(2..=12).contains(&stages) {
                 return Err(format!("{label}: voicing 'stages' = {stages} out of range [2, 12]"));
             }
+            let min_hz = num_in_range(obj, "min_hz", 30.0, 1000.0, label)?;
+            let max_hz = num_in_range(obj, "max_hz", 500.0, 12000.0, label)?;
+            if min_hz > max_hz {
+                return Err(format!("{label}: voicing 'min_hz' ({min_hz}) must be <= 'max_hz' ({max_hz})"));
+            }
             Ok(EffectVoicing::AnalogPhaser(AnalogPhaserVoicing {
                 stages: stages as u32,
-                min_hz: num_in_range(obj, "min_hz", 30.0, 1000.0, label)?,
-                max_hz: num_in_range(obj, "max_hz", 500.0, 12000.0, label)?,
+                min_hz,
+                max_hz,
                 lfo_min_hz: num_in_range(obj, "lfo_min_hz", 0.02, 1.0, label)?,
                 lfo_max_hz: num_in_range(obj, "lfo_max_hz", 1.0, 20.0, label)?,
                 feedback_limit: num_in_range(obj, "feedback_limit", 0.0, 0.90, label)?,

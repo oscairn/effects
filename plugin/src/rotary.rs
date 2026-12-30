@@ -179,10 +179,18 @@ impl Drop for RotaryBridge {
     }
 }
 
+/// Raw `clap_host` pointer captured during `init` for main-thread-only `clap.log` calls.
+#[derive(Clone, Copy)]
+struct MainHost(*const clap_host);
+
+// SAFETY: `MainHost` is only ever dereferenced on the CLAP main thread (`new`, `load`).
+unsafe impl Send for MainHost {}
+
 pub struct OscairnRotary {
     rotary: Option<Rotary>,
     memory: Vec<f32>,
     host: Host,
+    raw_host: MainHost,
     /// Loaded models (always non-empty; falls back to the built-in default if no asset directory exists).
     models: Vec<RotaryModel>,
     /// Index into `models` of the active model (for legacy param 1).
@@ -224,15 +232,18 @@ fn log_warning(host: *const clap_host, msg: &str) {
     }
 }
 
-fn decode_model_id(body: &[u8]) -> Option<&str> {
+fn decode_model_id(body: &[u8]) -> Result<Option<&str>, &'static str> {
+    if body.is_empty() {
+        return Ok(None);
+    }
     if body.len() < 6 || &body[..4] != STATE_MODEL_MAGIC {
-        return None;
+        return Err("malformed rotary model state body");
     }
     let len = u16::from_le_bytes([body[4], body[5]]) as usize;
-    if body.len() < 6 + len {
-        return None;
+    if body.len() != 6 + len {
+        return Err("truncated or trailing rotary model state body");
     }
-    std::str::from_utf8(&body[6..6 + len]).ok()
+    std::str::from_utf8(&body[6..6 + len]).map(Some).map_err(|_| "invalid utf-8 in rotary model id")
 }
 
 impl Plugin for OscairnRotary {
@@ -298,7 +309,7 @@ impl Plugin for OscairnRotary {
         }
         let bridge = Arc::new(RotaryBridge::new(&models[0]));
         crate::report_rotary_init(models.iter().map(|m| m.name.clone()).collect(), Arc::clone(&bridge));
-        OscairnRotary { rotary: None, memory: Vec::new(), host, models, model: 0, bridge, rescan: 0 }
+        OscairnRotary { rotary: None, memory: Vec::new(), host, raw_host: MainHost(raw_host), models, model: 0, bridge, rescan: 0 }
     }
     fn event(&mut self, event: &Event, block: &mut Block) {
         let Event::Param { id, value, .. } = *event else { return };
@@ -356,13 +367,13 @@ impl Plugin for OscairnRotary {
         body.extend_from_slice(id);
     }
     fn load(&mut self, version: u32, body: &[u8], params: &Params) -> Result<(), String> {
+        let named = decode_model_id(body).map_err(str::to_owned)?;
         if version < 3 {
             set_from_old_speed(params, params.get(OLD_SPEED));
         }
-        let named = decode_model_id(body);
         let model = match named {
             Some(id) => rotary_model::find(&self.models, id).unwrap_or_else(|notice| {
-                log_warning(crate::current_host(), &notice);
+                log_warning(self.raw_host.0, &notice);
                 0
             }),
             None => model_index(params.get(MODEL), self.models.len()),
@@ -419,9 +430,12 @@ impl Plugin for OscairnRotary {
         // The kernel's speed control is the three states: 0 Stop, 1 Slow, 2 Fast.
         params[oscairn_effects_dsp::rotary::SPEED] = if block.param(STOP) >= 0.5 { 0.0 } else { 1.0 + block.param(SPEED).round() as f32 };
         let Some([left, right]) = block.outputs::<2>(0) else { return };
-        // Quiet and nothing coming in: the output is silence, and a host honoring CLAP_PROCESS_SLEEP would not
-        // have made this call.
-        if rotary.quiet() && left.iter().chain(right.iter()).all(|&x| x == 0.0) {
+        // Quiet and nothing coming in (and cabinet noise is off): the output is silence, and a host honoring
+        // CLAP_PROCESS_SLEEP would not have made this call.
+        if rotary.quiet()
+            && params[oscairn_effects_dsp::rotary::NOISE] <= oscairn_effects_dsp::rotary::NOISE_OFF_DB
+            && left.iter().chain(right.iter()).all(|&x| x == 0.0)
+        {
             return;
         }
         rotary.run(&params, &mut self.memory, left, right);
