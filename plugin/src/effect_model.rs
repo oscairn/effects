@@ -11,8 +11,8 @@
 use crate::modes;
 use crate::rotary_model::{self, list_host_items, HostItem};
 use oscairn_effects_dsp::{
-    analog_phaser::AnalogPhaserVoicing, bbd_flanger::BbdFlangerVoicing, tape_delay::TapeDelayVoicing, voiced_clean_combo::CleanComboVoicing,
-    voiced_overdrive::OverdriveVoicing, EffectVoicing,
+    analog_phaser::AnalogPhaserVoicing, bbd_ensemble::BbdEnsembleVoicing, bbd_flanger::BbdFlangerVoicing, tape_delay::TapeDelayVoicing,
+    voiced_clean_combo::CleanComboVoicing, voiced_overdrive::OverdriveVoicing, EffectVoicing,
 };
 use oscairn_plugin::clap_sys::host::clap_host;
 use serde_json::{Map, Value};
@@ -300,6 +300,7 @@ pub const CHORUS_SPEC: BridgeFormatSpec = BridgeFormatSpec {
         ("control-phaser", "org.oscairn.chorus.yamaha-control-phaser"),
         ("bbd-flanger", "org.oscairn.chorus.roland-sbf-325"),
         ("analog-phaser", "org.oscairn.chorus.roland-ph-1"),
+        ("bbd-ensemble", "org.oscairn.chorus.bbd-ensemble"),
     ],
 };
 
@@ -742,6 +743,18 @@ fn parse_voicing(kernel: &str, obj: &Map<String, Value>, label: &str) -> Result<
                 wow_depth_ms: num_in_range(obj, "wow_depth_ms", 0.0, 4.0, label)?,
                 flutter_hz: num_in_range(obj, "flutter_hz", 2.0, 25.0, label)?,
                 flutter_depth_ms: num_in_range(obj, "flutter_depth_ms", 0.0, 1.5, label)?,
+            }))
+        }
+        "bbd-ensemble" => {
+            const KEYS: [&str; 6] = ["delay_center_ms", "fast_rate_ratio", "slow_depth_ms", "fast_depth_ms", "bbd_bandwidth_hz", "warmth_drive_max"];
+            check_keys(obj, &KEYS, label, "voicing")?;
+            Ok(EffectVoicing::BbdEnsemble(BbdEnsembleVoicing {
+                delay_center_ms: num_in_range(obj, "delay_center_ms", 2.0, 20.0, label)? as f32,
+                fast_rate_ratio: num_in_range(obj, "fast_rate_ratio", 2.0, 20.0, label)? as f32,
+                slow_depth_ms: num_in_range(obj, "slow_depth_ms", 0.0, 6.0, label)? as f32,
+                fast_depth_ms: num_in_range(obj, "fast_depth_ms", 0.0, 2.5, label)? as f32,
+                bbd_bandwidth_hz: num_in_range(obj, "bbd_bandwidth_hz", 1000.0, 16000.0, label)? as f32,
+                warmth_drive_max: num_in_range(obj, "warmth_drive_max", 0.0, 4.0, label)? as f32,
             }))
         }
         "bbd-flanger" => {
