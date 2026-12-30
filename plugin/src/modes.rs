@@ -972,9 +972,6 @@ impl<C: Category> ModeFx<C> {
         self.fx_model = sel.entry;
         self.select_model(sel);
         self.load_values();
-        if let Some(fx) = self.fx.as_mut() {
-            fx.initialize();
-        }
         self.sync_params_for_selection(params, sel);
         self.rescan |= CLAP_PARAM_RESCAN_VALUES;
         if !self.asked {
@@ -1352,7 +1349,7 @@ impl<C: Category> Plugin for ModeFx<C> {
             let (id, v) = line.split_once('=').ok_or("a line without =")?;
             let id: u32 = id.parse().map_err(|_| "a bad id")?;
             let v: f64 = v.trim_end().parse().map_err(|_| "a bad value")?;
-            if !v.is_finite() {
+            if !v.is_finite() || !(v as f32).is_finite() {
                 return Err("a value that is not finite".into());
             }
             parsed.push((id, v));
