@@ -17,6 +17,7 @@ pub mod analog_delay;
 pub mod analog_phaser;
 pub mod auto_synth;
 pub mod bbd_chorus;
+pub mod bbd_ensemble;
 pub mod bbd_flanger;
 pub mod beat_repeat;
 pub mod bit_crusher;
@@ -111,6 +112,7 @@ pub const BLOCK: usize = 16;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EffectVoicing {
     TapeDelay(tape_delay::TapeDelayVoicing),
+    BbdEnsemble(bbd_ensemble::BbdEnsembleVoicing),
     BbdFlanger(bbd_flanger::BbdFlangerVoicing),
     AnalogPhaser(analog_phaser::AnalogPhaserVoicing),
     CleanCombo(voiced_clean_combo::CleanComboVoicing),

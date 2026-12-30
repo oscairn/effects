@@ -10,10 +10,12 @@ publish = false
 [features]
 default = ["std"]
 # std's float functions (the platform's libm, as the C++ build used); without it, the libm crate's.
-std = []
+std = ["va-dsp/std"]
+libm = ["dep:libm", "va-dsp/libm"]
 
 [dependencies]
 libm = { version = "0.2", optional = true }
+va-dsp.workspace = true
 
 [dev-dependencies]
 serde_json = "1"
