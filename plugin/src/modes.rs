@@ -10,8 +10,8 @@ use crate::text::Fmt;
 use oscairn_effects_dsp::block::sound;
 use oscairn_effects_dsp::block::Framed;
 use oscairn_effects_dsp::{
-    amp_chain, amp_simulator, amp_simulator_2, analog_delay, analog_phaser, auto_synth, bbd_chorus, bbd_flanger, beat_repeat, bit_crusher, booster, burst,
-    channel_strip, chorus, clean_combo, comb_room, comp, comp_distortion, control_delay, control_filter, control_sweep, cross, damper, delays,
+    amp_chain, amp_simulator, amp_simulator_2, analog_delay, analog_phaser, auto_synth, bbd_chorus, bbd_ensemble, bbd_flanger, beat_repeat, bit_crusher,
+    booster, burst, channel_strip, chorus, clean_combo, comb_room, comp, comp_distortion, control_delay, control_filter, control_sweep, cross, damper, delays,
     distortion_delay, dynamic_sweep, dynamics, enhancer, ensemble, envelope_ring, eqs, flanger, hd_reverb, high_gain_head, isolator, lead_stack, level_comp,
     lofi, mid_side, mini_filter, modulated_drive, multi_fx, multiband, oscairn_amp, oscairn_chorus, oscairn_delay, oscairn_tremolo, parallel, phaser,
     pitch_shift, plate, presence, rev_x_hall, rev_x_room, reverb1, reverb2, ring_modulator, scooped_combo, shimmer, slice, spiral, stereo_optimizer,
@@ -587,6 +587,7 @@ impl Category for Chorus {
         model_param_set::<control_sweep::YamahaControlPhaser>(4, "org.oscairn.chorus.yamaha-control-phaser", "Yamaha Control Phaser", 20, false),
         model_param_set::<bbd_flanger::BbdFlanger>(3, "org.oscairn.chorus.roland-sbf-325", "Roland SBF-325 Stereo Flanger", 7, false),
         model_param_set::<analog_phaser::AnalogPhaser>(4, "org.oscairn.chorus.roland-ph-1", "Roland PH-1 Phaser", 9, false),
+        model_param_set::<bbd_ensemble::BbdEnsemble>(10, "org.oscairn.chorus.bbd-ensemble", "BBD Ensemble", 18, false),
     ];
 }
 
