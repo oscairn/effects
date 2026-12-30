@@ -817,7 +817,7 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 [[package]]
 name = "va-dsp"
 version = "0.1.0"
-source = "git+https://github.com/oscairn/va-dsp?rev=0ecd1bba9f46ecefa3d075d58adbbbe441fc567f#0ecd1bba9f46ecefa3d075d58adbbbe441fc567f"
+source = "git+https://github.com/oscairn/va-dsp?rev=6db7a568646556c33988436f6c6eb164efa43bdb#6db7a568646556c33988436f6c6eb164efa43bdb"
 dependencies = [
  "libm",
 ]

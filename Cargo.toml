@@ -13,7 +13,7 @@ rust-version = "1.95"
 # The SDK, pinned to a commit of oscairn/oscairn's main (sdk/rust/oscairn-plugin).
 oscairn-plugin = { git = "https://github.com/oscairn/oscairn", rev = "f04b9455f49206656079f952cb52c6675ab9a90a" }
 # Shared no_std analog DSP primitives (oscairn/va-dsp).
-va-dsp = { git = "https://github.com/oscairn/va-dsp", rev = "0ecd1bba9f46ecefa3d075d58adbbbe441fc567f", default-features = false }
+va-dsp = { git = "https://github.com/oscairn/va-dsp", rev = "6db7a568646556c33988436f6c6eb164efa43bdb", default-features = false }
 
 [profile.release]
 lto = true
