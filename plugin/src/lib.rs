@@ -44,6 +44,7 @@ use std::cell::Cell;
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
 /// Oscairn's plugin item-choice extension, `oscairn.item-choice/draft-1` (oscairn-clap `assets.h`, RFC 0052).
@@ -185,7 +186,7 @@ unsafe extern "C" fn wrap_create_plugin(_f: *const clap_plugin_factory, host: *c
             host_state: null(),
             host_log: null(),
             bridge: None,
-            processing: false,
+            processing: AtomicBool::new(false),
         });
         return Box::into_raw(wrapped).cast::<clap_plugin>();
     }
@@ -220,7 +221,7 @@ unsafe extern "C" fn wrap_create_plugin(_f: *const clap_plugin_factory, host: *c
         host_log: null(),
         model_names: Vec::new(),
         bridge: None,
-        processing: false,
+        processing: AtomicBool::new(false),
     });
     Box::into_raw(wrapped).cast::<clap_plugin>()
 }
@@ -245,7 +246,7 @@ struct RotaryPlugin {
     host_log: *const clap_host_log,
     model_names: Vec<String>,
     bridge: Option<Arc<RotaryBridge>>,
-    processing: bool,
+    processing: AtomicBool,
 }
 
 unsafe extern "C" fn rotary_init(p: *const clap_plugin) -> bool {
@@ -305,19 +306,19 @@ unsafe extern "C" fn rotary_deactivate(p: *const clap_plugin) {
 }
 
 unsafe extern "C" fn rotary_start_processing(p: *const clap_plugin) -> bool {
-    // SAFETY: forwarding to the inner SDK plugin.
-    let w = unsafe { &mut *(p as *mut RotaryPlugin) };
+    // SAFETY: forwarding to the inner SDK plugin; `processing` is atomic so no `&mut` alias with main thread.
+    let w = unsafe { &*(p as *const RotaryPlugin) };
     let ok = unsafe { (*w.inner).start_processing.is_some_and(|f| f(w.inner)) };
     if ok {
-        w.processing = true;
+        w.processing.store(true, Ordering::Release);
     }
     ok
 }
 
 unsafe extern "C" fn rotary_stop_processing(p: *const clap_plugin) {
-    // SAFETY: forwarding to the inner SDK plugin.
-    let w = unsafe { &mut *(p as *mut RotaryPlugin) };
-    w.processing = false;
+    // SAFETY: forwarding to the inner SDK plugin; `processing` is atomic so no `&mut` alias with main thread.
+    let w = unsafe { &*(p as *const RotaryPlugin) };
+    w.processing.store(false, Ordering::Release);
     unsafe {
         if let Some(f) = (*w.inner).stop_processing {
             f(w.inner);
@@ -546,7 +547,7 @@ unsafe extern "C" fn rotary_item_choice_set(
         m
     };
     bridge.set_from_choice(&chosen, true);
-    if !w.processing {
+    if !w.processing.load(Ordering::Acquire) {
         unsafe { flush_rotor_defaults(w, chosen.defaults) };
     }
     if let Some(rescan) = unsafe { w.host_params.as_ref() }.and_then(|h| h.rescan) {
@@ -717,7 +718,7 @@ struct ModeItemChoicePlugin {
     host_state: *const clap_host_state,
     host_log: *const clap_host_log,
     bridge: Option<Arc<ModeItemChoiceBridge>>,
-    processing: bool,
+    processing: AtomicBool,
 }
 
 unsafe extern "C" fn mode_init(p: *const clap_plugin) -> bool {
@@ -774,17 +775,17 @@ unsafe extern "C" fn mode_deactivate(p: *const clap_plugin) {
 }
 
 unsafe extern "C" fn mode_start_processing(p: *const clap_plugin) -> bool {
-    let w = unsafe { &mut *(p as *mut ModeItemChoicePlugin) };
+    let w = unsafe { &*(p as *const ModeItemChoicePlugin) };
     let ok = unsafe { (*w.inner).start_processing.is_some_and(|f| f(w.inner)) };
     if ok {
-        w.processing = true;
+        w.processing.store(true, Ordering::Release);
     }
     ok
 }
 
 unsafe extern "C" fn mode_stop_processing(p: *const clap_plugin) {
-    let w = unsafe { &mut *(p as *mut ModeItemChoicePlugin) };
-    w.processing = false;
+    let w = unsafe { &*(p as *const ModeItemChoicePlugin) };
+    w.processing.store(false, Ordering::Release);
     unsafe {
         if let Some(f) = (*w.inner).stop_processing {
             f(w.inner);
@@ -1019,12 +1020,15 @@ unsafe extern "C" fn mode_item_choice_set(
         };
         ModelSelection::from_entry_with_voicing(entry, Sha256::from_str(&sha256), voicing)
     };
+    if w.inner_params.is_null() {
+        w.inner_params = unsafe { (*w.inner).get_extension.map_or(null(), |f| f(w.inner, CLAP_EXT_PARAMS.as_ptr())) }.cast();
+    }
     bridge.set_from_choice(sel, |id| {
         let mut v = 0.0;
         // SAFETY: `inner_params` is the inner plugin's table; `get_value` is a main-thread call, as this one.
         unsafe { w.inner_params.as_ref() }.and_then(|p| p.get_value).is_some_and(|f| unsafe { f(w.inner, id, &mut v) }).then_some(v)
     });
-    if !w.processing {
+    if !w.processing.load(Ordering::Acquire) {
         unsafe { flush_mode_type_mode(w, sel.effect_type, sel.legacy_mode()) };
     }
     if let Some(rescan) = unsafe { w.host_params.as_ref() }.and_then(|h| h.rescan) {
