@@ -33,6 +33,7 @@ release's oscairn-release.json; they have no builds left, so no digests):
 | 0.8.0 | 0.11.4 | 0.5.4 | 0.6.4 | 0.7.4 | 0.6.4 | 0.6.4 | 0.6.4 | 0.5.4 | 0.5.4 | 0.1.5 |
 | 0.9.0 | 0.11.5 | 0.5.5 | 0.6.5 | 0.7.5 | 0.6.5 | 0.6.5 | 0.6.5 | 0.5.5 | 0.5.5 | 0.1.6 |
 | 0.9.1 | 0.11.6 | 0.5.6 | 0.6.6 | 0.7.6 | 0.6.6 | 0.6.6 | 0.6.6 | 0.5.6 | 0.5.6 | 0.1.7 |
+| 0.9.2 | 0.11.7 | 0.5.7 | 0.6.7 | 0.7.7 | 0.6.7 | 0.6.7 | 0.6.7 | 0.5.7 | 0.5.7 | 0.1.8 |
 
 Per plugin: `default.state` (nothing changed), then non-default states. Reverb has
 `mode-N.state` for every mode that version has (Mode set, plus two of the mode's parameters
@@ -79,5 +80,7 @@ The package 0.8.0 states match the 0.7.7 format and renders (only data-driven Ro
 The package 0.9.0 states capture the 0.9.0 release (9-line modulated FDN Hall D/Room A/Plate A and smooth Parametric EQ curve widget).
 
 The package 0.9.1 states capture the 0.9.1 release (EnsembleChorus + RT-safety, state restore, and rotary noise wakeup hardening).
+
+The package 0.9.2 states capture the 0.9.2 release (va-dsp update to 6db7a56; same state format and renders as 0.9.1).
 
 When a version is published, add its directory the same way and keep the older ones.
