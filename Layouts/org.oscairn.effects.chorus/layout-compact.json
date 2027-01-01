@@ -1,0 +1,2763 @@
+{
+  "format": "oscairn.layout",
+  "version": 1,
+  "screen": {
+    "mode": "compact",
+    "min": {
+      "width": 400,
+      "height": 240
+    },
+    "grid": {
+      "columns": 4,
+      "rows": 4
+    }
+  },
+  "pages": [
+    {
+      "id": "chorus-a",
+      "title": "Yamaha G Chorus",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "item-picker",
+          "id": "model",
+          "type": "org.oscairn.effects.chorus-model",
+          "label": "Model",
+          "none": "Oscairn",
+          "maxVersion": 1,
+          "filter": {
+            "field": "type",
+            "param": 2
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 256
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 257
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 258
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 259
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 260
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 261
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 262
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 263
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 264
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 265
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 266
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 267
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 268
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "chorus-b",
+      "title": "Yamaha SPX Chorus",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 512
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 513
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 514
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 515
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 516
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 517
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 518
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 519
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 520
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 521
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 522
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 523
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 524
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "dual-modulator",
+      "title": "Yamaha 2 Modulator",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 768
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 769
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 770
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 771
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 772
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 773
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 774
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 775
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 776
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 777
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 778
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 779
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 780
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 781
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "chorus-c",
+      "title": "Yamaha Symphonic",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1024
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1025
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1026
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1027
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1028
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1029
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1030
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1031
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1032
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1033
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1034
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "dual-detune",
+      "title": "Yamaha Ensemble Detune",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1280
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1281
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1282
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1283
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1284
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1285
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1286
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1287
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1288
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "vcm-flanger",
+      "title": "Yamaha VCM Flanger, Classic EQ",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1536
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1537
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1538
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1539
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1540
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1541
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1542
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1800
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1801
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1802
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1803
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1804
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1805
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1806
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "classic-flanger",
+      "title": "Yamaha Classic Flanger",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1792
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1793
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1794
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1795
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1796
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1797
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1798
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1799
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1807
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "tempo-flanger",
+      "title": "Yamaha Tempo Flanger",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2048
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2049
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2050
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2051
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2052
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2053
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2054
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2055
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2056
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2057
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2058
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2059
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2060
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "vcm-phaser",
+      "title": "Yamaha VCM Phasers",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2304
+          },
+          "label": "St Speed",
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2305
+          },
+          "label": "St Manual",
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2306
+          },
+          "label": "St Depth",
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2307
+          },
+          "label": "St Feedback",
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2308
+          },
+          "label": "St Stage",
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2309
+          },
+          "label": "St Phaser Mode",
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2310
+          },
+          "label": "St Color",
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2311
+          },
+          "label": "St Spread",
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2560
+          },
+          "label": "Mono Speed",
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2561
+          },
+          "label": "Mono Manual",
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2562
+          },
+          "label": "Mono Depth",
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2563
+          },
+          "label": "Mono Feedback",
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2564
+          },
+          "label": "Mono Stage",
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2565
+          },
+          "label": "Mono Phaser Mode",
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2566
+          },
+          "label": "Mono Color",
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "pitch-shifter",
+      "title": "Pitch Shifter",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2816
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2817
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2818
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2819
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2820
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2821
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2822
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2823
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2824
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2825
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2826
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2827
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2828
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "tech-modulation",
+      "title": "Tech Modulation",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3072
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3073
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3074
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3075
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3076
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3077
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3078
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3079
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3080
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3081
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3082
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3083
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3084
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3085
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "analog-chorus",
+      "title": "Synth, Pedal, Dimension",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3328
+          },
+          "label": "Synth Mode",
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3329
+          },
+          "label": "Synth Noise",
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3330
+          },
+          "label": "Synth Balance",
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3331
+          },
+          "label": "Synth Level",
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3584
+          },
+          "label": "Pedal Intensity",
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3585
+          },
+          "label": "Pedal Low",
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3586
+          },
+          "label": "Pedal High",
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3587
+          },
+          "label": "Pedal Level",
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3840
+          },
+          "label": "Dim Mode",
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3841
+          },
+          "label": "Dim Low",
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3842
+          },
+          "label": "Dim High",
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3843
+          },
+          "label": "Dim Effect Level",
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3844
+          },
+          "label": "Dim Level",
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "tempo-phaser",
+      "title": "Yamaha Tempo Phaser",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4096
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4097
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4098
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4099
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4100
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4101
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4102
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4103
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4104
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4105
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4106
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "dynamic-sweep",
+      "title": "Yamaha Dynamic Flanger/Phaser",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4352
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4353
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4354
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4355
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4356
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4357
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4358
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4359
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4360
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4361
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4362
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4363
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4364
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4365
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4366
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "ensemble-tremolo",
+      "title": "Ensemble Tremolo",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4608
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4609
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4610
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4611
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4612
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4613
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4614
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4615
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4616
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "control-sweep",
+      "title": "Control Flanger, Control Phaser",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4864
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4865
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4866
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4867
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4868
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4869
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4870
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5120
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5121
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5122
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5123
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 5124
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 5125
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5126
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5127
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    }
+  ]
+}

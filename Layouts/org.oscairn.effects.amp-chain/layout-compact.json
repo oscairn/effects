@@ -1,0 +1,2735 @@
+{
+  "format": "oscairn.layout",
+  "version": 1,
+  "screen": {
+    "mode": "compact",
+    "min": {
+      "width": 400,
+      "height": 240
+    },
+    "grid": {
+      "columns": 4,
+      "rows": 4
+    }
+  },
+  "pages": [
+    {
+      "id": "amp-chain-a",
+      "title": "Yamaha Multi FX",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "item-picker",
+          "id": "model",
+          "type": "org.oscairn.effects.amp-model",
+          "label": "Model",
+          "none": "Oscairn",
+          "maxVersion": 1,
+          "filter": {
+            "field": "type",
+            "param": 2
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 256
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 257
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 258
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 259
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 260
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 261
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 262
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 263
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 264
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 265
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 266
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "clean-combo",
+      "title": "Clean Combo",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 512
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 513
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 514
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 515
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 516
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 517
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 518
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 519
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 520
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 521
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 522
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 523
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 524
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 525
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "lo-fi",
+      "title": "Lo-Fi, Harmonic Enhancer",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 768
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 769
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 770
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 771
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 772
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 773
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 774
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 775
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 776
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 777
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1024
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1025
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1026
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "scooped-combo",
+      "title": "Scooped Combo",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1280
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1281
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1282
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1283
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1284
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1285
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1286
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1287
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1288
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1289
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1290
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1291
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1292
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-channel-combo",
+      "title": "Two-Channel Combo",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1536
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1537
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1538
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1539
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1540
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1541
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1542
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1543
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1544
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1545
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "lead-stack",
+      "title": "Lead Stack",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1792
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1793
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1794
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1795
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1796
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1797
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1798
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1799
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1800
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1801
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 1802
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 1803
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "stereo-preamp",
+      "title": "Stereo Preamp, Amp Simulator 2",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2048
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2049
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2050
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2051
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2052
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2053
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2054
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2055
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2056
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2057
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4352
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4353
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4354
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4355
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4356
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "amp-simulator",
+      "title": "Amp Simulator, Booster",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2304
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2305
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2306
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2307
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2308
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2309
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4096
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4097
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4098
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4099
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4100
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4101
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4102
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "comp-distortion-delay",
+      "title": "Comp Distortion Delay",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2560
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2561
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2562
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2563
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2564
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2565
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2566
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2567
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2568
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2569
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2570
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2571
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2572
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "high-gain-head",
+      "title": "High-Gain Head",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4608
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4609
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4610
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4611
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4612
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4613
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4614
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4615
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4616
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4617
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4618
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "comp-distortion",
+      "title": "Comp Distortion",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2816
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2817
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2818
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2819
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2820
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2821
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2822
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2823
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2824
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2825
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2826
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2827
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2828
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 2829
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "bit-crusher",
+      "title": "Bit Crusher",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3072
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3073
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3074
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3075
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3076
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3077
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3078
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3079
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3080
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3081
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3082
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "wave-folder",
+      "title": "Wave Folder",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3328
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3329
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3330
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3331
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3332
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3333
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3334
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 3335
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3336
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3337
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3338
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3339
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "modulated-drive",
+      "title": "Modulated Drive",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3584
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3585
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3586
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3587
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3588
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3589
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3590
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3591
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3592
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3593
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3594
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3595
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3596
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "turntable",
+      "title": "Turntable",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3840
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3841
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3842
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3843
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3844
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3845
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3846
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3847
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3848
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3849
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3850
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi-effect-chain",
+      "title": "Multi-Effect Chain",
+      "elements": [
+        {
+          "element": "list",
+          "parameter": {
+            "id": 2
+          },
+          "place": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4864
+          },
+          "place": {
+            "x": 1,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4865
+          },
+          "place": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4866
+          },
+          "place": {
+            "x": 3,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4867
+          },
+          "place": {
+            "x": 0,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4868
+          },
+          "place": {
+            "x": 1,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4869
+          },
+          "place": {
+            "x": 2,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4870
+          },
+          "place": {
+            "x": 3,
+            "y": 1,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4871
+          },
+          "place": {
+            "x": 0,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4872
+          },
+          "place": {
+            "x": 1,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4873
+          },
+          "place": {
+            "x": 2,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4874
+          },
+          "place": {
+            "x": 3,
+            "y": 2,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "list",
+          "parameter": {
+            "id": 4875
+          },
+          "place": {
+            "x": 0,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4876
+          },
+          "place": {
+            "x": 1,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4877
+          },
+          "place": {
+            "x": 2,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4878
+          },
+          "place": {
+            "x": 3,
+            "y": 3,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    }
+  ]
+}

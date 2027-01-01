@@ -1,0 +1,182 @@
+{
+  "format": "oscairn.layout",
+  "version": 1,
+  "screen": {
+    "mode": "compact",
+    "min": {
+      "width": 400,
+      "height": 240
+    }
+  },
+  "pages": [
+    {
+      "id": "rotary",
+      "title": "Rotary",
+      "elements": [
+        {
+          "element": "item-picker",
+          "id": "model",
+          "type": "org.oscairn.effects.rotary-model",
+          "label": "Model",
+          "maxVersion": 1
+        },
+        {
+          "element": "switch",
+          "parameter": {
+            "id": 24
+          }
+        },
+        {
+          "element": "switch",
+          "parameter": {
+            "id": 25
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 3
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 4
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 18
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 19
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "rotors",
+      "title": "Rotors",
+      "elements": [
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 5
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 6
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 7
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 8
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 9
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 10
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 11
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 12
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 13
+          }
+        }
+      ]
+    },
+    {
+      "id": "sound",
+      "title": "Sound",
+      "elements": [
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 21
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 22
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 23
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 14
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 15
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 16
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 17
+          }
+        },
+        {
+          "element": "slider",
+          "parameter": {
+            "id": 26
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -43,7 +43,7 @@
           "place": {
             "x": 1,
             "y": 0,
-            "w": 1,
+            "w": 2,
             "h": 1
           }
         },
@@ -57,6 +57,12 @@
             "y": 0,
             "w": 1,
             "h": 1
+          },
+          "visible": {
+            "parameter": {
+              "id": 2
+            },
+            "value": -1
           }
         },
         {
@@ -199,10 +205,320 @@
               "id": 1319
             }
           ],
-          "fallback": {
-            "element": "label",
-            "text": "Parametric EQ (8-band)"
-          },
+          "fallback": [
+            {
+              "element": "label",
+              "text": "Band 1"
+            },
+            {
+              "element": "switch",
+              "label": "Enabled",
+              "parameter": {
+                "id": 1280
+              }
+            },
+            {
+              "element": "list",
+              "label": "Type",
+              "parameter": {
+                "id": 1281
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Frequency",
+              "parameter": {
+                "id": 1282
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Gain",
+              "parameter": {
+                "id": 1283
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Q",
+              "parameter": {
+                "id": 1284
+              }
+            },
+            {
+              "element": "label",
+              "text": "Band 2"
+            },
+            {
+              "element": "switch",
+              "label": "Enabled",
+              "parameter": {
+                "id": 1285
+              }
+            },
+            {
+              "element": "list",
+              "label": "Type",
+              "parameter": {
+                "id": 1286
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Frequency",
+              "parameter": {
+                "id": 1287
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Gain",
+              "parameter": {
+                "id": 1288
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Q",
+              "parameter": {
+                "id": 1289
+              }
+            },
+            {
+              "element": "label",
+              "text": "Band 3"
+            },
+            {
+              "element": "switch",
+              "label": "Enabled",
+              "parameter": {
+                "id": 1290
+              }
+            },
+            {
+              "element": "list",
+              "label": "Type",
+              "parameter": {
+                "id": 1291
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Frequency",
+              "parameter": {
+                "id": 1292
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Gain",
+              "parameter": {
+                "id": 1293
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Q",
+              "parameter": {
+                "id": 1294
+              }
+            },
+            {
+              "element": "label",
+              "text": "Band 4"
+            },
+            {
+              "element": "switch",
+              "label": "Enabled",
+              "parameter": {
+                "id": 1295
+              }
+            },
+            {
+              "element": "list",
+              "label": "Type",
+              "parameter": {
+                "id": 1296
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Frequency",
+              "parameter": {
+                "id": 1297
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Gain",
+              "parameter": {
+                "id": 1298
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Q",
+              "parameter": {
+                "id": 1299
+              }
+            },
+            {
+              "element": "label",
+              "text": "Band 5"
+            },
+            {
+              "element": "switch",
+              "label": "Enabled",
+              "parameter": {
+                "id": 1300
+              }
+            },
+            {
+              "element": "list",
+              "label": "Type",
+              "parameter": {
+                "id": 1301
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Frequency",
+              "parameter": {
+                "id": 1302
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Gain",
+              "parameter": {
+                "id": 1303
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Q",
+              "parameter": {
+                "id": 1304
+              }
+            },
+            {
+              "element": "label",
+              "text": "Band 6"
+            },
+            {
+              "element": "switch",
+              "label": "Enabled",
+              "parameter": {
+                "id": 1305
+              }
+            },
+            {
+              "element": "list",
+              "label": "Type",
+              "parameter": {
+                "id": 1306
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Frequency",
+              "parameter": {
+                "id": 1307
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Gain",
+              "parameter": {
+                "id": 1308
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Q",
+              "parameter": {
+                "id": 1309
+              }
+            },
+            {
+              "element": "label",
+              "text": "Band 7"
+            },
+            {
+              "element": "switch",
+              "label": "Enabled",
+              "parameter": {
+                "id": 1310
+              }
+            },
+            {
+              "element": "list",
+              "label": "Type",
+              "parameter": {
+                "id": 1311
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Frequency",
+              "parameter": {
+                "id": 1312
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Gain",
+              "parameter": {
+                "id": 1313
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Q",
+              "parameter": {
+                "id": 1314
+              }
+            },
+            {
+              "element": "label",
+              "text": "Band 8"
+            },
+            {
+              "element": "switch",
+              "label": "Enabled",
+              "parameter": {
+                "id": 1315
+              }
+            },
+            {
+              "element": "list",
+              "label": "Type",
+              "parameter": {
+                "id": 1316
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Frequency",
+              "parameter": {
+                "id": 1317
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Gain",
+              "parameter": {
+                "id": 1318
+              }
+            },
+            {
+              "element": "knob",
+              "label": "Q",
+              "parameter": {
+                "id": 1319
+              }
+            }
+          ],
           "place": {
             "x": 0,
             "y": 1,
