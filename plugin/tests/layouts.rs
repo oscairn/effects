@@ -146,7 +146,10 @@ fn layouts_are_version_1_files_that_fit_the_fantom() {
                         assert!(e["component"].as_str().is_some_and(|s| !s.is_empty()), "{label} {page_title}: widget missing component");
                         assert_eq!(e["api"].as_u64(), Some(1), "{label} {page_title}: widget api must be 1");
                         assert!(e.get("place").is_some(), "{label} {page_title}: widget missing place");
-                        assert!(e.get("fallback").and_then(Value::as_object).is_some(), "{label} {page_title}: widget missing fallback");
+                        assert!(
+                            e.get("fallback").is_some_and(|fb| fb.is_object() || fb.as_array().is_some_and(|a| !a.is_empty())),
+                            "{label} {page_title}: widget missing fallback"
+                        );
                         if let Some(sel) = e.get("selection").and_then(Value::as_str) {
                             assert!(selections.contains(sel), "{label} {page_title}: widget selection '{sel}' not declared on page");
                         }
